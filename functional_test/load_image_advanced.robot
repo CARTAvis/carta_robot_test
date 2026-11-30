@@ -209,7 +209,6 @@ Load Multiple Images As A Multi-color-blended Image
 
 Load Image Via HiPS2FITS Service
     [Setup]    Setup carta_backend And Open Browser To CARTA
-    Pass Execution    HiPS2FITS service is not available.
     Load Initial Image    m51_151_MHz.fits
     Change Raster Colormap    tab10
     # launch online data query dialog and switch to hips2fits service
