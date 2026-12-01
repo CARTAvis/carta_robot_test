@@ -1667,3 +1667,42 @@ Region Control Point Keyboard Interaction
     
     Remove Files    check.png
     [Teardown]    Kill carta_backend And Close Browser
+
+
+Region Mutex Test
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Input Text    ${FILE_FILTER}    cluster_16384
+    Wait Until Element Contains    ${FILE_LIST}   cluster_16384.fits
+    Sleep    0.5
+    ${platform}=    Evaluate    sys.platform    sys
+    IF    '${platform}' == 'darwin'
+    Click Element    //*[normalize-space(text())='cluster_16384.fits']    
+    Click Element    //*[contains(text(), "cluster_16384_2.fits")]    modifier=COMMAND
+    ELSE
+    Click Element    //*[normalize-space(text())='cluster_16384.fits']    
+    Click Element    //*[contains(text(), "cluster_16384_2.fits")]    modifier=CTRL
+    END
+    Sleep    0.5
+    Click Element    //a[contains(., "Load selected")]
+    Wait Until Page Contains Element    ${VIEWER_10_CANVAS}
+    Click Element    data:testid:image-list-0-matching-xy
+    
+    # enable statistics widget
+    Click Element    id:StatisticsWidgetButton
+    Drag And Drop    data:testid:stats-0-header-dock-button    //*[@id="root"]/div/div[16]/div/div[4]/div/div[3]/div[1]/div/div[1]/div[1]
+    
+    # create a region on the 2nd image and modify its semi-minor axis repeatedly and rapidly
+    Click Element    data:testid:ellipse-region-shortcut-button
+    Click Element    ${VIEWER_10_CANVAS}
+    Double Click Element    ${VIEWER_10_CANVAS}
+    Click Element    //*[contains(text(), "Image")]
+    Set Selenium Speed    0    
+    Press Keys    //input[@placeholder="Semi-major"]    DELETE
+    Input Text    //input[@placeholder="Semi-major"]    8000
+    # repeat 50 times by a FOR loop
+    FOR    ${i}    IN RANGE    50
+    Press Keys    //input[@placeholder="Semi-minor"]    DELETE
+    Input Text    //input[@placeholder="Semi-minor"]    ${7000+${i}}
+    Click Element    //*[contains(text(), "Image")]
+    END
+    [Teardown]    Kill carta_backend And Close Browser
