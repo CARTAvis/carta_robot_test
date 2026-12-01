@@ -589,23 +589,22 @@ Region Mutex Test
     Wait Until Page Contains Element    ${VIEWER_10_CANVAS}
     Click Element    data:testid:image-list-0-matching-xy
     
+    # enable statistics widget
     Click Element    id:StatisticsWidgetButton
     Drag And Drop    data:testid:stats-0-header-dock-button    //*[@id="root"]/div/div[16]/div/div[4]/div/div[3]/div[1]/div/div[1]/div[1]
     
-    
+    # create a region on the 2nd image and modify its semi-minor axis repeatedly and rapidly
     Click Element    data:testid:ellipse-region-shortcut-button
     Click Element    ${VIEWER_10_CANVAS}
     Double Click Element    ${VIEWER_10_CANVAS}
     Click Element    //*[contains(text(), "Image")]
-    Set Selenium Speed    0
-    # repeat 1000 times by a FOR loop    
+    Set Selenium Speed    0    
     Press Keys    //input[@placeholder="Semi-major"]    DELETE
     Input Text    //input[@placeholder="Semi-major"]    8000
+    # repeat 50 times by a FOR loop
     FOR    ${i}    IN RANGE    50
     Press Keys    //input[@placeholder="Semi-minor"]    DELETE
     Input Text    //input[@placeholder="Semi-minor"]    ${7000+${i}}
     Click Element    //*[contains(text(), "Image")]
     END
-
-    Sleep    2
     [Teardown]    Kill carta_backend And Close Browser
