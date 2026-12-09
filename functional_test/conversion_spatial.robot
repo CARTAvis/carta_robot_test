@@ -96,7 +96,7 @@ WCS Conversion from Galactic
     Should Be Equal As Strings    ${x_coord}    22:00:03.0025187998
     Should Be Equal As Strings    ${y_coord}    29:59:14.0290612027
     
-    # test workspace, bug found
+    # test workspace
     Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
@@ -334,20 +334,20 @@ Region Dialog WCS Conversion from Galactic
     Should Be Equal As Strings    ${y_coord}    28:24:10.6365700164
     Should Be Equal As Strings    ${image_coord}    Image: (1763.628 px, 1470.323 px)
     
-    # test workspace, bug found. viewer cursor info not updating accordingly
+    # test workspace
     Test Workspace Snapshot
     
     # switch to IMAGE
     Click Element    //*[@id="bp6-tab-panel_regionDialogTabs_0"]/div/div[2]/div/div/div[2]/select
     Click Element    //*[@id="bp6-tab-panel_regionDialogTabs_0"]/div/div[2]/div/div/div[2]/select/option[7]
-    Element Should Be Disabled    //*[@id="numericInput-3"]
-    Element Should Be Disabled    //*[@id="numericInput-4"]
+    Element Should Be Disabled    //*[@id="numericInput-11"]    # numericInput id has been changed after workspace restoration
+    Element Should Be Disabled    //*[@id="numericInput-12"]    # numericInput id has been changed after workspace restoration
     ${image_coord} =    Get Text   //*[@id="bp6-tab-panel_regionDialogTabs_0"]/div/div[3]/div/span[3]    
     Should Be Equal As Strings    ${image_coord}    Image: (1763.628 px, 1470.323 px)
     # switch to IMAGE input options
     Click Element    //*[@id="bp6-tab-panel_regionDialogTabs_0"]/div/div[2]/div/div/div[1]/label[1]
-    ${x_coord} =    Get Element Attribute    //*[@id="numericInput-5"]    value
-    ${y_coord} =    Get Element Attribute    //*[@id="numericInput-6"]    value    
+    ${x_coord} =    Get Element Attribute    //*[@id="numericInput-16"]    value    # numericInput id has been changed after workspace restoration
+    ${y_coord} =    Get Element Attribute    //*[@id="numericInput-17"]    value    # numericInput id has been changed after workspace restoration
     Should Be Equal As Strings    ${x_coord}    1763.6276595744675
     Should Be Equal As Strings    ${y_coord}    1470.322695035461
     [Teardown]    Kill carta_backend And Close Browser
