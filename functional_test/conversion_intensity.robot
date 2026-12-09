@@ -81,6 +81,9 @@ Intensity Unit Conversion from Jy/beam
     Click Element    id:StatisticsWidgetButton
     Wait Until Page Does Not Contain    No stats data
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    4.505524855548e-1 Jy
+
+    # test workspace
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 
