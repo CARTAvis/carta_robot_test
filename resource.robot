@@ -23,7 +23,7 @@ ${CARTA_PORT}    3003
 ${PYTHON3_EXECUTABLE}    /opt/miniconda3/bin/python
 ${N_OMP_THREADS}    4
 ${PACKAGE_TESTING}    False
-${PIXEL_TESTING}    False
+${PIXEL_TESTING}    True
 ###########################################################################
 ${CARTA_PROCESS}    ${CARTA_BACKEND_EXECUTABLE} ${INITIAL_IMAGE_FOLDER} --frontend_folder ${CARTA_FRONTEND_FOLDER} --port ${CARTA_PORT} --omp_threads ${N_OMP_THREADS} --debug_no_auth --no_browser --enable_scripting
 ${SERVER}         localhost:${CARTA_PORT}
@@ -660,5 +660,6 @@ Test Workspace Snapshot
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
     Click Element    //*[normalize-space(text())='OK']
+    Click Element    data:testid:workspace-dialog-header-close-button
     PNG Images Should Be Identical    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png    ${tolerance}
     #Remove Files    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png

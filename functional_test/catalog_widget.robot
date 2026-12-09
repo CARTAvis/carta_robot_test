@@ -69,6 +69,11 @@ Catalog Filtering And Sorting
     Element Should Contain    data:testid:filterable-table-0-2    [RRS2014] COS12Rea
     Element Should Contain    data:testid:filterable-table-0-3    SN
 
+    # test workspace
+    Mouse Over    ${VIEWER_DIV}
+    # hide MAIN_ID column by setting the toggle to OFF
+    Click Element    css:[data-testid="catalog-header-table-switch-2"] + span
+    Test Workspace Snapshot    99.852
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -201,6 +206,9 @@ Catalog Rendering As Image Overlay With Column Mapping
     PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    236,352,454,114
     PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    236,352,64,69
     PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    454,114,64,69
+
+    # test workspace
+    Test Workspace Snapshot    99.852
 
     # remove the catalog image overlay by clicking the reset button
     Click Element    ${CATALOG_WIDGET_RESET_BUTTON}
@@ -344,6 +352,7 @@ Catalog Rendering As Histogram Plot
 Linked Catalog Visualization
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    cosmos_spitzer3.6micron.fits
+    Mouse Over    ${VIEWER_DIV}
     Load Catalog File    cosmos_0_simbad.xml
     # dock the catalog widget and close widgets to create more space
     Drag And Drop    ${CATALOG_WIDGET_DOCK_BUTTON}    ${X_SPATIAL_PROFILER_TAB}
@@ -373,11 +382,17 @@ Linked Catalog Visualization
     Click Element    //a[contains(., "Histogram")]
     Click Element    ${CATALOG_WIDGET_PLOT_BUTTON}
 
+    Drag And Drop By Offset    data:testid:catalog-plot-1-header-title    350    0
+
     Capture Element Screenshot    data:testid:catalog-histogram-plot    check_histogram_${key}.png
     # click the histogram plot element
     Click Element    data:testid:catalog-histogram-plot
     Sleep    0.2
     Capture Element Screenshot    data:testid:catalog-histogram-plot    check_histogram_selected_${key}.png
+
+    # test workspace
+    Test Workspace Snapshot    99.855
+
     # close the catalog histogram plot widget
     Click Element    data:testid:catalog-plot-1-header-close-button
     Capture Element Screenshot    data:testid:catalog-scatter-plot    check_scatter_selected_${key}.png
@@ -389,7 +404,7 @@ Linked Catalog Visualization
     Element Should Contain    data:testid:filterable-table-192-1    41.5099983215332
     Capture Element Screenshot    ${VIEWER_DIV}    check_image_overlay_selected_${key}.png
     Capture Element Screenshot    css:[class*="catalog-overlay-data-container"]    check_table_selected_${key}.png
-    
+
     Click Element    ${CATALOG_WIDGET_RESET_BUTTON}
     Element Should Contain    data:testid:filterable-table-0-1    1.2400000095367432
     Capture Element Screenshot    css:[class*="catalog-overlay-data-container"]    check_table_reset_${key}.png
@@ -494,6 +509,9 @@ Catalog Rendering As Image Overlay With Angular Size Mapping
     PNG Pixel XY Should Match RGBA    check_full_fov_${key}.png    367,263,214,39,40,255
     Remove Files    check_diameter_${key}.png    check_radius_${key}.png    check_full_fov_${key}.png
 
+    # test workspace
+    Test Workspace Snapshot    99.852
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -569,5 +587,9 @@ Catalog Rendering As Image Overlay With Custom Size
     PNG Pixel XY Should Match RGBA    check_degree_${key}.png    260,32,0,163,150,255
 
     Remove Files    check_screen_pixel_${key}.png    check_image_pixel_${key}.png    check_arcsecond_${key}.png    check_arcminute_${key}.png    check_degree_${key}.png
+    
+    # test workspace
+    Mouse Over    ${VIEWER_DIV}
+    Test Workspace Snapshot    99.852
     [Teardown]    Kill carta_backend And Close Browser
 
