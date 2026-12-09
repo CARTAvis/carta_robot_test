@@ -279,5 +279,5 @@ Channel Map View - Beam
     Remove Files    check_per_plane_beam_${key}.png    check_single_beam_${key}.png    check_single_beam_all_panel_${key}.png
 
     # test workspace, bug found - cannot restore, skip for now
-    #Test Workspace Snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser

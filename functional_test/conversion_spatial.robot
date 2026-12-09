@@ -53,6 +53,7 @@ WCS Conversion from FK5 J2000
 WCS Conversion from Galactic
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    model_imregrid_galactic.fits
+    Mouse Over    ${VIEWER_DIV}
     Click Element    data:testid:online-data-query-dialog-button
     # check initial coordinate in AUTO (GAL)
     ${x_coord} =    Get Element Attribute    //*[@id="numericInput-4"]    value
@@ -94,6 +95,9 @@ WCS Conversion from Galactic
     ${y_coord} =    Get Element Attribute    //*[@id="numericInput-5"]    value
     Should Be Equal As Strings    ${x_coord}    22:00:03.0025187998
     Should Be Equal As Strings    ${y_coord}    29:59:14.0290612027
+    
+    # test workspace, bug found
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -329,6 +333,10 @@ Region Dialog WCS Conversion from Galactic
     Should Be Equal As Strings    ${x_coord}    22:07:10.5675998673
     Should Be Equal As Strings    ${y_coord}    28:24:10.6365700164
     Should Be Equal As Strings    ${image_coord}    Image: (1763.628 px, 1470.323 px)
+    
+    # test workspace, bug found. viewer cursor info not updating accordingly
+    Test Workspace Snapshot
+    
     # switch to IMAGE
     Click Element    //*[@id="bp6-tab-panel_regionDialogTabs_0"]/div/div[2]/div/div/div[2]/select
     Click Element    //*[@id="bp6-tab-panel_regionDialogTabs_0"]/div/div[2]/div/div/div[2]/select/option[7]
@@ -513,6 +521,9 @@ WCS Sexagesimal to Degree
     Mouse Over    ${VIEWER_DIV}
     # check text in cursor info bar
     Element Text Should Be    ${VIEWER_CURSOR_INFO_BAR}    WCS: (269.08870, -21.95647); Image: (214, 198); Value: 1.35843 Jy/beam.km/s ; Polarization: Stokes I
+
+    # test workspace
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 
