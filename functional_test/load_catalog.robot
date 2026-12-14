@@ -110,6 +110,7 @@ Load Catalog File In FITS Format
 Load And Manage Two Catalog Files
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    cosmos_spitzer3.6micron.fits
+    Mouse Over    ${VIEWER_DIV}
     Load Catalog File    cosmos_mega_simbad.xml
     # dock the catalog widget and close widgets to create more space
     Drag And Drop    ${CATALOG_WIDGET_DOCK_BUTTON}    ${X_SPATIAL_PROFILER_TAB}
@@ -133,7 +134,7 @@ Load And Manage Two Catalog Files
     Click Element    ${CATALOG_WIDGET_FILE_DROPDOWN}
     Click Element At Coordinates    ${CATALOG_WIDGET_FILE_DROPDOWN}    0    30
     Element Should Contain    ${CATALOG_WIDGET_TITLE}    Catalog : cosmos_mega_simbad.xml
-    Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of total 100000 entries
+    Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of total 100000 entries    
     Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
     Element Should Contain    ${CATALOG_WIDGET_TITLE}    Catalog : cosmos_0_simbad.xml
     Element Should Contain    ${CATALOG_WIDGET_FILE_DROPDOWN}    2
@@ -148,6 +149,7 @@ Load And Manage Two Catalog Files
 Fetch VizieR Catalog And Visualize
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    m51_151_MHz.fits
+    Mouse Over    ${VIEWER_DIV}
     # enable catalog query dialog
     Click Element    data:testid:online-data-query-dialog-button
     # switch to VizieR catalog
@@ -205,6 +207,10 @@ Fetch VizieR Catalog And Visualize
     PNG Two Pixels Should Have Matched RGBA    scatter_${key}.png    366,184,591,150
     PNG Two Pixels Should Have Matched RGBA    histogram_${key}.png    242,98,655,72
     Remove Files    image_${key}.png    scatter_${key}.png    histogram_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
