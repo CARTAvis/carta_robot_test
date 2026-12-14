@@ -336,6 +336,11 @@ PV Image Generation With Matched Wide-field Cubes
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    281,400,660,400
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    327,400,706,400
     Remove Files    check_${key}.png
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_11_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -450,6 +455,11 @@ Interactive PV Preview With Customization
     PNG Two Pixels Should Have Matched RGBA    final_${key}.png    624,257,1091,365
     PNG Two Pixels Should Have Matched RGBA    final_${key}.png    542,286,970,409
     Remove Files    before_${key}.png    after_${key}.png    final_${key}.png
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_10_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
