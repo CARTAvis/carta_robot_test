@@ -338,6 +338,14 @@ Setup carta_backend And Open Browser To CARTA
     IF    '${VIEWER_MODE}' != 'Switch to single panel'
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     END
+    # reset viewer layout to dynamic 2x2
+    Click Element    data:testid:image-view-header-settings-button
+    Click Element    //*[contains(text(), "Global")]
+    Input Text    data:testid:image-view-settings-multi-panel-columns-input    2
+    Input Text    data:testid:image-view-settings-multi-panel-rows-input    2
+    Click Element    data:testid:image-view-settings-multi-panel-columns-input
+    Click Element    data:testid:image-view-floating-settings-0-header-close-button
+
     Set Selenium Speed    ${DELAY}
     
 
@@ -663,3 +671,39 @@ Test Workspace Snapshot
     Click Element    data:testid:workspace-dialog-header-close-button
     PNG Images Should Be Identical    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png    ${tolerance}
     #Remove Files    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png
+
+
+Copy Workspace Snapshot JSON
+    [Arguments]    ${key_workspace}
+    # copy from snapshot folder to ~/.carta/config/workspaces
+    ${snapshot_path}=    Set Variable    ~/.carta/config/workspaces/tmp_${key_workspace}
+    Copy File    snapshot/${key_workspace}    ${snapshot_path}
+
+
+Load Workspace
+    [Arguments]    ${key_workspace}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Open Workspace']
+    Wait Until Element Contains    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[1]/div[1]/div[2]    tmp_${key_workspace}
+    Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    Sleep    1
+    Click Element    //*[normalize-space(text())='Open']
+    Wait Until Page Does Not Contain    Loading workspace...    timeout=60
+    Wait Until Page Does Not Contain    Opening workspace    timeout=60
+    Wait Until Page Contains    Workspace loaded    timeout=5
+    Wait Until Page Does Not Contain    Workspace loaded    timeout=10
+    Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
+
+
+Delete Workspace
+    [Arguments]    ${key_workspace}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Open Workspace']
+    Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
+    Sleep    1
+    #Click Element    //*[normalize-space(text())='Delete']
+    Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
+    Wait Until Page Contains    Delete the workspace
+    Click Element    //*[normalize-space(text())='OK']
+    Click Element    data:testid:workspace-dialog-header-close-button

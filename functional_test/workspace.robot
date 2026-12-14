@@ -202,5 +202,39 @@ Workspace - Stokes QU Visualization
     Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
+Workspace - Custom Restfreq For Spectral Matching
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Copy Workspace Snapshot JSON    e2e_ws_snapshot_custom_restfreq.json
+    Load Workspace    e2e_ws_snapshot_custom_restfreq
+    Sleep    1
+    Test Workspace Snapshot
+    Delete Workspace    e2e_ws_snapshot_custom_restfreq
+    [Teardown]    Kill carta_backend And Close Browser
 
 
+Workspace - five colors and their blend in 2x3
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Copy Workspace Snapshot JSON    e2e_ws_snapshot_5bands_and_blend_2x3.json
+    Load Workspace    e2e_ws_snapshot_5bands_and_blend_2x3
+    Sleep    1
+    Test Workspace Snapshot
+    Delete Workspace    e2e_ws_snapshot_5bands_and_blend_2x3
+    [Teardown]    Kill carta_backend And Close Browser
+
+Workspace - bandscan line identification
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Copy Workspace Snapshot JSON    e2e_ws_snapshot_bandscan_lineID.json
+    Load Workspace    e2e_ws_snapshot_bandscan_lineID
+    Sleep    1
+    Test Workspace Snapshot
+    Delete Workspace    e2e_ws_snapshot_bandscan_lineID
+    [Teardown]    Kill carta_backend And Close Browser
+
+Workspace - Stokes Line Cube Analysis
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Copy Workspace Snapshot JSON    e2e_ws_snapshot_stokes_line_cube.json
+    Load Workspace    e2e_ws_snapshot_stokes_line_cube
+    Sleep    1
+    Test Workspace Snapshot
+    Delete Workspace    e2e_ws_snapshot_stokes_line_cube
+    [Teardown]    Kill carta_backend And Close Browser
