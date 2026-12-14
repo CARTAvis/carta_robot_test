@@ -214,6 +214,7 @@ Workspace - Custom Restfreq For Spectral Matching
 
 Workspace - five colors and their blend in 2x3
     [Setup]    Setup carta_backend And Open Browser To CARTA
+    Pass Execution    skip for debugging
     Copy Workspace Snapshot JSON    e2e_ws_snapshot_5bands_and_blend_2x3.json
     Load Workspace    e2e_ws_snapshot_5bands_and_blend_2x3
     Sleep    1

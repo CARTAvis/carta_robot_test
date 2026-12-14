@@ -339,12 +339,12 @@ Setup carta_backend And Open Browser To CARTA
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     END
     # reset viewer layout to dynamic 2x2
-    Click Element    data:testid:image-view-header-settings-button
-    Click Element    //*[contains(text(), "Global")]
-    Input Text    data:testid:image-view-settings-multi-panel-columns-input    2
-    Input Text    data:testid:image-view-settings-multi-panel-rows-input    2
-    Click Element    data:testid:image-view-settings-multi-panel-columns-input
-    Click Element    data:testid:image-view-floating-settings-0-header-close-button
+    #Click Element    data:testid:image-view-header-settings-button
+    #Click Element    //*[contains(text(), "Global")]
+    #Input Text    data:testid:image-view-settings-multi-panel-columns-input    2
+    #Input Text    data:testid:image-view-settings-multi-panel-rows-input    2
+    #Click Element    data:testid:image-view-settings-multi-panel-columns-input
+    #Click Element    data:testid:image-view-floating-settings-0-header-close-button
 
     Set Selenium Speed    ${DELAY}
     
@@ -670,14 +670,14 @@ Test Workspace Snapshot
     Click Element    //*[normalize-space(text())='OK']
     Click Element    data:testid:workspace-dialog-header-close-button
     PNG Images Should Be Identical    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png    ${tolerance}
-    #Remove Files    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png
+    Remove Files    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png
 
 
 Copy Workspace Snapshot JSON
     [Arguments]    ${key_workspace}
     # copy from snapshot folder to ~/.carta/config/workspaces
     ${snapshot_path}=    Set Variable    ~/.carta/config/workspaces/tmp_${key_workspace}
-    Copy File    snapshot/${key_workspace}    ${snapshot_path}
+    Copy File    ${SNAPSHOT_FOLDER}/${key_workspace}    ${snapshot_path}
 
 
 Load Workspace
