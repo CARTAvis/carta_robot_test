@@ -148,6 +148,11 @@ Triple Gaussian Fitting
     PNG Pixel XY Should Match RGBA    check_${key}.png    467,229,46,230,214,255
     Remove Files    check_${key}.png
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Sleep    1
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+    
     [Teardown]    Kill carta_backend And Close Browser
 
 FOV Image Fitting
@@ -252,6 +257,11 @@ FOV Matched Image Fitting
     Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Region: field of view
     Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    rotbox[[255.500000pix, 255.500000pix], [77.124482pix, 110.964816pix], 13.442261deg]
     Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    rotbox(wcs:GALACTIC)[[109.8581469935deg, -31.5624932445deg], [61.6995858783", 88.7718531514"], 13.442261deg]
+    
+    Scroll Element Into View    //*[@id="root"]/div/div[15]/div/div[1]/div[3]/div/div[3]/div[1]/div/div[1]/div/div/div[1]/div/div
+
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -625,6 +635,7 @@ Fitting With One Gaussian Having Fixed Parameters
 Fitting With Multiple Gaussians Having Fixed Parameters
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    dice_four.fits
+    Mouse Over    ${VIEWER_DIV}
     Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
     # manual fitting
     Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
@@ -665,6 +676,11 @@ Fitting With Multiple Gaussians Having Fixed Parameters
     Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 5.556748 ± 6.368759 (deg)
     Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 57.031307 ± 2.072691 (Jy)
     Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
+    
+    Scroll Element Into View    //*[@id="root"]/div/div[15]/div/div[1]/div[3]/div/div[3]/div[1]/div/div[1]/div/div/div[1]/div/div
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -731,4 +747,9 @@ Automatic Triple Gaussian Fitting
     PNG Pixel XY Should Match RGBA    check_${key}.png    425,225,46,230,214,255
     Remove Files    check_${key}.png
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Sleep    1
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
