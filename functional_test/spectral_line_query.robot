@@ -73,6 +73,7 @@ Query Splatalogue
 Line Table Filtering And Shifting
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    S255_CH3CN_subcube.fits
+    Mouse Over    ${VIEWER_DIV}
     Click Element    id:SpectralLineQueryWidgetButton
     Wait Until Page Contains    Intensity limit    timeout=10
     Input Text    ${SPECTRAL_LINE_QUERY_FROM_INPUT}    349370    True
@@ -104,6 +105,10 @@ Line Table Filtering And Shifting
     Click Element    ${SPECTRAL_LINE_QUERY_FILTER_BUTTON}
     #Sleep    0.5
     Element Should Contain    ${SPECTRAL_LINE_QUERY_INFO}    Showing 2 filtered line(s) of total 436 line(s). Applied 2 filter(s).
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     #Sleep    0.5
     Click Element    ${SPECTRAL_LINE_QUERY_RESET_BUTTON}
     Element Should Contain    ${SPECTRAL_LINE_QUERY_INFO}    Showing 436 line(s).
@@ -113,6 +118,7 @@ Line Table Filtering And Shifting
 Line Table Column Configuration
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    S255_CH3CN_subcube.fits
+    Mouse Over    ${VIEWER_DIV}
     Click Element    id:SpectralLineQueryWidgetButton
     Wait Until Page Contains    Intensity limit    timeout=10
     Input Text    ${SPECTRAL_LINE_QUERY_FROM_INPUT}    349370    True
@@ -124,6 +130,10 @@ Line Table Column Configuration
     Click Element    css:[data-testid="catalog-header-table-switch-2"] + span
     # verify Chemical Name column is hidden so the column becomes Shifted Frequency
     Element Should Contain    data:testid:filterable-table-header-2    Shifted Frequency
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     # show Chemical Name column
     Click Element    css:[data-testid="catalog-header-table-switch-2"] + span
     # verify Chemical Name column is displayed again
@@ -245,5 +255,9 @@ Line ID Overlay On Spectral Profiler with Rest Frame Conversion
     Capture Element Screenshot    data:testid:spectral-profiler-0-plot    with_label_${key}.png
     PNG Pixel XY Should Match RGBA    with_label_${key}.png    463,167,28,110,66,255
     Remove Files    with_label_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
