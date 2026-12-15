@@ -242,7 +242,6 @@ Generate A Moment Image With Custom Parameters
     Input Text    data:testid:moment-generator-spectral-range-to-input    25
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
     Wait Until Page Does Not Contain    Generating Moments    timeout=5
-    #Sleep    2
 
     # test workspace snapshot
     Test Workspace Snapshot

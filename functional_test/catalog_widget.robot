@@ -334,8 +334,8 @@ Catalog Rendering As Histogram Plot
     Element Should Contain    data:testid:catalog-plot-0-content    No catalog file loaded
 
     Set Selenium Speed    0
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    288,122,364,58
-    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    288,122,364,56
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    289,123,365,59
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    289,123,364,56
     PNG Two Pixels Should Have Matched RGBA    check2_${key}.png    89,93,232,41
     PNG Two Pixels Should Not Have Matched RGBA    check2_${key}.png    89,93,232,39
     PNG Two Pixels Should Have Matched RGBA    check3_${key}.png    89,69,232,35
