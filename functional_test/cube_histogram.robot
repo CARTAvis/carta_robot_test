@@ -33,6 +33,7 @@ Request Cube Histogram
 Request Stokes Cube Histogram
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits
+    Mouse Over    ${VIEWER_DIV}
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value    -0.0950858666347767
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value    0.6745078593480897
     Click Element    ${RENDER_CONFIG_HISTOGRAM_MODE_DROPDOWN}
@@ -54,6 +55,8 @@ Request Stokes Cube Histogram
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value    -2.521146852663114
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value    6.420911069399297            
     Remove Files    per-cube_histogram_${key}.png    per-channel_histogram_${key}.png
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 

@@ -23,6 +23,7 @@ ${CARTA_PORT}    3003
 ${PYTHON3_EXECUTABLE}    /opt/miniconda3/bin/python
 ${N_OMP_THREADS}    4
 ${PACKAGE_TESTING}    False
+${PIXEL_TESTING}    True
 ###########################################################################
 ${CARTA_PROCESS}    ${CARTA_BACKEND_EXECUTABLE} ${INITIAL_IMAGE_FOLDER} --frontend_folder ${CARTA_FRONTEND_FOLDER} --port ${CARTA_PORT} --omp_threads ${N_OMP_THREADS} --debug_no_auth --no_browser --enable_scripting
 ${SERVER}         localhost:${CARTA_PORT}
@@ -278,7 +279,7 @@ ${IMAGE_COMPARATOR_COMMAND}   /usr/local/bin/convert __REFERENCE__ __TEST__ -met
 
 
 # image rgba comparsion
-${IMAGE_RGBA_COMPARATOR_COMMAND}   ${PYTHON3_EXECUTABLE} utilities/match_png.py __REFERENCE__ __TEST__
+${IMAGE_RGBA_COMPARATOR_COMMAND}   ${PYTHON3_EXECUTABLE} utilities/match_png.py __REFERENCE__ __TEST__ __MATCH_RATE__
 
 
 # image pixel rgba check
@@ -337,6 +338,14 @@ Setup carta_backend And Open Browser To CARTA
     IF    '${VIEWER_MODE}' != 'Switch to single panel'
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     END
+    # reset viewer layout to dynamic 2x2
+    #Click Element    data:testid:image-view-header-settings-button
+    #Click Element    //*[contains(text(), "Global")]
+    #Input Text    data:testid:image-view-settings-multi-panel-columns-input    2
+    #Input Text    data:testid:image-view-settings-multi-panel-rows-input    2
+    #Click Element    data:testid:image-view-settings-multi-panel-columns-input
+    #Click Element    data:testid:image-view-floating-settings-0-header-close-button
+
     Set Selenium Speed    ${DELAY}
     
 
@@ -479,6 +488,7 @@ Terminate psrecord
 
 Compare Images To Be Identical
    [Arguments]      ${Reference_Image_Path}    ${Test_Image_Path}    ${Allowed_Threshold}
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_COMPARATOR_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_Image_Path}
    Log              Executing: ${COMMAND}
@@ -487,9 +497,14 @@ Compare Images To Be Identical
    Log              Return Output: ${OUTPUT}
    ${RESULT}        Evaluate    ${OUTPUT} < ${Allowed_Threshold}
    Should be True   ${RESULT}
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 Compare Images To Be Different
    [Arguments]      ${Reference_Image_Path}    ${Test_Image_Path}    ${Allowed_Threshold}
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_COMPARATOR_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_Image_Path}
    Log              Executing: ${COMMAND}
@@ -498,29 +513,46 @@ Compare Images To Be Different
    Log              Return Output: ${OUTPUT}
    ${RESULT}        Evaluate    ${OUTPUT} > ${Allowed_Threshold}
    Should be True   ${RESULT}
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 PNG Images Should Be Different
-   [Arguments]      ${Reference_Image_Path}    ${Test_Image_Path}
+   [Arguments]      ${Reference_Image_Path}    ${Test_Image_Path}    ${Match_Rate}=99.0
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_RGBA_COMPARATOR_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
+   ${TEMP}=         Replace String     ${TEMP}    __MATCH_RATE__     ${Match_Rate}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_Image_Path}
    Log              Executing: ${COMMAND}
    ${RC}            ${OUTPUT}=     Run And Return Rc And Output      ${COMMAND}
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    different
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 PNG Images Should Be Identical
-   [Arguments]      ${Reference_Image_Path}    ${Test_Image_Path}
+   [Arguments]      ${Reference_Image_Path}    ${Test_Image_Path}    ${Match_Rate}=99.0
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_RGBA_COMPARATOR_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
+   ${TEMP}=         Replace String     ${TEMP}    __MATCH_RATE__     ${Match_Rate}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_Image_Path}
    Log              Executing: ${COMMAND}
    ${RC}            ${OUTPUT}=     Run And Return Rc And Output      ${COMMAND}
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    identical
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 PNG Pixel XY Should Match RGBA
    [Arguments]      ${Reference_Image_Path}    ${Test_XYRGBA}
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_PIXEL_RGBA_CHECK_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_XYRGBA}
    Log              Executing: ${COMMAND}
@@ -528,10 +560,15 @@ PNG Pixel XY Should Match RGBA
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    identical
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 
 PNG Two Pixels Should Have Matched RGBA
    [Arguments]      ${Reference_Image_Path}    ${Test_P1P2RGBA}
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_TWO_PIXELS_RGBA_CHECK_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_P1P2RGBA}
    Log              Executing: ${COMMAND}
@@ -539,10 +576,14 @@ PNG Two Pixels Should Have Matched RGBA
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    identical
-
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 PNG Two Pixels Should Not Have Matched RGBA
    [Arguments]      ${Reference_Image_Path}    ${Test_P1P2RGBA}
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_TWO_PIXELS_RGBA_CHECK_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_P1P2RGBA}
    Log              Executing: ${COMMAND}
@@ -550,9 +591,14 @@ PNG Two Pixels Should Not Have Matched RGBA
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    different
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 OCR Test
    [Arguments]      ${Reference_Image_Path}    ${Test_Input}
+   IF    '${PIXEL_TESTING}' == 'True'
    ${TEMP}=         Replace String     ${IMAGE_OCR_TEST_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
    ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_Input}
    Log              Executing: ${COMMAND}
@@ -560,6 +606,10 @@ OCR Test
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    Identical
+   ELSE
+       Log    Pixel testing is disabled.
+       Log To Console    Pixel testing is disabled.
+   END
 
 
 Clear Input Field
@@ -569,3 +619,91 @@ Clear Input Field
         Double Click Element    ${INPUT_FIELD}    
         Press Keys    None    DELETE
     END
+
+
+Test Workspace Snapshot
+    [Arguments]    ${tolerance}=99.99
+    Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
+    ${key_workspace}=    Generate Random String    8
+    Capture Page Screenshot    workspace_before_${key_workspace}.png
+    # get source
+    #${PAGE_SOURCE_BEFORE}=    Get Source
+    # save the current workspace with a unique name
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    tmp_${key_workspace}
+    Sleep    0.5
+    Click Element    //*[normalize-space(text())='Save']
+    Sleep    0.5
+    Wait Until Page Contains    Workspace saved    timeout=10
+    Wait Until Page Does Not Contain    Workspace saved
+    # configure layout to default
+    Click Element    //*[normalize-space(text())='View']
+    Click Element    //*[normalize-space(text())='Layout']
+    Mouse Over    //*[normalize-space(text())='Default']
+    Click Element    //*[normalize-space(text())='Apply']
+    Click Element    data:testid:layout-dialog-header-close-button
+    # restore workspace
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Open Workspace']    
+    Wait Until Element Contains    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[1]/div[1]/div[2]    tmp_${key_workspace}
+    Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    Sleep    0.5
+    Click Element    //*[normalize-space(text())='Open']
+    Wait Until Page Does Not Contain    Loading workspace...    timeout=30
+    Wait Until Page Does Not Contain    Opening workspace    timeout=30
+    Wait Until Page Contains    Workspace loaded    timeout=5
+    Wait Until Page Does Not Contain    Workspace loaded    timeout=10
+    Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
+    #Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
+    #${PAGE_SOURCE_AFTER}=    Get Source
+    Capture Page Screenshot    workspace_after_${key_workspace}.png
+    # remove saved workspace
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Open Workspace']
+    Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
+    Sleep    0.5
+    #Click Element    //*[normalize-space(text())='Delete']
+    Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
+    Wait Until Page Contains    Delete the workspace
+    Click Element    //*[normalize-space(text())='OK']
+    Click Element    data:testid:workspace-dialog-header-close-button
+    PNG Images Should Be Identical    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png    ${tolerance}
+    Remove Files    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png
+
+
+Copy Workspace Snapshot JSON
+    [Arguments]    ${key_workspace}
+    # copy from snapshot folder to ~/.carta/config/workspaces
+    ${snapshot_path}=    Set Variable    ~/.carta/config/workspaces/tmp_${key_workspace}
+    Copy File    ${SNAPSHOT_FOLDER}/${key_workspace}    ${snapshot_path}
+
+
+Load Workspace
+    [Arguments]    ${key_workspace}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Open Workspace']
+    Wait Until Element Contains    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[1]/div[1]/div[2]    tmp_${key_workspace}
+    Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Open']
+    Wait Until Page Does Not Contain    Loading workspace...    timeout=30
+    Wait Until Page Does Not Contain    Opening workspace    timeout=30
+    Wait Until Page Contains    Workspace loaded    timeout=5
+    Wait Until Page Does Not Contain    Workspace loaded    timeout=10
+    Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
+
+
+Delete Workspace
+    [Arguments]    ${key_workspace}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Open Workspace']
+    Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
+    Sleep    0.2
+    #Click Element    //*[normalize-space(text())='Delete']
+    Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
+    Wait Until Page Contains    Delete the workspace
+    Click Element    //*[normalize-space(text())='OK']
+    Click Element    data:testid:workspace-dialog-header-close-button

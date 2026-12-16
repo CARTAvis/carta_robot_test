@@ -54,6 +54,7 @@ Region Histogram Generation
 Custom Parameters for Histogram Generation
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    HD163296_CO_2_1.mom0.fits
+    Mouse Over    ${VIEWER_DIV}
     Load Region File    all_region_generated_with_carta.crtf
     Click Element    //*[contains(text(), "Region List")]
     Click Element    data:testid:region-list-table-row-4
@@ -76,6 +77,9 @@ Custom Parameters for Histogram Generation
     Mouse Over    ${HISTOGRAM_PLOT_CANVAS}
     Sleep    0.2
     Element Should Contain    ${HISTOGRAM_PLOT_CURSOR_INFO}    Cursor: 0.07480 Jy/beam.km/s, 73 Counts
+    
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 Manual Selection of Displayed Histogram
@@ -85,6 +89,7 @@ Manual Selection of Displayed Histogram
     Mouse Over    ${VIEWER_DIV}
     Click Element    ${VIEWER_10_MATCH_BUTTON}
     Click Element    //*[contains(text(), "Spatial only")]
+    Mouse Over    ${VIEWER_10_CANVAS}
     Load Region File    all_region_generated_with_carta_pix.crtf
     Click Element    id:HistogramWidgetButton
     # select target image
@@ -102,13 +107,18 @@ Manual Selection of Displayed Histogram
     # verify the changes
     Mouse Over    ${HISTOGRAM_PLOT_CANVAS}
     Sleep    0.2
-    Element Should Contain    ${HISTOGRAM_PLOT_CURSOR_INFO}    Cursor: -0.00003 Jy/beam, 143 Counts   
+    Element Should Contain    ${HISTOGRAM_PLOT_CURSOR_INFO}    Cursor: -0.00003 Jy/beam, 143 Counts
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
 Histogram rendering styling
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    S255_CH3CN_subcube.fits
+    Mouse Over    ${VIEWER_DIV}
     # enable histogram widget and its settings dialog
     Click Element    id:HistogramWidgetButton
     Sleep    0.2
@@ -136,7 +146,10 @@ Histogram rendering styling
     # check mean/rms marker
     PNG Pixel XY Should Match RGBA    check_after_${key}.png    300,30,203,220,212,255
  
-    Remove Files    check_before_${key}.png    check_after_${key}.png 
+    Remove Files    check_before_${key}.png    check_after_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 

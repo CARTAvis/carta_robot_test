@@ -9,6 +9,7 @@ Time conversion
     Append Image    variable_source_04.fits
     Append Image    variable_source_10.fits
     Append Image    variable_source_08.fits
+    Mouse Over    ${VIEWER_11_CANVAS}
     Click Element    data:testid:image-list-3-matching-t
 
     # switch to the animator widget and enable its settings dialog
@@ -90,4 +91,6 @@ Time conversion
     Input Text    data:testid:animator-relative-reference-mjd    65000
     Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    -95000.000000000 h
 
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser

@@ -572,6 +572,11 @@ Matching Vector And Contour From Secondary To Reference
     # check contour rendering
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    292,258,671,258
     Remove File    check_${key}.png
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_10_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -621,6 +626,11 @@ Quick Matching All With XYZR Buttons
     PNG Images Should Be Different    check_after_XY_${key}.png    check_after_XYR_${key}.png
     PNG Images Should Be Different    check_after_XYR_${key}.png    check_after_XYZR_${key}.png
     Remove Files    check_after_XY_${key}.png    check_after_XYR_${key}.png    check_after_XYZR_${key}.png
+    
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_00_CANVAS}
+    Test Workspace Snapshot
+    
     [Teardown]    Kill carta_backend And Close Browser
 
 Setting New Matching References
@@ -687,6 +697,12 @@ Setting New Matching References
     PNG Images Should Be Different    check_after_XYZ_${key}.png    check_after_XYZR_${key}.png
 
     Remove Files    check_after_XY_${key}.png    check_after_XYZ_${key}.png    check_after_XYZR_${key}.png    check_before_setting_new_ref_${key}.png    check_after_setting_new_ref_${key}.png
+    
+    # test workspace snapshot
+    Click Element    ${VIEWER_00_CANVAS}
+    Click Element    ${VIEWER_01_CANVAS}
+    Test Workspace Snapshot
+    
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -785,5 +801,9 @@ Match Images Using DATEOBS to Form a Time Series
     Click Element    //*[contains(text(), "File")]
     Click Element    //*[contains(text(), "Form Time Series")]
     Element Should Contain    data:testid:animator-0-content    Time series
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_11_CANVAS}
+    Test Workspace Snapshot    99.956    # as anti-aliasing tolerance
 
     [Teardown]    Kill carta_backend And Close Browser

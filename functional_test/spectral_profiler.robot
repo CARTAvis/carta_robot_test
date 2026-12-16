@@ -69,7 +69,6 @@ Spectral Profile Visualization From Multiple Regions
     Click Element    data:testid:spectral-profiler-region-dropdown-region-4
     # click the region dropdown menu to close the option list
     Click Element    data:testid:spectral-profiler-region-dropdown
-    #Sleep    1
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_${key}.png
     Set Selenium Speed    0
@@ -88,6 +87,12 @@ Spectral Profile Visualization From Multiple Regions
     Element Should Contain    data:testid:spectral-profiler-info-2    Cursor: (86.748221 GHz, 4.58e-3), M17_SWex.fits, Region 3, Statistic Mean, Coordinate Current
     Element Should Contain    data:testid:spectral-profiler-info-3    Cursor: (86.748221 GHz, 1.69e-2), M17_SWex.fits, Region 4, Statistic Mean, Coordinate Current
     Remove Files    check_${key}.png
+
+    # test workspace snapshot
+    Drag And Drop By Offset    data:testid:spectral-profiler-0-header-title    0    300
+    Mouse Over    ${VIEWER_DIV}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -139,6 +144,12 @@ Spectral Profile Visualization From Multiple Statistics
     Element Should Contain    data:testid:spectral-profiler-info-2    Cursor: (86.748221 GHz, 6.34e-2), M17_SWex.fits, Region 4, Statistic StdDev, Coordinate Current
     Element Should Contain    data:testid:spectral-profiler-info-3    Cursor: (86.748221 GHz, -6.15e-2), M17_SWex.fits, Region 4, Statistic Min, Coordinate Current
     Remove Files    check_${key}.png
+
+    # test workspace snapshot
+    Drag And Drop By Offset    data:testid:spectral-profiler-0-header-title    0    300
+    Mouse Over    ${VIEWER_DIV}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -187,6 +198,13 @@ Spectral Profile Visualization From Multiple Images
     Element Should Contain    data:testid:spectral-profiler-info-1    Cursor: (-8.971 km/s, -9.48e-5), HD163296_C18O_2-1_subimage.fits, Region 2, Statistic Mean, Coordinate Current
     Element Should Contain    data:testid:spectral-profiler-info-2    Cursor: (-9.151 km/s, 2.37e-4), HD163296_CO_2_1_subimage.fits, Region 2, Statistic Mean, Coordinate Current
     Remove Files    check_${key}.png
+
+    # test workspace snapshot
+    Drag And Drop By Offset    data:testid:spectral-profiler-0-header-title    0    300
+    Click Element    ${VIEWER_00_CANVAS}
+    Click Element    ${VIEWER_01_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -237,6 +255,10 @@ Single Spectral Profile Intensity Unit Conversion
     Click Element    //*[contains(text(), "mK")]
     # check cursor info
     Element Should Contain    data:testid:spectral-profiler-info-0    Data: (86.748221 GHz, -5.77e+2)
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -379,6 +401,12 @@ Multiple Spectral Profiles Smoothing
     PNG Two Pixels Should Not Have Matched RGBA    check2_${key}.png    372,16,463,28
     PNG Two Pixels Should Not Have Matched RGBA    check2_${key}.png    424,47,463,28
     Remove Files    check_${key}.png    check2_${key}.png
+
+    # test workspace snapshot
+    Drag And Drop By Offset    data:testid:spectral-profiler-0-header-title    0    300
+    Mouse Over    ${VIEWER_10_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -504,6 +532,10 @@ Spectral Profile Fitting Guess Then Fit
     PNG Two Pixels Should Have Matched RGBA    check3_${key}.png    737,23,202,147
     Set Selenium Speed    ${DELAY}
     Click Element    ${PROFILE_FITTING_BUTTON}    # profile fitting button
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     Scroll Element Into View    ${PROFILE_FITTING_RESET_BUTTON}
     Click Element    ${PROFILE_FITTING_RESET_BUTTON}    # reset button
     Set Selenium Speed    0
@@ -518,7 +550,7 @@ Spectral Profile Fitting Guess Then Fit
     #Sleep    0.5
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check4_${key}.png
     PNG Images Should Be Identical    check_${key}.png    check4_${key}.png
-    Remove Files    check_${key}.png    check2_${key}.png    check3_${key}.png    check4_${key}.png
+    Remove Files    check_${key}.png    check2_${key}.png    check3_${key}.png    check4_${key}.png    
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -556,6 +588,11 @@ Spectral Profile Fitting with Rest Frame Conversion
     Element Should Contain    ${PROFILE_FITTING_RESULT_TAB}    Amplitude = 1.327226 (Jy/beam (rest frame))
     Element Should Contain    ${PROFILE_FITTING_RESULT_TAB}    FWHM = 0.654178 (GHz (rest frame))
     Element Should Contain    ${PROFILE_FITTING_RESULT_TAB}    Integral = 0.924215 (Jy/beam (rest frame) * GHz (rest frame))
+
+    # test workspace snapshot
+    Scroll Element Into View    //*[contains(text(), "Conversion")]
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 

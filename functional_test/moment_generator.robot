@@ -207,13 +207,19 @@ Generate All Moment Images
     PNG Images Should Be Different    moment_-1_${key}.png    moment_11_${key}.png
     Set Selenium Speed    ${DELAY}
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Sleep    1
     Remove Files    moment_*_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
 Generate A Moment Image With Custom Parameters
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    M17_SWex.fits
+    Mouse Over    ${VIEWER_DIV}
     Load Region File    region_001.crtf
     Append Image    S255_CH3CN_subcube.fits
     Click Element    id:SpectralProfilerButton
@@ -236,7 +242,11 @@ Generate A Moment Image With Custom Parameters
     Input Text    data:testid:moment-generator-spectral-range-to-input    25
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
     Wait Until Page Does Not Contain    Generating Moments    timeout=5
-    #Sleep    2
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
+
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -305,6 +315,11 @@ Generate Moment Images From Matched Cubes
     Click Element    //*[contains(text(), "Animator")]
     Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
     Element Should Contain    ${VIEWER_TAB_TITLE}    M17_SWex.hdf5.moment.integrated
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_01_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -497,6 +512,10 @@ Generate Moment Images With A Custom Rest Frequency
     Set Selenium Speed    0
     PNG Pixel XY Should Match RGBA    moment1_${key}.png    220,345,134,255,112,255
     Remove Files    moment1_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -569,6 +588,11 @@ Generate Moment Images With Rest Frame Conversion
     Click Element    data:testid:image-list-1-image-name
     Wait Until Page Contains    NumPixels
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    6    2    4.652928665093e+4 Jy/beam.km/s
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_10_CANVAS}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 

@@ -6,6 +6,7 @@ Resource          ../resource.robot
 Region Statistics
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    M17_SWex.fits
+    Mouse Over    ${VIEWER_DIV}
     Load Region File    region_001.crtf
     Click Element    id:StatisticsWidgetButton
     Wait Until Page Does Not Contain    No stats data
@@ -138,13 +139,18 @@ Region Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    8.064307272434e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -8.249375037849e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.377338187395e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.587572883201e-2 (Jy/beam)^2    
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.587572883201e-2 (Jy/beam)^2
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
 Image Statistics
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    HD163296_CO_2_1.mom0.fits
+    Mouse Over    ${VIEWER_DIV}
     Append Image    HD163296_CO_2_1.mom1.fits
     Append Image    image_Jy_per_pixel.fits
     Append Image    image_K.fits
@@ -265,12 +271,17 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -3.389632701874e+0 MJy/sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    1.016112952303e+0 MJy/sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.229060738407e+3 (MJy/sr)^2
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
 Polarization Statistics
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits
+    Mouse Over    ${VIEWER_DIV}
     Click Element    id:StatisticsWidgetButton
     Wait Until Page Does Not Contain    No stats data
     #Sleep    0.5
@@ -434,6 +445,9 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    5.2036707946
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    e+1 degree
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    4.214720232889e+7 (degree)^2
+
+    # test workspace snapshot
+    Test Workspace Snapshot
 
     Set Selenium Speed    ${DELAY}
     # use the polarization dropdown menu to select Stokes I

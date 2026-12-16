@@ -164,6 +164,11 @@ Load CASA complex image as phase
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_DIV}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -448,4 +453,9 @@ Load FITS Image With Multiple HDUs
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_DIV}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser

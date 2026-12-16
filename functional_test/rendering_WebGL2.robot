@@ -235,6 +235,10 @@ Vector Field Rendering With A POLA Image
     PNG Two Pixels Should Not Have Matched RGBA    check_pixel_as_PA_with_threshold_${key}.png    417,232,328,229
 
     Remove files    check_pixel_as_PA_with_threshold_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -497,6 +501,10 @@ Layer Management With Multicolor Image
     Remove Files    check_hide_R_image1_${key}.png    check_hide_V_image1_${key}.png
     Remove Files    check_hide_R_image2_${key}.png    check_hide_C_image2_${key}.png
     Remove Files    check_hide_R_image3_${key}.png    check_hide_C_image3_${key}.png    check_hide_V_image3_${key}.png
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
 
 

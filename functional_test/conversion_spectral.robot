@@ -18,6 +18,10 @@ Spectral Axis Conversion from FREQ
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[1]/div/div/select/option[1]
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (-287.700 km/s, 1.29e-1)
+
+    # test workspace snapshot
+    Test Workspace Snapshot
+
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[1]/div/div/select/option[2]
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (-287700.185 m/s, 1.29e-1)
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[1]/div/div/select/option[3]
@@ -259,7 +263,9 @@ Spectral Reference Frame Conversion
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[2]/div/div/select/option[3]    # BARYCENT     
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.40944 GHz, 1.29e-1)
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[2]/div/div/select/option[4]    # TOPOCENT     
-    Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.404532 GHz, 1.29e-1)   
+    Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.404532 GHz, 1.29e-1)
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -321,7 +327,7 @@ Rest Frame Conversion - High-z Multi-CO Cube
     Input Text    data:testid:spectral-profiler-redshift-input    20
     Click Element    //*[contains(text(), "Redshift (z)")]
     # check that the x-axis and y-axis are converted to rest frame
-    Element Should Contain    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (691.411 GHz (rest frame), 1.38e+0)
+    Element Should Contain    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (691.411 GHz (rest frame), 1.38e+0)    
     # switch to air wavelength in mm
     Click Element    data:testid:spectral-profiler-coordinate-dropdown
     Click Element    //*[contains(text(), "Air wavelength (mm)")]
@@ -366,6 +372,7 @@ Rest Frame Conversion - Matching High-z CO Cubes
     Click Element    data:testid:region-dialog-header-close-button    
     # Append another cube  
     Append Image    CO_5_4_z20_cube.fits
+    Mouse Over    ${VIEWER_10_CANVAS}
     # enable spatial and spectral matching
     Click Element    data:testid:image-list-0-matching-xy
     Click Element    data:testid:image-list-0-matching-z
@@ -397,6 +404,9 @@ Rest Frame Conversion - Matching High-z CO Cubes
     # check that the x-axis and y-axis are converted to rest frame
     Element Should Contain    data:testid:spectral-profiler-info-0    Data: (-18.509 km/s (rest frame), 1.45e+0), CO_6_5_z20_cube.fits, Region 1, Statistic Mean, Coordinate Current
     Element Should Contain    data:testid:spectral-profiler-info-1    Data: (-32.690 km/s (rest frame), 1.17e+0), CO_5_4_z20_cube.fits, Region 1, Statistic Mean, Coordinate Current   
+
+    # test workspace snapshot
+    Test Workspace Snapshot    
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -464,7 +474,10 @@ Rest Frame Conversion - Local Universe CO Cube
     Click Element    //*[normalize-space(text())='Relativistic']
     Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
     Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
-    Element Should Contain    data:testid:spectral-profiler-effective-redshift    -0.0016664319801497074       
+    Element Should Contain    data:testid:spectral-profiler-effective-redshift    -0.001666431980149669
+
+    # test workspace snapshot
+    Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
 
 

@@ -136,4 +136,9 @@ Polyline Spatial Profile Fixed Angular Width
     Mouse Over    ${SPATIAL_PROFILER_PLOT}
     Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO}    Cursor: (Distance: 1.62e+1 deg, 3.59332e-4)
     Remove Files    check_${key}.png
+
+    # test workspace snapshot
+    Mouse Over    ${VIEWER_DIV}
+    Test Workspace Snapshot
+
     [Teardown]    Kill carta_backend And Close Browser
