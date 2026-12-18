@@ -626,8 +626,6 @@ Test Workspace Snapshot
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
     ${key_workspace}=    Generate Random String    8
     Capture Page Screenshot    workspace_before_${key_workspace}.png
-    # get source
-    #${PAGE_SOURCE_BEFORE}=    Get Source
     # save the current workspace with a unique name
     Click Element    //*[normalize-space(text())='File']
     Click Element    //*[normalize-space(text())='Save Workspace']
@@ -655,8 +653,6 @@ Test Workspace Snapshot
     Wait Until Page Contains    Workspace loaded    timeout=5
     Wait Until Page Does Not Contain    Workspace loaded    timeout=10
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
-    #Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
-    #${PAGE_SOURCE_AFTER}=    Get Source
     Capture Page Screenshot    workspace_after_${key_workspace}.png
     # remove saved workspace
     Click Element    //*[normalize-space(text())='File']
@@ -664,7 +660,6 @@ Test Workspace Snapshot
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
     Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
     Sleep    0.2
-    #Click Element    //*[normalize-space(text())='Delete']
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
     Click Element    //*[normalize-space(text())='OK']
@@ -702,7 +697,6 @@ Delete Workspace
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
     Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
     Sleep    0.2
-    #Click Element    //*[normalize-space(text())='Delete']
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
     Click Element    //*[normalize-space(text())='OK']
