@@ -632,9 +632,9 @@ Test Workspace Snapshot
     Click Element    //*[normalize-space(text())='File']
     Click Element    //*[normalize-space(text())='Save Workspace']
     Input Text    //input[@placeholder="Enter workspace name"]    tmp_${key_workspace}
-    Sleep    0.5
+    Sleep    0.2
     Click Element    //*[normalize-space(text())='Save']
-    Sleep    0.5
+    Sleep    0.2
     Wait Until Page Contains    Workspace saved    timeout=10
     Wait Until Page Does Not Contain    Workspace saved
     # configure layout to default
@@ -648,7 +648,7 @@ Test Workspace Snapshot
     Click Element    //*[normalize-space(text())='Open Workspace']    
     Wait Until Element Contains    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[1]/div[1]/div[2]    tmp_${key_workspace}
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
-    Sleep    0.5
+    Sleep    0.2
     Click Element    //*[normalize-space(text())='Open']
     Wait Until Page Does Not Contain    Loading workspace...    timeout=30
     Wait Until Page Does Not Contain    Opening workspace    timeout=30
@@ -663,7 +663,7 @@ Test Workspace Snapshot
     Click Element    //*[normalize-space(text())='Open Workspace']
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
     Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
-    Sleep    0.5
+    Sleep    0.2
     #Click Element    //*[normalize-space(text())='Delete']
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
