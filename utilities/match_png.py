@@ -20,14 +20,19 @@ imsize2 = im2.size
 
 if imsize1 == imsize2:
     match = False
-    count = 0
-    for ix in range(imsize1[0]):
-        for iy in range(imsize1[1]):
-            rgba1 = pix1[ix, iy]
-            rgba2 = pix2[ix, iy]
-            if rgba1 == rgba2:
-                count = count + 1   
-    
+    # vectorized pixel-by-pixel comparison (same result as comparing pix1[x, y] == pix2[x, y]
+    # for every pixel, but ~100x faster than a Python loop over ~1M pixels)
+    arr1 = np.asarray(im1)
+    arr2 = np.asarray(im2)
+    if arr1.shape != arr2.shape:
+        # different channel counts (e.g. RGBA vs RGB): no pixel tuples can be equal
+        count = 0
+    else:
+        equal = arr1 == arr2
+        if equal.ndim == 3:
+            equal = equal.all(axis=2)
+        count = int(equal.sum())
+
     imsize = imsize1[0]*imsize1[1]
     match_rate = count/imsize*100.0        
     if match_rate < threshold:

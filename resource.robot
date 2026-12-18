@@ -11,6 +11,7 @@ Library           OperatingSystem
 Library           String
 Library           Collections
 Library           utilities/SystemMonitor.py
+Library           utilities/OcrLibrary.py
 
 *** Variables ***
 ############ edit the following only to fit your env ######################
@@ -288,8 +289,7 @@ ${IMAGE_PIXEL_RGBA_CHECK_COMMAND}   ${PYTHON3_EXECUTABLE} utilities/png_rgba_che
 # image two pixels rgba check
 ${IMAGE_TWO_PIXELS_RGBA_CHECK_COMMAND}    ${PYTHON3_EXECUTABLE} utilities/match_png_rgba.py __REFERENCE__ __TEST__
 
-# image ocr test
-${IMAGE_OCR_TEST_COMMAND}    ${PYTHON3_EXECUTABLE} utilities/ocr.py __REFERENCE__ __TEST__    
+# image ocr test: see utilities/OcrLibrary.py (runs utilities/ocr.py in-process)
 
 
 
@@ -599,12 +599,10 @@ PNG Two Pixels Should Not Have Matched RGBA
 OCR Test
    [Arguments]      ${Reference_Image_Path}    ${Test_Input}
    IF    '${PIXEL_TESTING}' == 'True'
-   ${TEMP}=         Replace String     ${IMAGE_OCR_TEST_COMMAND}    __REFERENCE__     ${Reference_Image_Path}
-   ${COMMAND}=      Replace String     ${TEMP}    __TEST__     ${Test_Input}
-   Log              Executing: ${COMMAND}
-   ${RC}            ${OUTPUT}=     Run And Return Rc And Output      ${COMMAND}
-   Log              Return Code: ${RC}
-   Log              Return Output: ${OUTPUT}       
+   # runs utilities/ocr.py in-process so the easyocr model is loaded only once per suite
+   Log              Executing OCR check: ${Reference_Image_Path} ${Test_Input}
+   ${OUTPUT}=       Run OCR Check    ${Reference_Image_Path} ${Test_Input}
+   Log              Return Output: ${OUTPUT}
    Should Contain   ${OUTPUT}    Identical
    ELSE
        Log    Pixel testing is disabled.
@@ -614,12 +612,33 @@ OCR Test
 
 Clear Input Field
     [Arguments]    ${INPUT_FIELD}
-    Set Focus To Element    ${INPUT_FIELD}
-    FOR    ${i}    IN RANGE    6
-        Double Click Element    ${INPUT_FIELD}    
+    # select the whole value and delete it with one real key press, so the app sees a normal edit.
+    # Focusing this field blurs the previous one, and the app's re-render can put the value back,
+    # so retry a few times.
+    ${element}=    Get WebElement    ${INPUT_FIELD}
+    FOR    ${attempt}    IN RANGE    3
+        Execute Javascript    arguments[0].focus(); arguments[0].select();    ARGUMENTS    ${element}
         Press Keys    None    DELETE
+        ${value}=    Get Value    ${element}
+        IF    not $value    BREAK
+    END
+    # fall back to the old word-by-word deletion if anything is left
+    IF    $value
+        FOR    ${i}    IN RANGE    6
+            Double Click Element    ${INPUT_FIELD}
+            Press Keys    None    DELETE
+        END
     END
 
+
+Dismiss Toast
+    [Documentation]    Wait for a toast with the given message, close it via its close button
+    ...                instead of waiting out its auto-dismiss timeout (3 s), and wait until it is gone.
+    [Arguments]    ${message}    ${appear_timeout}=10
+    Wait Until Page Contains    ${message}    timeout=${appear_timeout}
+    # the toast may auto-dismiss between locating and clicking the button, so ignore click errors
+    Run Keyword And Ignore Error    Click Element    //*[@role="alert" and normalize-space(.)="${message}"]/following-sibling::*//button[@aria-label="Close"]
+    Wait Until Page Does Not Contain    ${message}    timeout=10
 
 Test Workspace Snapshot
     [Arguments]    ${tolerance}=99.99
@@ -633,8 +652,7 @@ Test Workspace Snapshot
     Sleep    0.2
     Click Element    //*[normalize-space(text())='Save']
     Sleep    0.2
-    Wait Until Page Contains    Workspace saved    timeout=10
-    Wait Until Page Does Not Contain    Workspace saved
+    Dismiss Toast    Workspace saved
     # configure layout to default
     Click Element    //*[normalize-space(text())='View']
     Click Element    //*[normalize-space(text())='Layout']
@@ -650,8 +668,7 @@ Test Workspace Snapshot
     Click Element    //*[normalize-space(text())='Open']
     Wait Until Page Does Not Contain    Loading workspace...    timeout=30
     Wait Until Page Does Not Contain    Opening workspace    timeout=30
-    Wait Until Page Contains    Workspace loaded    timeout=5
-    Wait Until Page Does Not Contain    Workspace loaded    timeout=10
+    Dismiss Toast    Workspace loaded    appear_timeout=5
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
     Capture Page Screenshot    workspace_after_${key_workspace}.png
     # remove saved workspace
@@ -685,8 +702,7 @@ Load Workspace
     Click Element    //*[normalize-space(text())='Open']
     Wait Until Page Does Not Contain    Loading workspace...    timeout=30
     Wait Until Page Does Not Contain    Opening workspace    timeout=30
-    Wait Until Page Contains    Workspace loaded    timeout=5
-    Wait Until Page Does Not Contain    Workspace loaded    timeout=10
+    Dismiss Toast    Workspace loaded    appear_timeout=5
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
 
 

@@ -2,7 +2,6 @@
 from PIL import Image
 import sys
 import numpy as np
-import matplotlib.pyplot as plt
 
 debug = False
 
@@ -39,6 +38,7 @@ else:
             print(f"Pixel at ({ref_x2+i}, {ref_y2+j}): {pix[ref_x2+i, ref_y2+j]}")
 
 if debug:
+    import matplotlib.pyplot as plt  # imported lazily: ~0.35 s startup cost per call otherwise
     plt.figure(figsize=(16, 8))
     ax_r = plt.subplot(321)
     plt.title("R channel")

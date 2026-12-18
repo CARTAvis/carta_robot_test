@@ -2,7 +2,6 @@
 from PIL import Image
 import sys
 import numpy as np
-import matplotlib.pyplot as plt
 
 debug = False
 
@@ -32,6 +31,7 @@ else:
 
 
 if debug:
+    import matplotlib.pyplot as plt  # imported lazily: ~0.35 s startup cost per call otherwise
     plt.figure(figsize=(16, 6))
     ax1 = plt.subplot(131)
     plt.title("R channel")

@@ -1,9 +1,17 @@
 import easyocr
 from PIL import Image
 import numpy as np
-import matplotlib.pyplot as plt
 import sys
 import argparse
+
+_READERS = {}
+
+def get_reader(languages=['en']):
+    """Return an EasyOCR reader for the given languages, creating it only once per process."""
+    key = tuple(languages)
+    if key not in _READERS:
+        _READERS[key] = easyocr.Reader(list(languages))
+    return _READERS[key]
 
 def extract_text_from_region(image_path, x1, y1, x2, y2, languages=['en'], rotation_angle=0):
     """
@@ -40,8 +48,8 @@ def extract_text_from_region(image_path, x1, y1, x2, y2, languages=['en'], rotat
     # Convert PIL Image to numpy array for EasyOCR
     image_array = np.array(cropped_image)
     
-    # Initialize EasyOCR reader
-    reader = easyocr.Reader(languages)
+    # Initialize EasyOCR reader (cached: loading the model takes several seconds)
+    reader = get_reader(languages)
     
     # Perform OCR on the cropped region
     results = reader.readtext(image_array)
@@ -101,6 +109,7 @@ def main():
         
         # Debug mode
         if args.debug:
+            import matplotlib.pyplot as plt  # imported lazily: only needed for debug plots
             image = Image.open(args.image_path)
             plt.figure(figsize=(12, 8))
             plt.imshow(image)
