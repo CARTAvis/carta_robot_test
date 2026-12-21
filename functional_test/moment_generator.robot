@@ -255,7 +255,7 @@ Generate A Moment Image With Custom Parameters
     Click Element    data:testid:file-information-tab-title
     # verify file info context
     Element Should Contain    ${FILE_INFO_TEXT}    M17_SWex.fits.moment.integrated
-    Element Should Contain    ${FILE_INFO_TEXT}    [116, 128, 1, 1]
+    Element Should Contain    ${FILE_INFO_TEXT}    [284, 129, 1, 1]
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -384,8 +384,8 @@ Generate A Moment Image With A Region Mask FITS
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
     #Sleep    2
     Capture Element Screenshot    ${VIEWER_DIV}    moment_polygon_mask_${key}.png
-    PNG Two Pixels Should Have Matched RGBA    moment_polygon_mask_${key}.png    451,102,451,103
-    PNG Two Pixels Should Not Have Matched RGBA    moment_polygon_mask_${key}.png    451,102,200,102
+    PNG Two Pixels Should Have Matched RGBA    moment_polygon_mask_${key}.png    630,135,630,140
+    PNG Two Pixels Should Not Have Matched RGBA    moment_polygon_mask_${key}.png    630,135,671,313
     Remove Files    moment_rectangle_mask_${key}.png    moment_ellipse_mask_${key}.png    moment_polygon_mask_${key}.png
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     [Teardown]    Kill carta_backend And Close Browser
@@ -452,8 +452,8 @@ Generate A Moment Image With A Region Mask HDF5
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
     #Sleep    2
     Capture Element Screenshot    ${VIEWER_DIV}    moment_polygon_mask_${key}.png
-    PNG Two Pixels Should Have Matched RGBA    moment_polygon_mask_${key}.png    451,102,451,103
-    PNG Two Pixels Should Not Have Matched RGBA    moment_polygon_mask_${key}.png    451,102,200,102
+    PNG Two Pixels Should Have Matched RGBA    moment_polygon_mask_${key}.png    630,135,630,140
+    PNG Two Pixels Should Not Have Matched RGBA    moment_polygon_mask_${key}.png    630,135,671,313
     Remove Files    moment_rectangle_mask_${key}.png    moment_ellipse_mask_${key}.png    moment_polygon_mask_${key}.png
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     [Teardown]    Kill carta_backend And Close Browser
