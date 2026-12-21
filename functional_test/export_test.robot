@@ -182,7 +182,9 @@ Export as TSV or TXT
     Should Be Equal    ${lines}[3]    \# ellipse(wcs:ICRS)[[18:20:21.0000000240, -16:12:10.0000000440], [40.0000000000", 20.0000000000"], 30.000000deg]
     Should Be Equal    ${lines}[4]    \# Statistic\tValue\tUnit
     Should Be Equal    ${lines}[5]    NumPixels${SPACE * 3}\t1.571700000000e+4\tpixel(s)
-    Should Be Equal    ${lines}[-1]    SumSq${SPACE * 7}\t8.832408713057e+0\t(Jy/beam)^2
+    Should Be Equal    ${lines}[-6]    SumSq${SPACE * 7}\t8.832408713057e+0\t(Jy/beam)^2
+    Should Be Equal    ${lines}[-5]    Median${SPACE * 6}\t-6.230471655726e-3\tJy/beam
+    Should Be Equal    ${lines}[-1]    MedAbsDevMed\t9.752965066582e-3\tJy/beam
     Remove Files    ${filepath}
     Set Selenium Speed    ${DELAY}
 
