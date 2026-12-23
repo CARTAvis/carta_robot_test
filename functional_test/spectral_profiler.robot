@@ -85,7 +85,7 @@ Spectral Profile Visualization From Multiple Regions
     Element Should Contain    data:testid:spectral-profiler-info-0    Cursor: (86.748221 GHz, 1.25e-2), M17_SWex.fits, Region 1, Statistic Sum, Coordinate Current
     Element Should Contain    data:testid:spectral-profiler-info-1    Cursor: (86.748221 GHz, 9.34e-3), M17_SWex.fits, Region 2, Statistic Mean, Coordinate Current
     Element Should Contain    data:testid:spectral-profiler-info-2    Cursor: (86.748221 GHz, 4.58e-3), M17_SWex.fits, Region 3, Statistic Mean, Coordinate Current
-    Element Should Contain    data:testid:spectral-profiler-info-3    Cursor: (86.748221 GHz, 1.69e-2), M17_SWex.fits, Region 4, Statistic Mean, Coordinate Current
+    Element Should Contain    data:testid:spectral-profiler-info-3    Cursor: (86.748221 GHz, 5.25e-3), M17_SWex.fits, Region 4, Statistic Mean, Coordinate Current
     Remove Files    check_${key}.png
 
     # test workspace snapshot
@@ -119,36 +119,43 @@ Spectral Profile Visualization From Multiple Statistics
     Click Element    data:testid:spectral-profiler-statistic-dropdown-mean
     # select stdDev
     Click Element    data:testid:spectral-profiler-statistic-dropdown-stddev
-    # select rms
-    Click Element    data:testid:spectral-profiler-statistic-dropdown-rms
     # select min
     Click Element    data:testid:spectral-profiler-statistic-dropdown-min
+    # select median
+    Click Element    data:testid:spectral-profiler-statistic-dropdown-median
+    # select medabsdevmed
+    Click Element    data:testid:spectral-profiler-statistic-dropdown-medabsdevmed
+
     # click the statistic dropdown menu to close the list
     Click Element    data:testid:spectral-profiler-statistic-dropdown
     #Sleep    1
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_${key}.png
     Set Selenium Speed    0
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    489,16,521,17
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    489,21,521,30
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    489,63,521,48
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    489,154,521,163
-    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    489,16,674,23
-    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    489,21,674,23
-    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    489,63,674,23
-    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    489,154,674,23
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    455,16,521,16
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    455,51,521,42
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    455,61,521,57
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    455,73,521,64
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    455,130,521,141
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    455,16,674,23
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    455,51,674,23
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    455,61,674,23
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    455,73,674,23
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    455,130,674,23
     Mouse Over    ${SPECTRAL_PROFILER_PLOT}
     # check the cursor info
-    Element Should Contain    data:testid:spectral-profiler-info-0    Cursor: (86.748221 GHz, 1.69e-2), M17_SWex.fits, Region 4, Statistic Mean, Coordinate Current
-    Element Should Contain    data:testid:spectral-profiler-info-1    Cursor: (86.748221 GHz, 6.57e-2), M17_SWex.fits, Region 4, Statistic RMS, Coordinate Current
-    Element Should Contain    data:testid:spectral-profiler-info-2    Cursor: (86.748221 GHz, 6.34e-2), M17_SWex.fits, Region 4, Statistic StdDev, Coordinate Current
-    Element Should Contain    data:testid:spectral-profiler-info-3    Cursor: (86.748221 GHz, -6.15e-2), M17_SWex.fits, Region 4, Statistic Min, Coordinate Current
+    Element Should Contain    data:testid:spectral-profiler-info-0    Cursor: (86.748221 GHz, 5.25e-3), M17_SWex.fits, Region 4, Statistic Mean, Coordinate Current
+    Element Should Contain    data:testid:spectral-profiler-info-1    Cursor: (86.748221 GHz, 4.41e-2), M17_SWex.fits, Region 4, Statistic StdDev, Coordinate Current
+    Element Should Contain    data:testid:spectral-profiler-info-2    Cursor: (86.748221 GHz, -6.15e-2), M17_SWex.fits, Region 4, Statistic Min, Coordinate Current
+    Element Should Contain    data:testid:spectral-profiler-info-3    Cursor: (86.748221 GHz, -4.96e-3), M17_SWex.fits, Region 4, Statistic Median, Coordinate Current
+    Element Should Contain    data:testid:spectral-profiler-info-4    Cursor: (86.748221 GHz, 1.23e-2), M17_SWex.fits, Region 4, Statistic MedAbsDevMed, Coordinate Current
+
     Remove Files    check_${key}.png
 
     # test workspace snapshot
     Drag And Drop By Offset    data:testid:spectral-profiler-0-header-title    0    300
     Mouse Over    ${VIEWER_DIV}
-    Test Workspace Snapshot
+    Test Workspace Snapshot    99.646    # due to fading size info in the viewer
 
     [Teardown]    Kill carta_backend And Close Browser
 

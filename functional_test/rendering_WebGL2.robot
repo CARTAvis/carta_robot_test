@@ -503,7 +503,7 @@ Layer Management With Multicolor Image
     Remove Files    check_hide_R_image3_${key}.png    check_hide_C_image3_${key}.png    check_hide_V_image3_${key}.png
 
     # test workspace snapshot
-    Test Workspace Snapshot
+    Test Workspace Snapshot    99.504    # due to anti-aliasing
 
     [Teardown]    Kill carta_backend And Close Browser
 

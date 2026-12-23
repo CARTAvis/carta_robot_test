@@ -41,6 +41,17 @@ Region Statistics
     # dirty workaround for rounding error
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.84713562161
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+0 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    1    Median
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -1.255573079106e-5 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    1    Q1
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.361791906878e-3 Jy/beam   
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    1    Q3
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    2.317330334336e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    1    Quartile (Q3-Q1)
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    4.679122241214e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    1    MedAbsDevMed
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    2.339921426028e-3 Jy/beam          
+
     Set Selenium Speed    ${DELAY}
     Click Element    //*[contains(text(), "Region List")]
     # select the point region in the region list
@@ -63,7 +74,12 @@ Region Statistics
     #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.847135621611e+0 (Jy/beam)^2    
     # dirty workaround for rounding error
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.84713562161
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+0 (Jy/beam)^2    
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+0 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -1.255573079106e-5 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.361791906878e-3 Jy/beam   
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    2.317330334336e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    4.679122241214e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    2.339921426028e-3 Jy/beam          
     Set Selenium Speed    ${DELAY}
     # select the rectangle region in the region list
     Click Element    data:testid:region-list-table-row-3
@@ -82,7 +98,12 @@ Region Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    8.064307272434e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -8.249375037849e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.377338187395e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.587572883201e-2 (Jy/beam)^2          
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.587572883201e-2 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    1.907569239847e-4 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -1.420190441422e-3 Jy/beam 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.659563626163e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.079754067585e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.551616296638e-3 Jy/beam              
     Set Selenium Speed    ${DELAY}
     # select the ellipse region in the region list
     Click Element    data:testid:region-list-table-row-4
@@ -102,25 +123,35 @@ Region Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    7.894493639469e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.470648700646e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.317876269933e-2 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -1.095577463275e-4 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -1.622175681405e-3 Jy/beam 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.575139234774e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.197314916179e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.583802732057e-3 Jy/beam              
     Set Selenium Speed    ${DELAY}
     # select the polygon region in the region list
     Click Element    data:testid:region-list-table-row-5
     Wait Until Page Does Not Contain    No stats data
     #Sleep    0.5
     Set Selenium Speed    0
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    2    2    7.434000000000e+3 pixel(s)
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    3    2    3.415362208336e+2 beam(s)
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    2    2    1.858400000000e+4 pixel(s)
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    3    2    8.537946096277e+2 beam(s)
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    4    2    8.185693977695e-11 sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    5    2    2.176635901708e+1 pixel(s)
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    6    2    5.168988141365e+0 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    2.374760122861e-1 Jy   
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    8    2    6.953172102993e-4 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    2.554307098039e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    -7.351733744144e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11   2    9.365187957883e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    9.365187957883e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.647087667489e-3 Jy/beam
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    5.209058156941e-2 (Jy/beam)^2              
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    6    2    1.931622987446e+0 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    8.874350487055e-2 Jy   
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    8    2    1.039401090963e-4 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    3.979285651505e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    -2.238374948502e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11   2    3.493321314454e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    3.493321314454e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    3.980535866045e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.944572688717e-1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    1.380642934237e-4 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.067582216114e-3 Jy/beam 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    2.228367608041e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    4.295949824154e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    2.147056540707e-3 Jy/beam                       
     Set Selenium Speed    ${DELAY}
     # use the region drondown menu to select region 2 - rectangle region
     Click Element    css:[data-testid="stats-0-content"] [data-testid="region-dropdown"]
@@ -140,7 +171,11 @@ Region Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -8.249375037849e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.377338187395e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.587572883201e-2 (Jy/beam)^2
-
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    1.907569239847e-4 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -1.420190441422e-3 Jy/beam 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.659563626163e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.079754067585e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.551616296638e-3 Jy/beam            
     # test workspace snapshot
     Test Workspace Snapshot
 
@@ -172,6 +207,11 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -3.389632701874e+0 MJy/sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    1.016112952303e+0 MJy/sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.229060738407e+3 (MJy/sr)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    1.316378917545e-2 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -6.880956888199e-1 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    7.022411227226e-1 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    1.390336811543e+0 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    6.939437985420e-1 MJy/sr
     Set Selenium Speed    ${DELAY}
     Click Element    //*[contains(text(), "Animator")]
     Click Element    ${ANIMATOR_IMAGE_RADIO_BUTTON}
@@ -195,6 +235,11 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    9.77067798038
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    e-1 K
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    3.910293430125e+3 (K)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    3.851861110888e-3 K
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -6.655132174492e-1 K
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    6.465153694153e-1 K
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    1.312028586864e+0 K
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    6.567205485189e-1 K
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -213,6 +258,11 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -3.585187673569e+0 Jy/pixel
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    9.893030690284e-1 Jy/pixel
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.008839423546e+3 (Jy/pixel)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -1.750006619841e-2 Jy/pixel
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -6.935953497887e-1 Jy/pixel
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    6.700860857964e-1 Jy/pixel
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    1.363681435585e+0 Jy/pixel
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    6.798152988777e-1 Jy/pixel
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -230,7 +280,12 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    8.805154800415e+0 km/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    8.805154800415e+0 km/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    5.913175127729e+0 km/s
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    3.320686839461e+5 (km/s)^2       
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    3.320686839461e+5 (km/s)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    5.626516342163e+0 km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    4.339800357819e+0 km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    7.151202201843e+0 km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    2.811401844025e+0 km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.400711536407e+0 km/s   
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -251,7 +306,12 @@ Image Statistics
     #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    9.228773143240e+3 (Jy/beam.km/s)^2
     # dirty workaround for rounding error  
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    9.2287731432  
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+3 (Jy/beam.km/s)^2          
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+3 (Jy/beam.km/s)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    7.054757699370e-2 Jy/beam.km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    4.758770391345e-2 Jy/beam.km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.045941635966e-1 Jy/beam.km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    5.700645968318e-2 Jy/beam.km/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    2.664361335337e-2 Jy/beam.km/s
     Set Selenium Speed    ${DELAY}
     # use the image drondown menu to select the last image - image_MJy_per_sr.fits
     Click Element    css:[data-testid="stats-0-content"] [data-testid="image-dropdown"]
@@ -271,7 +331,11 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -3.389632701874e+0 MJy/sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    1.016112952303e+0 MJy/sr
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.229060738407e+3 (MJy/sr)^2
-
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    1.316378917545e-2 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -6.880956888199e-1 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    7.022411227226e-1 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    1.390336811543e+0 MJy/sr
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    6.939437985420e-1 MJy/sr
     # test workspace snapshot
     Test Workspace Snapshot
 
@@ -300,6 +364,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    1.110765337944e+0 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    5.370073400759e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.488586188493e+1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -9.709040634334e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.304210327566e-2 Jy/beam   
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.035735383630e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.339945711195e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.548043545336e-2 Jy/beam
     Set Selenium Speed    ${DELAY}
     Click Element    //*[contains(text(), "Animator")]
     Click Element    ${ANIMATOR_POLARIZATION_RADIO_BUTTON}
@@ -321,6 +390,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    2.318549528718e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    3.869398247612e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.330429591606e-1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -4.797178917215e-5 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.038444625214e-3 Jy/beam  
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.906932797283e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.945377422497e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.973156289750e-3 Jy/beam
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -340,6 +414,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    2.131810039282e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    4.011645200536e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.504921711513e-1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    1.499849804532e-5 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.027818001807e-3 Jy/beam 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    2.099074656144e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    4.126892657951e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    2.061331631012e-3 Jy/beam
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -359,6 +438,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    2.312266640365e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    3.931302178691e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.405592046061e-1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    2.827995376720e-5 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -1.993071055040e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.982650719583e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.975721774623e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.990441587623e-3 Jy/beam
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -378,6 +462,11 @@ Polarization Statistics
     #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    7.240943346245e-1 (Jy/beam)^2 
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    7.24094334624
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    e-1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    4.613921511918e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.890440169722e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    7.531846407801e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    4.641406238079e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    2.076066564769e-3 Jy/beam
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -394,6 +483,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    2.427288144827e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    5.573646920168e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    4.835351299552e-1 (Jy/beam)^2 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    3.537595504895e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.064381027594e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    5.992007441819e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    3.927626414225e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    1.786821288988e-3 Jy/beam
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -410,6 +504,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    -6.482380625000e+5 %
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    6.567647471271e+3 %
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    6.713806058217e+11 (%)^2 
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -1.240839767456e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -2.810519790649e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.347273159027e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    4.157792949677e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    2.096741104126e+1 %
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -426,6 +525,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    -6.428163125000e+5 %
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    6.442523179689e+3 %
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    6.460425230928e+11 (%)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -8.758791923523e+0 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -2.223200798035e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    1.007369041443e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    3.230569839478e+1 %
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    1.625531005859e+1 %
     Set Selenium Speed    ${DELAY}
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
@@ -445,7 +549,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    5.2036707946
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    e+1 degree
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    4.214720232889e+7 (degree)^2
-
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    3.032717108727e-1 degree
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -4.510334777832e+1 degree
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.612151718140e+1 degree
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    9.122486495972e+1 degree
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    4.564340919256e+1 degree
     # test workspace snapshot
     Test Workspace Snapshot
 
@@ -469,6 +577,11 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    1.110765337944e+0 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    5.370073400759e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.488586188493e+1 (Jy/beam)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -9.709040634334e-3 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.304210327566e-2 Jy/beam   
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.035735383630e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    18    2    3.339945711195e-2 Jy/beam
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    19    2    1.548043545336e-2 Jy/beam
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -495,6 +608,11 @@ Compressed FITS fz statistics
     # dirty workaround for CI numberic error
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    1.20399427123
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    e+8 (counts/s)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -5.502498149872e-2 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -3.053911030293e-1 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.008294910192e-1 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    5.062205940485e-1 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    2.529919818044e-1 counts/s
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -521,6 +639,11 @@ Compressed FITS gz statistics
     # dirty workaround for CI numberic error
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    1.20399427123
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    e+8 (counts/s)^2
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -5.502498149872e-2 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -3.053911030293e-1 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.008294910192e-1 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    5.062205940485e-1 counts/s
+    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    2.529919818044e-1 counts/s
     [Teardown]    Kill carta_backend And Close Browser
 
 

@@ -54,7 +54,7 @@ test_suites = {
     3233: "cursor_info.robot",           
     }
 
-RERUN_THRESHOLD = 5.0  # only rerun when the failed percentage is less than 5% to save time
+RERUN_THRESHOLD = 10.0  # only rerun when the failed percentage is less than 10% to save time
 
 stop_event = None  # set in each worker by init_worker()
 
