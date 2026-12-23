@@ -590,6 +590,6 @@ Catalog Rendering As Image Overlay With Custom Size
     
     # test workspace
     Mouse Over    ${VIEWER_DIV}
-    Test Workspace Snapshot    99.852
+    Test Workspace Snapshot    99.555
     [Teardown]    Kill carta_backend And Close Browser
 

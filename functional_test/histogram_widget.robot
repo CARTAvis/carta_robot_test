@@ -149,7 +149,7 @@ Histogram rendering styling
     Remove Files    check_before_${key}.png    check_after_${key}.png
 
     # test workspace snapshot
-    Test Workspace Snapshot
+    Test Workspace Snapshot    99.968    # due to anti-aliasing
     [Teardown]    Kill carta_backend And Close Browser
 
 
