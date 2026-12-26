@@ -24,6 +24,11 @@ ${STOKES_SMOOTHING_DROPDOWN}    data:testid:smoothing-settings-method-dropdown
 ${STOKES_IDENTICAL_MATCH_RATE}    99.9 60
 ${STOKES_DIFFERENT_MATCH_RATE}    99.7 60
 
+# Set in the test cases with Set Test Variable. The defaults are None instead of empty, so that a teardown after
+# a failed setup does not match and remove files that were there before the test
+${EXISTING_EXPORTS}    ${None}
+${KEY}    ${None}
+
 # Expected values are computed directly from the pixels of image_IQU.fits, with
 # PI = sqrt(Q^2 + U^2), PA = 0.5 * atan2(U, Q) and fractional values = 100 * value / I.
 # The first channel (115.27 GHz) and the last channel (115.13 GHz) at the central pixel (5, 5)
