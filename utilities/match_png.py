@@ -3,11 +3,14 @@ from PIL import Image
 import sys
 import numpy as np
 
-# take three command line arguments: image1, image2, and threshold (optional, default 99.0)
+# take four command line arguments: image1, image2, threshold (optional, default 99.0), and color tolerance
+# (optional, default 0). With a tolerance, two pixels match if no channel differs by more than the tolerance,
+# so that anti-aliasing differences of line plots are ignored.
 
 image1 = sys.argv[1]
 image2 = sys.argv[2]
 threshold = float(sys.argv[3]) if len(sys.argv) > 3 else 99.0
+tolerance = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 
 im1 = Image.open(image1) # Can be many different formats.
 pix1 = im1.load()
@@ -28,7 +31,10 @@ if imsize1 == imsize2:
         # different channel counts (e.g. RGBA vs RGB): no pixel tuples can be equal
         count = 0
     else:
-        equal = arr1 == arr2
+        if tolerance > 0:
+            equal = np.abs(arr1.astype(int) - arr2.astype(int)) <= tolerance
+        else:
+            equal = arr1 == arr2
         if equal.ndim == 3:
             equal = equal.all(axis=2)
         count = int(equal.sum())
