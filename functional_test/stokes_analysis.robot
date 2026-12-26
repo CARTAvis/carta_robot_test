@@ -738,25 +738,6 @@ Stokes Info Text Should Equal
     ${info}=    Get Text    ${STOKES_INFO}
     Should Be Equal    ${info}    ${expected}
 
-Double Click Element At Offset
-    [Arguments]    ${locator}    ${x_offset}    ${y_offset}
-    ${element}=    Get WebElement    ${locator}
-    ${driver}=    Evaluate    $element.parent
-    Evaluate    selenium.webdriver.ActionChains($driver).move_to_element_with_offset($element, int($x_offset), int($y_offset)).double_click().perform()    modules=selenium.webdriver
-
-Set Region Properties In Image Coordinate
-    [Documentation]    Fill in the open region dialog and close it. Pass each property as "placeholder=value".
-    [Arguments]    @{properties}
-    Click Element    //*[contains(text(), "Image")]
-    FOR    ${property}    IN    @{properties}
-        ${name}    ${value}=    Split String    ${property}    =
-        Press Keys    //input[@placeholder="${name}"]    DELETE
-        Input Text    //input[@placeholder="${name}"]    ${value}
-    END
-    # click the radio button again to apply the last change
-    Click Element    //*[contains(text(), "Image")]
-    Click Element    data:testid:region-dialog-header-close-button
-
 Click Stokes Plot And Check Image Channel
     [Documentation]    Click a plot. The image should move to the channel that the widget showed for the cursor.
     [Arguments]    ${plot}    ${x_offset}    ${y_offset}

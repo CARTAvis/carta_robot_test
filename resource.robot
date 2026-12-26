@@ -280,6 +280,9 @@ ${ONLINE_DATA_QUERY_WCS_DROPDOWN}    //*[@id="bp6-tab-panel_onlineQueryDialogTab
 ${USER_HOME}    ${None}
 ${PRIVATE_HOME}    ${None}
 
+# folder for "Use Private Download Folder". The default is None for the same reason
+${PRIVATE_DOWNLOAD_FOLDER}    ${None}
+
 # labels of the checkboxes in Preferences > Statistics
 ${QUANTILE_CHECKBOX}    Median, Q1, Q3, Quartile (Q3-Q1)
 ${MAD_CHECKBOX}    MedAbsDevMed
@@ -763,3 +766,51 @@ Toggle Extra Statistics
         Checkbox Should Not Be Selected    ${checkbox}/input
     END
     Click Element    data:testid:preference-dialog-header-close-button
+
+
+Use Private Download Folder
+    [Documentation]    Download to a new folder, since export_test.robot, which can run at the same time, removes files
+    ...                in the shared download folder.
+    ${folder}=    Evaluate    tempfile.mkdtemp(prefix='carta_e2e_download_')    modules=tempfile
+    Set Suite Variable    ${PRIVATE_DOWNLOAD_FOLDER}    ${folder}
+    Set Suite Variable    ${DOWNLOAD_FOLDER}    ${folder}
+
+Remove Private Download Folder
+    IF    $PRIVATE_DOWNLOAD_FOLDER    Remove Directory    ${PRIVATE_DOWNLOAD_FOLDER}    recursive=True
+
+Number Of Downloads Should Be
+    [Arguments]    ${expected}    ${pattern}
+    @{files}=    List Files In Directory    ${DOWNLOAD_FOLDER}    pattern=${pattern}
+    Length Should Be    ${files}    ${expected}
+    RETURN    ${files}
+
+Set Region Properties In Image Coordinate
+    [Documentation]    Fill in the open region dialog and close it. Pass each property as "placeholder=value".
+    [Arguments]    @{properties}
+    ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
+    Click Element    ${dialog}//*[contains(text(), "Image")]
+    FOR    ${property}    IN    @{properties}
+        ${name}    ${value}=    Split String    ${property}    =
+        Press Keys    ${dialog}//input[@placeholder="${name}"]    DELETE
+        Input Text    ${dialog}//input[@placeholder="${name}"]    ${value}
+    END
+    # click the radio button again to apply the last change
+    Click Element    ${dialog}//*[contains(text(), "Image")]
+    Click Element    data:testid:region-dialog-header-close-button
+
+Move Cursor On Image
+    [Documentation]    Move the mouse on the image. The offset is from the center of the viewer in screen pixels.
+    [Arguments]    ${x_offset}    ${y_offset}    ${expected_position}
+    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, ${x_offset}, ${y_offset})
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    ${expected_position}
+
+Double Click Element At Offset
+    [Arguments]    ${locator}    ${x_offset}    ${y_offset}
+    Perform Mouse Actions    ${locator}    .move_to_element_with_offset($element, ${x_offset}, ${y_offset}).double_click()
+
+Perform Mouse Actions
+    [Documentation]    Perform a chain of Selenium actions. The chain can use the element as $element.
+    [Arguments]    ${locator}    ${actions}
+    ${element}=    Get WebElement    ${locator}
+    ${driver}=    Evaluate    $element.parent
+    Evaluate    selenium.webdriver.ActionChains($driver)${actions}.perform()    modules=selenium.webdriver
