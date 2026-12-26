@@ -18,6 +18,7 @@ custom_robot_flags = tmp[1].strip()
 
 # having longer runs run first
 test_suites = {
+    3210: "rendering_WebGL2.robot",
     3200: "load_catalog.robot",
     3201: "matching.robot",              
     3202: "moment_generator.robot",
@@ -28,7 +29,6 @@ test_suites = {
     3207: "image_fitting.robot",
     3208: "workspace.robot",
     3209: "rendering_non_WebGL2.robot",
-    3210: "rendering_WebGL2.robot",
     3211: "pv_generator.robot",
     3212: "conversion_spectral.robot",
     3213: "region_carta.robot",
