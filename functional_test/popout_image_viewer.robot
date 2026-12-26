@@ -382,7 +382,6 @@ Popout Image Viewer - image fitting
     # switch to the popout viewer and capture a screenshot of the fitted image
     Switch Window    NEW
     Sleep    1
-    ${key}=    Generate Random String    8
     Capture Page Screenshot    fitted_${key}.png
 
     # verify the screenshots

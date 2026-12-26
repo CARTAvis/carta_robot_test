@@ -76,7 +76,7 @@ Request HDF5 Cube Histogram
     Click Element    //*[contains(text(), "Per-channel")]
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value    -0.02200994330457944
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value    0.021808325930004945
-    PNG Images Should Be Different    per-cube_histogram_${key}.png    per-channel_histogram_${key}.png
+    Capture Element Screenshot    ${VIEWER_DIV}    per-channel_histogram_${key}.png
     PNG Images Should Be Different    per-cube_histogram_${key}.png    per-channel_histogram_${key}.png
     Click Element    ${RENDER_CONFIG_HISTOGRAM_MODE_DROPDOWN}
     Click Element    //*[contains(text(), "Per-cube")]

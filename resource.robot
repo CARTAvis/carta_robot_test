@@ -528,6 +528,8 @@ PNG Images Should Be Different
    ${RC}            ${OUTPUT}=     Run And Return Rc And Output      ${COMMAND}
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
+   # a crashed script exits with non-zero, and its traceback may contain the word "different"
+   Should Be Equal As Integers    ${RC}    0    msg=Image comparison script failed: ${OUTPUT}    values=False
    Should Contain   ${OUTPUT}    different
    ELSE
        Log    Pixel testing is disabled.
@@ -590,6 +592,8 @@ PNG Two Pixels Should Not Have Matched RGBA
    ${RC}            ${OUTPUT}=     Run And Return Rc And Output      ${COMMAND}
    Log              Return Code: ${RC}
    Log              Return Output: ${OUTPUT}       
+   # a crashed script exits with non-zero, and its traceback may contain the word "different"
+   Should Be Equal As Integers    ${RC}    0    msg=Image comparison script failed: ${OUTPUT}    values=False
    Should Contain   ${OUTPUT}    different
    ELSE
        Log    Pixel testing is disabled.
