@@ -1208,16 +1208,3 @@ Open Region Dialog From Region List
     Click Element    //*[contains(text(), "Region List")]
     Double Click Element    data:testid:region-list-table-row-2
     Wait Until Page Contains Element    data:testid:region-dialog-delete-button
-
-Set Region Properties In Image Coordinate
-    [Documentation]    Fill in the open region dialog and close it. Pass each property as "placeholder=value".
-    [Arguments]    @{properties}
-    Click Element    //*[@data-testid="region-dialog"]//*[contains(text(), "Image")]
-    FOR    ${property}    IN    @{properties}
-        ${name}    ${value}=    Split String    ${property}    =
-        Press Keys    //*[@data-testid="region-dialog"]//input[@placeholder="${name}"]    DELETE
-        Input Text    //*[@data-testid="region-dialog"]//input[@placeholder="${name}"]    ${value}
-    END
-    # click the radio button again to apply the last change
-    Click Element    //*[@data-testid="region-dialog"]//*[contains(text(), "Image")]
-    Click Element    data:testid:region-dialog-header-close-button
