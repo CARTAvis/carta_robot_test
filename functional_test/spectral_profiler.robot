@@ -1,6 +1,25 @@
 *** Settings ***
 Documentation     Check the features in the spectral profiler
 Resource          ../resource.robot
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
+
+
+*** Variables ***
+${SPECTRAL_PROFILER_CONTENT}    //*[@data-testid="spectral-profiler-0-content"]
+${SPECTRAL_PROFILER_TITLE}    data:testid:spectral-profiler-0-header-title
+${SPECTRAL_PROFILER_STAGE}    css:[data-testid="spectral-profiler-0-content"] .annotation-stage
+${SPECTRAL_PROFILER_SETTINGS}    //*[@data-testid="spectral-profiler-0-floating-settings-0-content"]
+${SPECTRAL_PROFILER_SETTINGS_TITLE}    data:testid:spectral-profiler-0-floating-settings-0-header-title
+
+# Set in the suite setup and in the tests. The defaults are None instead of empty, so that a teardown after a
+# failed setup does not match and remove files that were there before the test
+${PRIVATE_DOWNLOAD_FOLDER}    ${None}
+${KEY}    ${None}
+
+# match rate in percent and color tolerance for match_png.py. The tolerance ignores the anti-aliasing of the plots
+${IDENTICAL_MATCH_RATE}    99.9 60
+${DIFFERENT_MATCH_RATE}    99.7 60
 
 
 *** Test Cases ***
@@ -606,3 +625,1285 @@ Spectral Profile Fitting with Rest Frame Conversion
 
 
 # TODO: add multi-profile test for polarization when the bug is fixed.
+
+
+
+Multiple Polarizations
+    [Documentation]    The expected values are computed from the pixel values in the file.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Click Element    id:SpectralProfilerButton
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    # a single polarization, without the multiple selection mode
+    Select In Spectral Profiler    polarization    stokes-q
+    Selection In Spectral Profiler Should Be    polarization    Stokes Q
+    Spectral Info Should Be    Data: (115.2712 GHz, 7.55e-1)
+
+    # all polarizations, including the computed ones. The units are different, so there is no unit in the label
+    Toggle Multiple Selection    polarization    ${True}
+    Selection In Spectral Profiler Should Be    polarization    Stokes Q
+    Select In Spectral Profiler    polarization    current    stokes-i    stokes-u    plinear    pflinear    pangle
+    Selection In Spectral Profiler Should Be    polarization    Current,Stokes I,Plinear,PFlinear,Pangle,Stokes Q,Stokes U
+    ${label}=    Set Variable    image_IQU.fits, Cursor, Statistic Sum, Coordinate
+    Spectral Info Should Be
+    ...    Data: (115.2712 GHz, 1.00e+1), ${label} Current
+    ...    Data: (115.2712 GHz, 1.00e+1), ${label} Stokes I
+    ...    Data: (115.2712 GHz, 9.74e-1), ${label} Plinear
+    ...    Data: (115.2712 GHz, 9.70e+0), ${label} PFlinear
+    ...    Data: (115.2712 GHz, 1.96e+1), ${label} Pangle
+    ...    Data: (115.2712 GHz, 7.55e-1), ${label} Stokes Q
+    ...    Data: (115.2712 GHz, 6.15e-1), ${label} Stokes U
+    ${profiles}=    Export Spectral Profiles    7
+    ${name}=    Set Variable    image_IQU.fits Z-profile-Cursor-Statistic_Sum-Coordinate
+    Exported Profile Should Match    ${profiles}    ${name}_Current    Value    1.0031381607e+01    1.0079112053e+01
+    Exported Profile Should Match    ${profiles}    ${name}_Stokes_I    Value    1.0031381607e+01    1.0079112053e+01
+    Exported Profile Should Match    ${profiles}    ${name}_Stokes_Q    Value    7.5465911627e-01    6.4677184820e-01
+    Exported Profile Should Match    ${profiles}    ${name}_Stokes_U    Value    6.1499863863e-01    7.8242826462e-01
+    Exported Profile Should Match    ${profiles}    ${name}_Plinear    Value    9.7351615666e-01    1.0151393071e+00
+    Exported Profile Should Match    ${profiles}    ${name}_PFlinear    Value    9.7047066376e+00    1.0071713677e+01
+    Exported Profile Should Match    ${profiles}    ${name}_Pangle    Value    1.9588909774e+01    2.5211070171e+01
+
+    # the label has a unit again when the units are the same
+    Select In Spectral Profiler    polarization    pflinear    pangle
+    ${profiles}=    Export Spectral Profiles    5
+    Exported Profile Should Match    ${profiles}    ${name}_Plinear    Value (Jy/pixel)    9.7351615666e-01    1.0151393071e+00
+    Select In Spectral Profiler    polarization    pflinear    current    stokes-i    stokes-q    stokes-u    plinear
+    Spectral Info Should Be    Data: (115.2712 GHz, 9.70e+0)
+    ${profiles}=    Export Spectral Profiles    1
+    Exported Profile Should Match    ${profiles}    ${name}_PFlinear    Value (%)    9.7047066376e+00    1.0071713677e+01
+    Select In Spectral Profiler    polarization    pangle    pflinear
+    ${profiles}=    Export Spectral Profiles    1
+    Exported Profile Should Match    ${profiles}    ${name}_Pangle    Value (degree)    1.9588909774e+01    2.5211070171e+01
+
+    # several polarizations are selected, so the widget goes back to the polarization of the image
+    Select In Spectral Profiler    polarization    stokes-u
+    Toggle Multiple Selection    polarization    ${False}
+    Selection In Spectral Profiler Should Be    polarization    Current
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+All Statistics Of A Region
+    [Documentation]    The expected values are computed from the pixel values in the file.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Create Rectangle Region At Image Center
+    Click Element    id:SpectralProfilerButton
+    Spectral Info Should Be    Data: (115.2712 GHz, 4.07e-1)
+    Toggle Multiple Selection    statistic    ${True}
+    Selection In Spectral Profiler Should Be    statistic    Mean
+    # Chrome downloads at most 10 files at once, so export the profiles in two batches
+    Select In Spectral Profiler    statistic    sum    fluxdensity    rms    sumsq    stddev    min    max
+    ${profiles}=    Export Spectral Profiles    8
+    Select In Spectral Profiler    statistic    extrema    median    q1    q3    quartile-(q3-q1)    medabsdevmed
+    ...    sum    fluxdensity    mean    rms    sumsq    stddev    min    max
+    ${more_profiles}=    Export Spectral Profiles    6
+    Set To Dictionary    ${profiles}    &{more_profiles}
+    ${name}=    Set Variable    image_IQU.fits Z-profile-Region_1-Statistic
+    # Name, unit, value of the first channel, value of the last channel. The first batch has different units, so there
+    # is no unit in the label
+    FOR    ${statistic}    ${label}    ${first}    ${last}    IN
+    ...    Sum    Value    1.0170428052e+01    9.3250046722e+00
+    ...    FluxDensity    Value    1.0170428052e+01    9.3250046722e+00
+    ...    Mean    Value    4.0681712206e-01    3.7300018689e-01
+    ...    RMS    Value    2.0078543705e+00    2.0190691427e+00
+    ...    StdDev    Value    2.0067539612e+00    2.0252343135e+00
+    ...    SumSq    Value    1.0078697933e+02    1.0191600508e+02
+    ...    Min    Value    -1.5639944375e-01    -2.5738766789e-01
+    ...    Max    Value    1.0031381607e+01    1.0079112053e+01
+    ...    Extrema    Value (Jy/pixel)    1.0031381607e+01    1.0079112053e+01
+    ...    Median    Value (Jy/pixel)    1.3642311096e-03    -5.9140682220e-02
+    ...    Q1    Value (Jy/pixel)    -5.6332018226e-02    -1.1177682877e-01
+    ...    Q3    Value (Jy/pixel)    7.9687073827e-02    7.6537035406e-02
+    ...    Quartile_(Q3-Q1)    Value (Jy/pixel)    1.3601909205e-01    1.8831386417e-01
+    ...    MedAbsDevMed    Value (Jy/pixel)    6.4384177327e-02    7.2169214487e-02
+        Exported Profile Should Match    ${profiles}    ${name}_${statistic}-Coordinate_Current    ${label}    ${first}    ${last}
+    END
+
+    # with one statistic, the label has the unit of the statistic
+    Toggle Multiple Selection    statistic    ${False}
+    Selection In Spectral Profiler Should Be    statistic    Mean
+    FOR    ${option}    ${statistic}    ${unit}    ${first}    ${last}    IN
+    ...    mean    Mean    Jy/pixel    4.0681712206e-01    3.7300018689e-01
+    ...    fluxdensity    FluxDensity    Jy    1.0170428052e+01    9.3250046722e+00
+    ...    sumsq    SumSq    (Jy/pixel)^2    1.0078697933e+02    1.0191600508e+02
+        Select In Spectral Profiler    statistic    ${option}
+        Selection In Spectral Profiler Should Be    statistic    ${statistic}
+        ${profiles}=    Export Spectral Profiles    1
+        Exported Profile Should Match    ${profiles}    ${name}_${statistic}-Coordinate_Current    Value (${unit})    ${first}    ${last}
+    END
+
+    # statistics are not available for the cursor, which has only one pixel
+    Select In Spectral Profiler    region    cursor
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    Element Should Have Class    data:testid:spectral-profiler-statistic-dropdown    bp6-disabled
+    Select In Spectral Profiler    region    region-1
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.01e+2)
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Region Selection Rules
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load Initial Image    M17_SWex.fits
+    Load Region File    region_001.crtf
+    # a line region has no spectral profile, so it is not an option
+    Click Element    ${LINE_REGION_SHORTCUT_BUTTON}
+    Drag And Drop By Offset    ${VIEWER_DIV}    60    60
+    Click Element    id:SpectralProfilerButton
+    Move Spectral Profiler Off The Region List
+    Click Element    //*[contains(text(), "Region List")]
+    Page Should Contain Element    data:testid:region-list-table-row-6
+    Click Element    data:testid:region-list-table-row-5
+    Options In Spectral Profiler Should Be    region    [x] Active    Cursor    Region 1    Region 2    Region 3    Region 4
+
+    # the default selection follows the active region, and a fixed region does not
+    Spectral Export Name Should Be    Region_4-Statistic_Mean
+    Click Element    data:testid:region-list-table-row-3
+    Spectral Export Name Should Be    Region_2-Statistic_Mean
+    Select In Spectral Profiler    region    region-3
+    Click Element    data:testid:region-list-table-row-5
+    Spectral Export Name Should Be    Region_3-Statistic_Mean
+    # Make the fixed region the active one. Otherwise, CARTA replaces it with the active region below
+    Click Element    data:testid:region-list-table-row-4
+
+    # multiple selection mode: "Active" is disabled, and the last region stays selected
+    Toggle Multiple Selection    region    ${True}
+    Options In Spectral Profiler Should Be    region    Active (disabled)    Cursor    Region 1    Region 2    [x] Region 3    Region 4
+    Select In Spectral Profiler    region    region-3
+    Selection In Spectral Profiler Should Be    region    Region 3
+    Select In Spectral Profiler    region    region-4    region-1
+    Selection In Spectral Profiler Should Be    region    Region 1,Region 3,Region 4
+    # Region 1 is a point, so its statistic is the sum
+    Spectral Labels Should Be    Region 1, Statistic Sum    Region 3, Statistic Mean    Region 4, Statistic Mean
+
+    # another category in the multiple selection mode replaces this one. Several regions become the active region
+    Toggle Multiple Selection    statistic    ${True}
+    Checkbox Should Not Be Selected    ${SPECTRAL_PROFILER_CONTENT}//label[normalize-space()="Region"]/input
+    Selection In Spectral Profiler Should Be    region    Active
+    Select In Spectral Profiler    statistic    max    min
+    Spectral Labels Should Be    Region 3, Statistic Mean    Region 3, Statistic Min    Region 3, Statistic Max
+    # several statistics become the mean
+    Toggle Multiple Selection    region    ${True}
+    Selection In Spectral Profiler Should Be    statistic    Mean
+    Selection In Spectral Profiler Should Be    region    Region 3
+    Select In Spectral Profiler    region    region-2    region-4
+    Spectral Labels Should Be    Region 2, Statistic Mean    Region 3, Statistic Mean    Region 4, Statistic Mean
+
+    # the profile of a deleted region is removed, and the cursor replaces the last region
+    Delete Region In Region List    5
+    Spectral Labels Should Be    Region 2, Statistic Mean    Region 3, Statistic Mean
+    Select In Spectral Profiler    region    region-2
+    Selection In Spectral Profiler Should Be    region    Region 3
+    Delete Region In Region List    4
+    Selection In Spectral Profiler Should Be    region    Cursor
+    Options In Spectral Profiler Should Be    region    Active (disabled)    [x] Cursor    Region 1    Region 2
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Profiles Follow Image Matching
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load Initial Image    HD163296_13CO_2-1_subimage.fits
+    Append Image    HD163296_C18O_2-1_subimage.fits
+    Append Image    HD163296_CO_2_1_subimage.fits
+    FOR    ${index}    IN    1    2
+        Click Element    data:testid:image-list-${index}-matching-xy
+        Click Element    data:testid:image-list-${index}-matching-z
+    END
+    Load Region File    region_003.crtf
+    Click Element    id:SpectralProfilerButton
+    Move Spectral Profiler Off The Image List
+    Toggle Multiple Selection    image    ${True}
+    Options In Spectral Profiler Should Be    image    Active (matched) (disabled)    0: HD163296_13CO_2-1_subimage.fits (matched)
+    ...    1: HD163296_C18O_2-1_subimage.fits (matched)    [x] 2: HD163296_CO_2_1_subimage.fits (matched)
+    Select Images In Spectral Profiler    0    1
+    Spectral Images Should Be    HD163296_13CO_2-1_subimage.fits    HD163296_C18O_2-1_subimage.fits    HD163296_CO_2_1_subimage.fits
+
+    # an image that is not matched spectrally anymore is removed, and it does not come back
+    Click Element    data:testid:image-list-1-matching-z
+    Spectral Images Should Be    HD163296_13CO_2-1_subimage.fits    HD163296_CO_2_1_subimage.fits
+    Click Element    data:testid:image-list-1-matching-z
+    Options In Spectral Profiler Should Be    image    Active (matched) (disabled)    [x] 0: HD163296_13CO_2-1_subimage.fits (matched)
+    ...    1: HD163296_C18O_2-1_subimage.fits (matched)    [x] 2: HD163296_CO_2_1_subimage.fits (matched)
+    # the same for an image that is not matched spatially
+    Select Images In Spectral Profiler    1
+    Click Element    data:testid:image-list-1-matching-xy
+    Spectral Images Should Be    HD163296_13CO_2-1_subimage.fits    HD163296_CO_2_1_subimage.fits
+    Click Element    data:testid:image-list-1-matching-xy
+    Select Images In Spectral Profiler    1
+    Spectral Images Should Be    HD163296_13CO_2-1_subimage.fits    HD163296_C18O_2-1_subimage.fits    HD163296_CO_2_1_subimage.fits
+
+    # closing the active image removes its profile
+    Close Image
+    Wait Until Page Does Not Contain Element    ${IMAGE_LIST_THIRD_IMAGE_NAME}
+    Spectral Images Should Be    HD163296_13CO_2-1_subimage.fits    HD163296_C18O_2-1_subimage.fits
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Matched Images Without Common Intensity Unit
+    [Documentation]    Without a beam, Jy/beam and K cannot be converted into each other.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load Initial Image    image_Jy_per_beam_no_beam.fits
+    Append Image    image_K_no_beam.fits
+    Click Element    data:testid:image-list-1-matching-xy
+    Click Element    data:testid:image-list-1-matching-z
+    Mouse Over    ${VIEWER_10_CANVAS}
+    Click Element    id:SpectralProfilerButton
+    Toggle Multiple Selection    image    ${True}
+    Select Images In Spectral Profiler    0
+    # the profile of the first image is selected, but not visible
+    Options In Spectral Profiler Should Be    image    Active (matched) (disabled)    [x] 0: image_Jy_per_beam_no_beam.fits (matched) (hidden)
+    ...    [x] 1: image_K_no_beam.fits (matched)
+    Page Should Contain Element    data:testid:spectral-profiler-info-0
+    Page Should Not Contain Element    data:testid:spectral-profiler-info-1
+    ${profiles}=    Export Spectral Profiles    1
+    Dictionary Should Contain Key    ${profiles}    image_K_no_beam.fits Z-profile-Cursor-Statistic_Sum-Coordinate_Current
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Extra Statistics Turned Off
+    [Documentation]    This test changes the preferences, so it uses its own home folder for CARTA.
+    [Setup]    Run Keywords    Use Private Preferences    AND    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Create Rectangle Region At Image Center
+    Click Element    id:SpectralProfilerButton
+    @{standard}=    Create List    Sum    FluxDensity    [x] Mean    RMS    StdDev    SumSq    Min    Max    Extrema
+    Options In Spectral Profiler Should Be    statistic    @{standard}
+    ...    Median (disabled)    Q1 (disabled)    Q3 (disabled)    Quartile (Q3-Q1) (disabled)    MedAbsDevMed (disabled)
+    Toggle Extra Statistics    ${QUANTILE_CHECKBOX}    selected=${True}
+    Toggle Extra Statistics    ${MAD_CHECKBOX}    selected=${True}
+    Options In Spectral Profiler Should Be    statistic    @{standard}    Median    Q1    Q3    Quartile (Q3-Q1)    MedAbsDevMed
+
+    # a single extra statistic that is turned off is replaced by the mean
+    Select In Spectral Profiler    statistic    median
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.36e-3)
+    Toggle Extra Statistics    ${QUANTILE_CHECKBOX}    selected=${False}
+    Selection In Spectral Profiler Should Be    statistic    Mean
+    Spectral Info Should Be    Data: (115.2712 GHz, 4.07e-1)
+
+    # from several statistics, only the ones that are turned off are removed
+    Toggle Extra Statistics    ${QUANTILE_CHECKBOX}    selected=${True}
+    Toggle Multiple Selection    statistic    ${True}
+    Select In Spectral Profiler    statistic    max    q3    medabsdevmed
+    Spectral Labels Should Be    Region 1, Statistic Mean    Region 1, Statistic Max    Region 1, Statistic Q3    Region 1, Statistic MedAbsDevMed
+    Toggle Extra Statistics    ${QUANTILE_CHECKBOX}    selected=${False}
+    Spectral Labels Should Be    Region 1, Statistic Mean    Region 1, Statistic Max    Region 1, Statistic MedAbsDevMed
+    # a disabled statistic cannot be selected
+    Select In Spectral Profiler    statistic    q1
+    Selection In Spectral Profiler Should Be    statistic    Mean,Max,MedAbsDevMed
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Private Preferences
+
+
+
+Channel Linking With Image
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Click Element    //*[contains(text(), "Animator")]
+    Click Element    id:SpectralProfilerButton
+    # the widget follows the channel of the animator
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    Click Element    ${ANIMATOR_NEXT_BUTTON}
+    Spectral Info Should Be    Data: (115.270815 GHz, 1.01e+1)
+    Click Element    ${ANIMATOR_LAST_BUTTON}
+    Spectral Info Should Be    Data: (115.133163 GHz, 1.01e+1)
+
+    # the image follows a click on the plot
+    ${frequency_1}=    Get Cursor Frequency On Spectral Plot    -100
+    Click Element At Coordinates    ${SPECTRAL_PROFILER_STAGE}    -100    0
+    Image Frequency Should Be    ${frequency_1}
+    ${frequency_2}=    Get Cursor Frequency On Spectral Plot    150
+    Should Be True    ${frequency_2} > ${frequency_1} + 0.03
+    Click Element At Coordinates    ${SPECTRAL_PROFILER_STAGE}    150    0
+    Image Frequency Should Be    ${frequency_2}
+    ${data}=    Get Spectral Info
+    Should Start With    ${data}[0]    Data: (${frequency_2} GHz,
+
+    # the image follows the marker of the channel. A drag that does not start on the marker would zoom the plot instead
+    ${frequency_3}=    Get Cursor Frequency On Spectral Plot    50
+    Drag On Spectral Plot    150    0    50    0
+    Image Frequency Should Be    ${frequency_3}    tolerance=0.0008
+    ${frequency}=    Get Cursor Frequency On Spectral Plot    150
+    Should Be Equal    ${frequency}    ${frequency_2}
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Plot Zoom And Ranges
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Click Element    id:SpectralProfilerButton
+    Open Spectral Profiler Settings Beside Plot    Styling
+    # the full range of the frequency, and the range of the values with some margin
+    ${full}=    Get Spectral Plot Ranges
+    Spectral Plot Range Should Be    X min    115.13316330262583
+    Spectral Plot Range Should Be    X max    115.2712
+    Should Be True    9.6 < ${full}[2] < 9.715154647827148
+    Should Be True    10.269715309143066 < ${full}[3] < 10.35
+    Reset Range Button Should Be Disabled    ${True}
+
+    # drag horizontally, vertically and diagonally
+    ${left}=    Get Cursor Frequency On Spectral Plot    -200
+    ${right}=    Get Cursor Frequency On Spectral Plot    100
+    Drag On Spectral Plot    -200    0    100    0
+    Spectral Plot Range Should Be    X min    ${left}    tolerance=0.0006
+    Spectral Plot Range Should Be    X max    ${right}    tolerance=0.0006
+    # the range of the values follows the visible channels
+    ${ranges}=    Get Spectral Plot Ranges
+    Should Be True    ${full}[2] <= ${ranges}[2] < ${ranges}[3] <= ${full}[3]
+    Reset Range Button Should Be Disabled    ${False}
+    Reset Spectral Plot Range By Double Click    ${full}
+    Drag On Spectral Plot    0    -50    0    20
+    Spectral Plot Range Should Be    X min    ${full}[0]
+    Spectral Plot Range Should Be    X max    ${full}[1]
+    ${ranges}=    Get Spectral Plot Ranges
+    Should Be True    ${full}[2] < ${ranges}[2] < ${ranges}[3] < ${full}[3]
+    Reset Spectral Plot Range By Double Click    ${full}
+    Drag On Spectral Plot    -200    -50    100    20
+    Spectral Plot Range Should Be    X min    ${left}    tolerance=0.0006
+    Spectral Plot Range Should Be    X max    ${right}    tolerance=0.0006
+    Spectral Plot Range Should Be    Y min    ${ranges}[2]
+    Spectral Plot Range Should Be    Y max    ${ranges}[3]
+
+    # drag with the shift key to pan: the range moves to the higher frequency and keeps its width
+    ${before}=    Get Spectral Plot Ranges
+    Drag On Spectral Plot    100    0    0    0    shift=${True}
+    ${after}=    Get Spectral Plot Ranges
+    Should Be True    ${after}[0] > ${before}[0] + 0.005
+    Should Be True    abs((${after}[1] - ${after}[0]) - (${before}[1] - ${before}[0])) < 1e-6
+    Reset Spectral Plot Range By Double Click    ${full}
+
+    # one step of the wheel removes 30% of the range
+    Scroll On Spectral Plot    -300
+    ${zoomed}=    Get Spectral Plot Ranges
+    Should Be True    abs((${zoomed}[1] - ${zoomed}[0]) / (${full}[1] - ${full}[0]) - 0.7) < 1e-6
+    Should Be True    ${full}[0] < ${zoomed}[0] and ${zoomed}[1] < ${full}[1]
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//button[contains(@class, "reset-range-button")]
+    Spectral Plot Range Should Be    X min    ${full}[0]
+    Spectral Plot Range Should Be    X max    ${full}[1]
+    Reset Range Button Should Be Disabled    ${True}
+
+    # type the ranges. The plot shows them, so the same position in the plot has another frequency
+    Enter Spectral Plot Range    X min    115.15
+    Enter Spectral Plot Range    X max    115.17
+    Enter Spectral Plot Range    Y min    9.8
+    Enter Spectral Plot Range    Y max    10.1
+    ${ranges}=    Get Spectral Plot Ranges
+    Should Be Equal    ${ranges}    ${{[115.15, 115.17, 9.8, 10.1]}}
+    ${left}=    Get Cursor Frequency On Spectral Plot    -300
+    ${right}=    Get Cursor Frequency On Spectral Plot    100
+    Should Be True    115.15 < ${left} < ${right} < 115.17
+    # invalid ranges are replaced by the current ones
+    Enter Spectral Plot Range    X min    115.2
+    Enter Spectral Plot Range    X max    115.1
+    Enter Spectral Plot Range    Y min    11
+    Enter Spectral Plot Range    Y max    9
+    ${ranges}=    Get Spectral Plot Ranges
+    Should Be Equal    ${ranges}    ${{[115.15, 115.17, 9.8, 10.1]}}
+    Reset Spectral Plot Range By Double Click    ${full}
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Plot Styling And Cursor Info Options
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    ${KEY}=    Generate Random String    8
+    Set Test Variable    ${KEY}
+    Load IQU Cube With Cursor At Center
+    Click Element    id:SpectralProfilerButton
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    Capture Spectral Plot    steps
+
+    # line styles. The point size is only available for points, and the line width is only available for lines
+    Open Spectral Profiler Settings Beside Plot    Styling
+    ${line_width}=    Spectral Settings Field    Line width
+    ${point_size}=    Spectral Settings Field    Point size
+    Element Should Be Enabled    ${line_width}//input
+    Element Should Be Disabled    ${point_size}//input
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@data-icon="timeline-line-chart"]
+    Capture Spectral Plot    lines
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@data-icon="scatter-plot"]
+    Element Should Be Disabled    ${line_width}//input
+    Element Should Be Enabled    ${point_size}//input
+    Capture Spectral Plot    points
+    Repeat Keyword    4    Click Element    ${point_size}//button[@aria-label="increment"]
+    Capture Spectral Plot    large_points
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@data-icon="step-chart"]
+    Capture Spectral Plot    steps_again
+    # color of the line
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//button[contains(@class, "colorselect")]
+    Click Element    //ul[.//*[contains(@class, "custom-color")]]/li[4]/a
+    Capture Spectral Plot    color
+    Spectral Plots Should Be Different    steps    lines
+    Spectral Plots Should Be Different    steps    points
+    Spectral Plots Should Be Different    points    large_points
+    Spectral Plots Should Be Identical    steps    steps_again
+    Spectral Plots Should Be Different    steps    color
+
+    # mean and RMS of the 360 channels, computed from the pixel values in the file
+    ${mean_rms}=    Spectral Settings Field    Show mean/RMS
+    Click Element    ${mean_rms}//span[contains(@class, "control-indicator")]
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1), Mean/RMS: 1.0e+1/1.01e-1
+    Capture Spectral Plot    mean_rms
+    Spectral Plots Should Be Different    color    mean_rms    match_rate=99.0 10
+
+    # the spectral axis in another coordinate
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@role="tab" and normalize-space()="Conversion"]
+    ${secondary_info}=    Spectral Settings Field    Secondary info
+    Click Element    ${secondary_info}//span[contains(@class, "control-indicator")]
+    ${secondary_coordinate}=    Spectral Settings Field    Secondary coordinate
+    Select From List By Label    ${secondary_coordinate}//select    Channel
+    Spectral Info Should Be    Data: (115.2712 GHz, Channel 0, 1.00e+1), Mean/RMS: 1.0e+1/1.01e-1
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+
+    # the mean and the RMS are only available for a single profile
+    Toggle Multiple Selection    polarization    ${True}
+    Select In Spectral Profiler    polarization    stokes-q
+    Spectral Info Should Be
+    ...    Data: (115.2712 GHz, Channel 0, 1.00e+1), image_IQU.fits, Cursor, Statistic Sum, Coordinate Current
+    ...    Data: (115.2712 GHz, Channel 0, 7.55e-1), image_IQU.fits, Cursor, Statistic Sum, Coordinate Stokes Q
+    Toggle Multiple Selection    polarization    ${False}
+    Spectral Info Should Be    Data: (115.2712 GHz, Channel 0, 1.00e+1), Mean/RMS: 1.0e+1/1.01e-1
+    [Teardown]    Run Keywords    Remove Files    ${OUTPUT DIR}/spectral_*_${KEY}.png    AND    Kill carta_backend And Close Browser
+
+
+
+Profiles Update With Cursor And Region
+    [Documentation]    The expected values are computed from the pixel values in the file.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Click Element    id:SpectralProfilerButton
+    Move Spectral Profiler Off The Image
+    ${name}=    Set Variable    image_IQU.fits Z-profile-Cursor-Statistic_Sum-Coordinate_Current
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    # the pixel on the right, and the pixel above. A pixel of the image has about 38 pixels on the screen
+    Move Cursor On Image    39    0    Image: (6, 5)
+    Spectral Info Should Be    Data: (115.2712 GHz, 3.53e-2)
+    Move Cursor On Image    0    -39    Image: (5, 6)
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.39e-1)
+    ${profiles}=    Export Spectral Profiles    1
+    Exported Profile Should Match    ${profiles}    ${name}    Value (Jy/pixel)    1.3872657716e-01    -1.1177682877e-01
+
+    # a new region becomes the active region, and the widget follows its changes
+    Create Rectangle Region At Image Center
+    ${name}=    Set Variable    image_IQU.fits Z-profile-Region_1-Statistic_Mean-Coordinate_Current
+    Spectral Info Should Be    Data: (115.2712 GHz, 4.07e-1)
+    Double Click Element    ${VIEWER_DIV}
+    Set Region Properties In Image Coordinate    X Coordinate=2
+    Spectral Info Should Be    Data: (115.2712 GHz, 2.83e-3)
+    ${profiles}=    Export Spectral Profiles    1
+    Exported Profile Should Match    ${profiles}    ${name}    Value (Jy/pixel)    2.8345638886e-03    -1.3112769518e-02
+    ...    rotbox[[2.000000pix, 5.000000pix], [5.000000pix, 5.000000pix], 0.000000deg]
+    Double Click Element At Offset    ${VIEWER_DIV}    -115    0
+    Set Region Properties In Image Coordinate    X Coordinate=5    Width=3    Height=3
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.12e+0)
+    ${profiles}=    Export Spectral Profiles    1
+    Exported Profile Should Match    ${profiles}    ${name}    Value (Jy/pixel)    1.1157349385e+00    1.0685549788e+00
+    ...    rotbox[[5.000000pix, 5.000000pix], [3.000000pix, 3.000000pix], 0.000000deg]
+
+    # without the region, the widget shows the cursor again
+    Click Element    ${VIEWER_DIV}
+    Press Keys    None    DELETE
+    Spectral Export Name Should Be    Cursor-Statistic_Sum
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Images Without Spectral Profile
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Click Element    id:SpectralProfilerButton
+    Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    # a single channel, and a position-velocity image
+    FOR    ${image}    IN    M17_SWex-channel0-addOneGaussian.fits    M17_SWex_pv.fits
+        Append Image    ${image}
+        Mouse Over    ${VIEWER_10_CANVAS}
+        # the widget is empty, and only the image can be selected
+        Spectral Info Should Be
+        FOR    ${category}    IN    region    statistic    polarization
+            Element Should Have Class    ${SPECTRAL_PROFILER_CONTENT}//*[@data-testid="spectral-profiler-${category}-dropdown"]    bp6-disabled
+            Element Should Be Disabled    ${SPECTRAL_PROFILER_CONTENT}//label[normalize-space()="${category.capitalize()}"]/input
+        END
+        # the cube is still available
+        Open Dropdown In Spectral Profiler    image
+        Click Element    css:[data-testid^="spectral-profiler-image-dropdown-0:"]
+        Close Dropdown In Spectral Profiler    image
+        Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+        Select In Spectral Profiler    image    active
+        Spectral Info Should Be
+        Close Image
+        Wait Until Page Does Not Contain Element    ${IMAGE_LIST_SECOND_IMAGE_NAME}
+        Spectral Info Should Be    Data: (115.2712 GHz, 1.00e+1)
+    END
+    # without any image
+    Close Image
+    Spectral Info Should Be
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Smoothing Methods Without And With Overlay
+    [Documentation]    The expected values are computed with NumPy from the pixel values in the file.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load IQU Cube With Cursor At Center
+    Click Element    id:SpectralProfilerButton
+    Select In Spectral Profiler    polarization    stokes-q
+    Spectral Info Should Be    Data: (115.2712 GHz, 7.55e-1)
+    ${name}=    Set Variable    image_IQU.fits Z-profile-Cursor-Statistic_Sum-Coordinate_Stokes_Q
+    # method, index and value of two channels. Each method uses its default parameters
+    FOR    ${method}    ${index_1}    ${value_1}    ${index_2}    ${value_2}    ${n_channels}    ${comment}    IN
+    ...    Boxcar    2    6.9006583095e-01    180    -6.1799767613e-01    360    kernel: 2
+    ...    Gaussian    2    7.2083186887e-01    180    -6.4503279312e-01    360    sigma: 1
+    ...    Hanning    2    7.2805741429e-01    180    -6.4263108373e-01    360    kernel: 3
+    ...    Savitzky-Golay    2    7.2290266752e-01    180    -6.7747058868e-01    360    order: 0
+    ...    Binning    90    -6.1799767613e-01    179    6.5939095616e-01    180    bin width: 2
+    ...    Decimation    120    -6.1768460274e-01    239    6.4677184820e-01    240    decimation width: 3
+        Smooth Spectral Profile    ${method}
+        ${profiles}=    Export Spectral Profiles    2
+        Exported Channel Should Be    ${profiles}    ${name}-smoothed    ${index_1}    ${value_1}    ${n_channels}
+        Exported Channel Should Be    ${profiles}    ${name}-smoothed    ${index_2}    ${value_2}    ${n_channels}
+        Exported Comment Should Be    ${profiles}    ${name}-smoothed    smooth: ${method}
+        Exported Comment Should Be    ${profiles}    ${name}-smoothed    ${comment}
+        # the original profile stays the same
+        Exported Profile Should Match    ${profiles}    ${name}    Value (Jy/pixel)    7.5465911627e-01    6.4677184820e-01
+    END
+    # change the parameters
+    Smooth Spectral Profile    Savitzky-Golay    kernel    fitting-order
+    ${profiles}=    Export Spectral Profiles    2
+    Exported Channel Should Be    ${profiles}    ${name}-smoothed    180    -6.7482745080e-01    360
+    Exported Comment Should Be    ${profiles}    ${name}-smoothed    kernel: 7
+    Exported Comment Should Be    ${profiles}    ${name}-smoothed    order: 2
+    Smooth Spectral Profile    Binning    binning-width
+    ${profiles}=    Export Spectral Profiles    2
+    Exported Channel Should Be    ${profiles}    ${name}-smoothed    0    7.6225237052e-01    120
+    Exported Channel Should Be    ${profiles}    ${name}-smoothed    60    -6.5157411496e-01    120
+
+    # without the overlay, the widget shows only the smoothed value
+    Spectral Info Should Be    Data: (115.270815 GHz, 7.62e-1)
+    Click Element    data:testid:smoothing-button
+    Click Element    css:[data-testid="smoothing-settings-overlay-toggle"] + span
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Spectral Info Should Be    Data: (115.2712 GHz, 7.55e-1), Smoothed: (115.270815 GHz, 7.62e-1), image_IQU.fits, Cursor, Statistic Sum, Coordinate Stokes Q
+    Smooth Spectral Profile    None
+    Spectral Info Should Be    Data: (115.2712 GHz, 7.55e-1)
+    Export Spectral Profiles    1
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Manual Fitting With One Component
+    [Documentation]    The expected results are from least squares fits of the same profile with SciPy.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Open Fitting Tab With CO Line
+    # without an initial guess, there is nothing to fit
+    Fit Button Should Be Disabled    ${True}
+    Enter Initial Guess    32.93    30    0.03
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=32.927574    Amplitude=33.617216    FWHM=0.032266    Integral=1.154626
+
+    # another function resets the guess and the result
+    Select From Fitting List    Profile function    Lorentzian
+    Initial Guess Should Be    0    0    0
+    Element Text Should Be    ${PROFILE_FITTING_RESULT_TAB}    ${EMPTY}
+    Enter Initial Guess    32.93    30    0.03
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=32.927701    Amplitude=36.668348    FWHM=0.025445    Integral=1.465613
+    Select From Fitting List    Profile function    Gaussian
+
+    # a locked parameter cannot be edited, and the fit keeps its value
+    FOR    ${label}    ${center}    ${amplitude}    ${fwhm}    ${integral}    IN
+    ...    Center    32.93    33.032289    0.032906    1.157030
+    ...    Amplitude    32.927591    30    0.034774    1.110466
+    ...    FWHM    32.927558    34.819296    0.03    1.111920
+        # reset the previous result first. Without this, CARTA does not update the result of the components
+        Click Element    ${PROFILE_FITTING_RESET_BUTTON}
+        Enter Initial Guess    32.93    30    0.03
+        ${field}=    Spectral Settings Field    ${label}
+        Click Element    ${field}//*[@data-icon="unlock"]
+        Element Should Be Disabled    ${field}//input
+        Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+        Fitted Component Should Be    Center=${center}    Amplitude=${amplitude}    FWHM=${fwhm}    Integral=${integral}
+        Element Should Not Contain    ${PROFILE_FITTING_RESULT_TAB}    ${label} Error
+        Click Element    ${field}//*[@data-icon="lock"]
+        Element Should Be Enabled    ${field}//input
+    END
+
+    # add a component and delete it. The first component stays
+    Click Element    data:testid:profile-fitting-component-input-increment-button
+    Initial Guess Should Be    0    0    0
+    Fit Button Should Be Disabled    ${True}
+    ${field}=    Spectral Settings Field    Components
+    Click Element    ${field}//*[@data-icon="trash"]
+    Textfield Value Should Be    data:testid:profile-fitting-component-input    1
+    Initial Guess Should Be    32.93    30    0.03
+    Fit Button Should Be Disabled    ${False}
+
+    # draw a box on the plot for the initial guess
+    Click Element    ${PROFILE_FITTING_RESET_BUTTON}
+    ${field}=    Spectral Settings Field    Center
+    Click Element    ${field}//*[@data-icon="select"]
+    ${left}=    Get Cursor Frequency On Spectral Plot    -80
+    ${right}=    Get Cursor Frequency On Spectral Plot    80
+    Drag On Spectral Plot    -80    -90    80    50
+    ${center}=    Get Value    data:testid:profile-fitting-center-input
+    ${amplitude}=    Get Value    data:testid:profile-fitting-amplitude-input
+    ${fwhm}=    Get Value    data:testid:profile-fitting-fwhm-input
+    # the distance between two channels is 0.005 GHz
+    Should Be True    abs(${center} - (${left} + ${right}) / 2) < 0.005
+    Should Be True    abs(${fwhm} - (${right} - ${left})) < 0.005
+    Should Be True    15 < ${amplitude} < 45
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=32.927574    Amplitude=33.617216    FWHM=0.032266    Integral=1.154626
+    [Teardown]    Kill carta_backend And Close Browser
+
+
+
+Fitting With Continuum And Fitting State
+    [Documentation]    The expected results are from least squares fits of the same profile with SciPy.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    ${KEY}=    Generate Random String    8
+    Set Test Variable    ${KEY}
+    Open Fitting Tab With CO Line
+    Enter Initial Guess    32.93    30    0.03
+    Select From Fitting List    Continuum    0th order
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=32.927573    Amplitude=33.556235    FWHM=0.032141    Integral=1.148072    Y Intercept=0.089158
+    # with a locked continuum of zero, the result is the same as without a continuum
+    ${y_intercept}=    Spectral Settings Field    Y intercept
+    Click Element    ${y_intercept}//*[@data-icon="unlock"]
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=32.927574    Amplitude=33.617216    FWHM=0.032266    Integral=1.154626
+    Click Element    ${y_intercept}//*[@data-icon="lock"]
+    # The errors of the baseline are large, since the origin is far from the line. The slope and the Y intercept agree
+    # with the ones from SciPy to about 2e-4
+    Select From Fitting List    Continuum    1st order
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=32.927576    Amplitude=33.555783    FWHM=0.032141    Integral=1.148032
+    Fitted Component Should Be    Slope=-0.179982    Y Intercept=6.016108    rel_tol=1e-3
+
+    # View log shows the parameters with more digits
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//a[normalize-space()="View log"]
+    Wait Until Element Is Visible    css:.fitting-log-text
+    Element Should Contain    css:.fitting-log-text    Gaussian function fitting with 1 component(s)
+    Element Should Contain    css:.fitting-log-text    center1${SPACE * 14}= 3.29275756
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_TITLE}
+    Wait Until Page Does Not Contain Element    css:.fitting-log-text
+
+    # the residual is optional in the plot
+    Capture Spectral Plot    residual
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//label[normalize-space()="Residual"]
+    Capture Spectral Plot    no_residual
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//label[normalize-space()="Residual"]
+    Capture Spectral Plot    residual_again
+    Spectral Plots Should Be Different    residual    no_residual    match_rate=99.95 60
+    Spectral Plots Should Be Identical    residual    residual_again    match_rate=99.95 60
+
+    # draw a line on the plot for the initial guess of the continuum
+    Click Element    ${PROFILE_FITTING_RESET_BUTTON}
+    Element Text Should Be    ${PROFILE_FITTING_RESULT_TAB}    ${EMPTY}
+    Select From Fitting List    Continuum    0th order
+    Click Element    ${y_intercept}//*[@data-icon="select"]
+    Drag On Spectral Plot    -150    0    100    0
+    ${value}=    Get Value    ${y_intercept}//input
+    Should Be True    5 < ${value} < 25
+    Select From Fitting List    Continuum    1st order
+    ${slope}=    Spectral Settings Field    Slope
+    Click Element    ${slope}//*[@data-icon="select"]
+    Drag On Spectral Plot    -150    50    100    -50
+    ${value}=    Get Value    ${slope}//input
+    # about 60% of the range of the values in 250 of the 777 pixels of the frequency range
+    Should Be True    300 < ${value} < 700
+
+    # auto detection with a continuum, and with a fit
+    Click Element    ${PROFILE_FITTING_RESET_BUTTON}
+    Click Element    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}
+    Wait Until Element Contains    data:testid:profile-fitting-auto-detect-info    detected 1 component.
+    Initial Guess Should Be    32.92932229524    31.686098337    0.02
+    Element Text Should Be    ${PROFILE_FITTING_RESULT_TAB}    ${EMPTY}
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//label[normalize-space()="w/ cont."]
+    Click Element    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}
+    Initial Guess Should Be    32.92932229524    29.578184704    0.02
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//label[normalize-space()="Auto fit"]
+    Click Element    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}
+    Fitted Component Should Be    Center=32.927574    Amplitude=33.617216    FWHM=0.032266    Integral=1.154626
+
+    # another profile removes the result, and fitting is not available for several profiles
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Select In Spectral Profiler    region    cursor
+    Click Element    ${PROFILE_FITTING_BUTTON}
+    Element Text Should Be    ${PROFILE_FITTING_RESULT_TAB}    ${EMPTY}
+    Element Should Not Have Class    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}    bp6-disabled
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Select In Spectral Profiler    region    active
+    Toggle Multiple Selection    region    ${True}
+    Select In Spectral Profiler    region    cursor
+    Spectral Info Should Be
+    ...    Data: (32.85432 GHz, -1.01e+0), CO_6_5_z20_cube.fits, Cursor, Statistic Sum, Coordinate Current
+    ...    Data: (32.85432 GHz, 1.09e-1), CO_6_5_z20_cube.fits, Region 1, Statistic Sum, Coordinate Current
+    Click Element    ${PROFILE_FITTING_BUTTON}
+    Wait Until Element Is Visible    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}
+    Element Should Have Class    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}    bp6-disabled
+    Element Should Be Disabled    data:testid:profile-fitting-center-input
+    [Teardown]    Run Keywords    Remove Files    ${OUTPUT DIR}/spectral_*_${KEY}.png    AND    Kill carta_backend And Close Browser
+
+
+
+Export Several Profiles And Plot Image
+    [Documentation]    The expected values are computed with NumPy from the pixel values in the file.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    ${KEY}=    Generate Random String    8
+    Set Test Variable    ${KEY}
+    Load IQU Cube With Cursor At Center
+    Create Rectangle Region At Image Center
+    # a point region at pixel (8, 8)
+    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
+    Click Element At Coordinates    ${VIEWER_DIV}    115    -115
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Image: (8, 8)
+    Click Element    id:SpectralProfilerButton
+    Toggle Multiple Selection    region    ${True}
+    Select In Spectral Profiler    region    region-1
+    Selection In Spectral Profiler Should Be    region    Region 1,Region 2
+    ${region_1}=    Set Variable    image_IQU.fits Z-profile-Region_1-Statistic_Mean-Coordinate_Current
+    ${region_2}=    Set Variable    image_IQU.fits Z-profile-Region_2-Statistic_Sum-Coordinate_Current
+    ${profiles}=    Export Spectral Profiles    2
+    Exported Profile Should Match    ${profiles}    ${region_1}    Value (Jy/pixel)    4.0681712206e-01    3.7300018689e-01
+    ...    rotbox[[5.000000pix, 5.000000pix], [5.000000pix, 5.000000pix], 0.000000deg]
+    Exported Profile Should Match    ${profiles}    ${region_2}    Value (Jy/pixel)    1.0689387470e-01    -2.3496914655e-02
+    Export Spectral Plot Image    original
+
+    # with smoothing, there is another file for each profile
+    Smooth Spectral Profile    Binning
+    ${profiles}=    Export Spectral Profiles    4
+    Exported Profile Should Match    ${profiles}    ${region_1}    Value (Jy/pixel)    4.0681712206e-01    3.7300018689e-01
+    Exported Profile Should Match    ${profiles}    ${region_2}    Value (Jy/pixel)    1.0689387470e-01    -2.3496914655e-02
+    Exported Profile Should Match    ${profiles}    ${region_1}-smoothed    Value (Jy/pixel)    4.0484886209e-01    3.7035290627e-01
+    ...    smooth: Binning    bin width: 2    n_channels=180
+    Exported Profile Should Match    ${profiles}    ${region_2}-smoothed    Value (Jy/pixel)    3.5552812740e-02    -7.4268581346e-02
+    ...    smooth: Binning    bin width: 2    n_channels=180
+    # the image has the smoothed profiles
+    Export Spectral Plot Image    smoothed
+    Spectral Plots Should Be Different    original    smoothed
+    Smooth Spectral Profile    None
+    Export Spectral Plot Image    original_again
+    Spectral Plots Should Be Identical    original    original_again
+    [Teardown]    Run Keywords    Remove Files    ${OUTPUT DIR}/spectral_*_${KEY}.png    AND    Kill carta_backend And Close Browser
+
+
+
+Two Widgets Restored From Workspace
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    ${KEY}=    Generate Random String    8
+    Set Test Variable    ${KEY}
+    Load IQU Cube With Cursor At Center
+    Create Rectangle Region At Image Center
+    # the first widget has two profiles of the region with smoothing
+    Click Element    id:SpectralProfilerButton
+    # select the region last, since CARTA selects the active region again when the multiple selection changes
+    Toggle Multiple Selection    polarization    ${True}
+    Select In Spectral Profiler    region    region-1
+    Select In Spectral Profiler    polarization    stokes-q    stokes-u    current
+    Smooth Spectral Profile    Binning    binning-width
+    Move Spectral Profiler Off The Image
+    # the second widget has one profile of the cursor with other settings
+    Click Element    id:SpectralProfilerButton
+    Use Spectral Profiler Widget    1
+    Select In Spectral Profiler    region    cursor
+    Select In Spectral Profiler    polarization    stokes-q
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@role="tab" and normalize-space()="Styling"]
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@data-icon="scatter-plot"]
+    ${mean_rms}=    Spectral Settings Field    Show mean/RMS
+    Click Element    ${mean_rms}//span[contains(@class, "control-indicator")]
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Two Widgets Should Have Their Own Settings
+
+    # save the workspace with a unique name
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    tmp_${KEY}
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Save']
+    Dismiss Toast    Workspace saved
+
+    # reload CARTA, so that there is no spectral profiler
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Load Initial Image    image_IQU.fits
+    Page Should Not Contain Element    ${SPECTRAL_PROFILER_CONTENT}
+    Load Workspace    ${KEY}
+    Wait Until Page Contains Element    ${SPECTRAL_PROFILER_CONTENT}    timeout=10
+    Two Widgets Should Have Their Own Settings
+
+    # the widgets are still independent
+    Select In Spectral Profiler    polarization    stokes-u
+    Selection In Spectral Profiler Should Be    polarization    Stokes U
+    Use Spectral Profiler Widget    0
+    Selection In Spectral Profiler Should Be    polarization    Stokes Q,Stokes U
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove File    %{HOME}/.carta/config/workspaces/tmp_${KEY}*
+
+
+
+*** Keywords ***
+Use Private Download Folder
+    [Documentation]    Download to a new folder, since export_test.robot, which can run at the same time, removes files
+    ...                in the shared download folder.
+    ${folder}=    Evaluate    tempfile.mkdtemp(prefix='carta_e2e_download_')    modules=tempfile
+    Set Suite Variable    ${PRIVATE_DOWNLOAD_FOLDER}    ${folder}
+    Set Suite Variable    ${DOWNLOAD_FOLDER}    ${folder}
+
+Remove Private Download Folder
+    IF    $PRIVATE_DOWNLOAD_FOLDER    Remove Directory    ${PRIVATE_DOWNLOAD_FOLDER}    recursive=True
+
+Load IQU Cube With Cursor At Center
+    Load Initial Image    image_IQU.fits
+    Mouse Over    ${VIEWER_DIV}
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Image: (5, 5)
+
+Create Rectangle Region At Image Center
+    [Documentation]    Create a rectangle region that covers the central 5 x 5 pixels of image_IQU.fits.
+    Click Element    ${RECTANGLE_REGION_SHORTCUT_BUTTON}
+    Drag And Drop By Offset    ${VIEWER_DIV}    60    60
+    Double Click Element    ${VIEWER_DIV}
+    Set Region Properties In Image Coordinate    X Coordinate=5    Y Coordinate=5    Width=5    Height=5
+
+Set Region Properties In Image Coordinate
+    [Documentation]    Fill in the open region dialog and close it. Pass each property as "placeholder=value".
+    [Arguments]    @{properties}
+    ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
+    Click Element    ${dialog}//*[contains(text(), "Image")]
+    FOR    ${property}    IN    @{properties}
+        ${name}    ${value}=    Split String    ${property}    =
+        Press Keys    ${dialog}//input[@placeholder="${name}"]    DELETE
+        Input Text    ${dialog}//input[@placeholder="${name}"]    ${value}
+    END
+    # click the radio button again to apply the last change
+    Click Element    ${dialog}//*[contains(text(), "Image")]
+    Click Element    data:testid:region-dialog-header-close-button
+
+Delete Region In Region List
+    [Arguments]    ${row}
+    Click Element    data:testid:region-list-table-row-${row}
+    Press Keys    None    DELETE
+    Wait Until Page Does Not Contain Element    data:testid:region-list-table-row-${{int($row) + 2}}
+
+Move Spectral Profiler Off The Region List
+    Drag And Drop By Offset    ${SPECTRAL_PROFILER_TITLE}    0    -60
+
+Move Spectral Profiler Off The Image List
+    Drag And Drop By Offset    ${SPECTRAL_PROFILER_TITLE}    0    -60
+
+Toggle Multiple Selection
+    [Documentation]    Click the checkbox of a category: "image", "region", "statistic" or "polarization".
+    [Arguments]    ${category}    ${selected}
+    ${checkbox}=    Set Variable    ${SPECTRAL_PROFILER_CONTENT}//label[normalize-space()="${category.capitalize()}"]
+    Click Element    ${checkbox}
+    IF    ${selected}
+        Checkbox Should Be Selected    ${checkbox}/input
+    ELSE
+        Checkbox Should Not Be Selected    ${checkbox}/input
+    END
+
+Open Dropdown In Spectral Profiler
+    [Arguments]    ${category}
+    Click Element    ${SPECTRAL_PROFILER_CONTENT}//*[@data-testid="spectral-profiler-${category}-dropdown"]
+    Wait Until Element Is Visible    css:.spectral-profiler-dropdown
+
+Close Dropdown In Spectral Profiler
+    [Arguments]    ${category}
+    Click Element    ${SPECTRAL_PROFILER_CONTENT}//*[@data-testid="spectral-profiler-${category}-dropdown"]
+    Wait Until Page Does Not Contain Element    css:.spectral-profiler-dropdown
+
+Select In Spectral Profiler
+    [Documentation]    Click options in a dropdown. In the multiple selection mode, a click on a selected option removes it.
+    [Arguments]    ${category}    @{options}
+    Open Dropdown In Spectral Profiler    ${category}
+    FOR    ${option}    IN    @{options}
+        Click Element    data:testid:spectral-profiler-${category}-dropdown-${option}
+    END
+    Close Dropdown In Spectral Profiler    ${category}
+
+Select Images In Spectral Profiler
+    [Documentation]    The same as the above for images, by their index in the image list.
+    [Arguments]    @{indices}
+    Open Dropdown In Spectral Profiler    image
+    FOR    ${index}    IN    @{indices}
+        Click Element    css:[data-testid^="spectral-profiler-image-dropdown-${index}:"]
+    END
+    Close Dropdown In Spectral Profiler    image
+
+Selection In Spectral Profiler Should Be
+    [Documentation]    Check the text of a dropdown button, which is a list such as "Region 1,Region 3".
+    [Arguments]    ${category}    ${expected}
+    Wait Until Keyword Succeeds    10s    0.2s    Element Text Should Be    ${SPECTRAL_PROFILER_CONTENT}//*[@data-testid="spectral-profiler-${category}-dropdown"]    ${expected}
+
+Options In Spectral Profiler Should Be
+    [Documentation]    Check all options of a dropdown. A selected option starts with "[x] ", and a disabled one ends with " (disabled)".
+    [Arguments]    ${category}    @{expected}
+    Open Dropdown In Spectral Profiler    ${category}
+    ${options}=    Execute Javascript
+    ...    return Array.from(document.querySelectorAll('.spectral-profiler-dropdown [data-testid^="spectral-profiler-"]')).map(item => (item.querySelector('[data-icon="tick"]') ? '[x] ' : '') + item.textContent.trim() + (item.className.includes('disabled') ? ' (disabled)' : ''));
+    Close Dropdown In Spectral Profiler    ${category}
+    Lists Should Be Equal    ${options}    ${expected}
+
+Element Should Have Class
+    [Arguments]    ${locator}    ${expected}
+    ${classes}=    Get Element Attribute    ${locator}    class
+    Should Contain    ${classes.split()}    ${expected}
+
+Element Should Not Have Class
+    [Arguments]    ${locator}    ${unexpected}
+    ${classes}=    Get Element Attribute    ${locator}    class
+    Should Not Contain    ${classes.split()}    ${unexpected}
+
+Get Spectral Info
+    [Documentation]    Return the lines below the plot. Read them in one step, since they can change between two steps.
+    [Arguments]    ${widget}=0
+    ${lines}=    Execute Javascript
+    ...    return Array.from(document.querySelectorAll('[data-testid="spectral-profiler-' + arguments[0] + '-content"] [data-testid^="spectral-profiler-info-"]')).map(line => line.textContent.trim());
+    ...    ARGUMENTS    ${widget}
+    RETURN    ${lines}
+
+Spectral Info Should Be
+    [Documentation]    Wait until the lines below the plot are the given ones.
+    [Arguments]    @{expected}    ${widget}=0
+    # take a screenshot only after the last retry
+    TRY
+        Wait Until Keyword Succeeds    10s    0.2s    Spectral Info Should Match    ${widget}    @{expected}
+    EXCEPT    AS    ${error}
+        Capture Page Screenshot
+        Fail    ${error}
+    END
+
+Spectral Info Should Match
+    [Arguments]    ${widget}    @{expected}
+    ${lines}=    Get Spectral Info    ${widget}
+    Lists Should Be Equal    ${lines}    ${expected}
+
+Spectral Labels Should Be
+    [Documentation]    Check the region and the statistic of each profile, such as "Region 1, Statistic Mean".
+    [Arguments]    @{expected}
+    Wait Until Keyword Succeeds    10s    0.2s    Spectral Labels Should Match    (Region \\d+, Statistic \\w+),    @{expected}
+
+Spectral Images Should Be
+    [Documentation]    Check the image of each profile.
+    [Arguments]    @{expected}
+    Wait Until Keyword Succeeds    10s    0.2s    Spectral Labels Should Match    \\), (\\S+), (?:Region|Cursor)    @{expected}
+
+Spectral Labels Should Match
+    [Arguments]    ${pattern}    @{expected}
+    ${lines}=    Get Spectral Info
+    ${labels}=    Evaluate    [''.join(re.findall($pattern, line)) for line in $lines]    modules=re
+    Lists Should Be Equal    ${labels}    ${expected}
+
+Export Spectral Profiles
+    [Documentation]    Export the data of the plot, one file per profile. Return the lines of each file with the first line
+    ...                as the key, such as "image_IQU.fits Z-profile-Cursor-Statistic_Sum-Coordinate_Current".
+    [Arguments]    ${n_files}
+    Empty Directory    ${DOWNLOAD_FOLDER}
+    # the toolbar shows up when the mouse is on the plot
+    Mouse Over    ${SPECTRAL_PROFILER_STAGE}
+    Click Element    css:[data-testid="spectral-profiler-0-content"] .profiler-toolbar [data-icon="th"]
+    Mouse Over    ${SPECTRAL_PROFILER_TITLE}
+    ${files}=    Wait Until Keyword Succeeds    10s    0.2s    Number Of Downloads Should Be    ${n_files}    *.tsv
+    &{profiles}=    Create Dictionary
+    FOR    ${file}    IN    @{files}
+        ${content}=    Get File    ${DOWNLOAD_FOLDER}/${file}
+        @{lines}=    Split To Lines    ${content}
+        ${title}=    Evaluate    $lines[0][2:]
+        # the file name has the same name and the time
+        ${file_name}=    Replace String    ${title}    .fits Z-    .fits-Z-
+        Should Match    ${file}    ${file_name}-20??-??-??-??-??-??*.tsv
+        Set To Dictionary    ${profiles}    ${title}=${lines}
+    END
+    Length Should Be    ${profiles}    ${n_files}
+    RETURN    ${profiles}
+
+Number Of Downloads Should Be
+    [Arguments]    ${expected}    ${pattern}
+    @{files}=    List Files In Directory    ${DOWNLOAD_FOLDER}    pattern=${pattern}
+    Length Should Be    ${files}    ${expected}
+    RETURN    ${files}
+
+Spectral Export Name Should Be
+    [Documentation]    Check which profile a plot with a single profile shows, from the name of the exported data.
+    [Arguments]    ${expected}
+    Wait Until Keyword Succeeds    10s    0.2s    Spectral Export Name Should Match    ${expected}
+
+Spectral Export Name Should Match
+    [Arguments]    ${expected}
+    ${profiles}=    Export Spectral Profiles    1
+    Should Contain    ${{list($profiles)[0]}}    Z-profile-${expected}-Coordinate
+
+Exported Profile Should Match
+    [Documentation]    Check the axis labels, the first and the last value, and the number of channels. Pass the other
+    ...                comments that should be in the file.
+    [Arguments]    ${profiles}    ${title}    ${y_label}    ${first}    ${last}    @{comments}    ${x_label}=[LSRK] Frequency (GHz)    ${n_channels}=360
+    Exported Channel Should Be    ${profiles}    ${title}    0    ${first}    ${n_channels}
+    Exported Channel Should Be    ${profiles}    ${title}    -1    ${last}    ${n_channels}
+    Exported Comment Should Be    ${profiles}    ${title}    xLabel: ${x_label}
+    Exported Comment Should Be    ${profiles}    ${title}    yLabel: ${y_label}
+    FOR    ${comment}    IN    @{comments}
+        Exported Comment Should Be    ${profiles}    ${title}    ${comment}
+    END
+
+Exported Channel Should Be
+    [Documentation]    Check the value of a data line. The relative tolerance is the precision of the 32-bit pixel values.
+    [Arguments]    ${profiles}    ${title}    ${index}    ${expected}    ${n_channels}
+    Dictionary Should Contain Key    ${profiles}    ${title}
+    ${values}=    Evaluate    [line.split('\\t')[1] for line in $profiles[$title] if not line.startswith('#')]
+    Length Should Be    ${values}    ${n_channels}
+    ${value}=    Set Variable    ${values}[${index}]
+    ${is_close}=    Evaluate    math.isclose(float($value), float($expected), rel_tol=2e-7)    modules=math
+    Should Be True    ${is_close}    msg=${title}: ${value} instead of ${expected} in line ${index}
+
+Exported Comment Should Be
+    [Arguments]    ${profiles}    ${title}    ${comment}
+    ${is_found}=    Evaluate    '# ' + $comment in [line.strip() for line in $profiles[$title]]
+    Should Be True    ${is_found}    msg=${title}: there is no comment "${comment}"
+
+Move Spectral Profiler Off The Image
+    [Documentation]    Uncover the upper part of the image. The widget covers the animator and the region list after this.
+    Drag And Drop By Offset    ${SPECTRAL_PROFILER_TITLE}    0    300
+
+Move Cursor On Image
+    [Documentation]    Move the mouse on the image. The offset is from the center of the viewer in screen pixels.
+    [Arguments]    ${x_offset}    ${y_offset}    ${expected_position}
+    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, ${x_offset}, ${y_offset})
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    ${expected_position}
+
+Double Click Element At Offset
+    [Arguments]    ${locator}    ${x_offset}    ${y_offset}
+    Perform Mouse Actions    ${locator}    .move_to_element_with_offset($element, ${x_offset}, ${y_offset}).double_click()
+
+Perform Mouse Actions
+    [Documentation]    Perform a chain of Selenium actions. The chain can use the element as $element.
+    [Arguments]    ${locator}    ${actions}
+    ${element}=    Get WebElement    ${locator}
+    ${driver}=    Evaluate    $element.parent
+    Evaluate    selenium.webdriver.ActionChains($driver)${actions}.perform()    modules=selenium.webdriver
+
+Get Cursor Frequency On Spectral Plot
+    [Documentation]    Move the mouse on the plot, and return the frequency of the nearest channel in GHz.
+    [Arguments]    ${x_offset}
+    Perform Mouse Actions    ${SPECTRAL_PROFILER_STAGE}    .move_to_element_with_offset($element, ${x_offset}, 0)
+    # the widget updates the cursor at most every 33 ms
+    Sleep    0.2
+    ${lines}=    Get Spectral Info
+    ${frequency}=    Evaluate    re.match(r'Cursor: \\(([0-9.]+) GHz', $lines[0]).group(1)    modules=re
+    RETURN    ${frequency}
+
+Image Frequency Should Be
+    [Arguments]    ${expected}    ${tolerance}=0.0001
+    # without the mouse on the plot, the widget shows the channel of the image
+    Mouse Over    ${SPECTRAL_PROFILER_TITLE}
+    Wait Until Keyword Succeeds    10s    0.2s    Image Frequency Should Match    ${expected}    ${tolerance}
+
+Image Frequency Should Match
+    [Arguments]    ${expected}    ${tolerance}
+    ${info}=    Get Text    ${VIEWER_CURSOR_INFO_BAR}
+    ${frequency}=    Evaluate    float(re.search(r'Frequency \\(LSRK\\): ([0-9.]+) GHz', $info).group(1))    modules=re
+    Should Be True    abs(${frequency} - ${expected}) <= ${tolerance}    msg=The image shows ${frequency} GHz instead of ${expected} GHz
+    ${lines}=    Get Spectral Info
+    ${widget_frequency}=    Evaluate    float(re.match(r'Data: \\(([0-9.]+) GHz', $lines[0]).group(1))    modules=re
+    Should Be True    abs(${widget_frequency} - ${frequency}) < 0.0001    msg=The widget shows ${widget_frequency} GHz, and the image shows ${frequency} GHz
+
+Drag On Spectral Plot
+    [Documentation]    Drag the mouse on the plot. The offsets are from the center of the plot area.
+    [Arguments]    ${x_start}    ${y_start}    ${x_end}    ${y_end}    ${shift}=${False}
+    ${dx}=    Evaluate    (int($x_end) - int($x_start)) // 2
+    ${dy}=    Evaluate    (int($y_end) - int($y_start)) // 2
+    ${press}=    Set Variable If    ${shift}    .key_down('\\ue008')    ${EMPTY}
+    ${release}=    Set Variable If    ${shift}    .key_up('\\ue008')    ${EMPTY}
+    Perform Mouse Actions    ${SPECTRAL_PROFILER_STAGE}
+    ...    .move_to_element_with_offset($element, ${x_start}, ${y_start}).pause(0.2)${press}.click_and_hold().move_by_offset(${dx}, ${dy}).move_by_offset(${dx}, ${dy}).pause(0.2).release()${release}
+    Mouse Over    ${SPECTRAL_PROFILER_TITLE}
+
+Scroll On Spectral Plot
+    [Arguments]    ${delta}
+    ${element}=    Get WebElement    ${SPECTRAL_PROFILER_STAGE}
+    ${driver}=    Evaluate    $element.parent
+    ${origin}=    Evaluate    selenium.webdriver.common.actions.wheel_input.ScrollOrigin.from_element($element)    modules=selenium.webdriver.common.actions.wheel_input
+    Evaluate    selenium.webdriver.ActionChains($driver).move_to_element($element).scroll_from_origin($origin, 0, ${delta}).perform()    modules=selenium.webdriver
+
+Open Spectral Profiler Settings Beside Plot
+    [Documentation]    Open a tab of the settings dialog. The dialog covers the right part of the plot, but not its center.
+    [Arguments]    ${tab}
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
+    Drag And Drop By Offset    ${SPECTRAL_PROFILER_SETTINGS_TITLE}    560    0
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@role="tab" and normalize-space()="${tab}"]
+
+Spectral Settings Field
+    [Documentation]    Return the locator of the form group with the given label in the settings dialog.
+    [Arguments]    ${label}
+    RETURN    ${SPECTRAL_PROFILER_SETTINGS}//*[contains(@class, "form-group") and label[starts-with(normalize-space(), "${label}")]]
+
+Get Spectral Plot Ranges
+    [Documentation]    Return X min, X max, Y min and Y max in the settings dialog.
+    ${ranges}=    Create List
+    FOR    ${label}    IN    X min    X max    Y min    Y max
+        ${field}=    Spectral Settings Field    ${label}
+        ${value}=    Get Value    ${field}//input
+        Append To List    ${ranges}    ${{float($value)}}
+    END
+    RETURN    ${ranges}
+
+Spectral Plot Range Should Be
+    [Arguments]    ${label}    ${expected}    ${tolerance}=1e-9
+    Wait Until Keyword Succeeds    5s    0.2s    Spectral Plot Range Should Match    ${label}    ${expected}    ${tolerance}
+
+Spectral Plot Range Should Match
+    [Arguments]    ${label}    ${expected}    ${tolerance}
+    ${field}=    Spectral Settings Field    ${label}
+    ${value}=    Get Value    ${field}//input
+    Should Be True    abs(${value} - ${expected}) <= ${tolerance}    msg=${label} is ${value} instead of ${expected}
+
+Enter Spectral Plot Range
+    [Arguments]    ${label}    ${value}
+    ${field}=    Spectral Settings Field    ${label}
+    # clearing the field without key presses would put the current value back before the new one is typed
+    Clear Input Field    ${field}//input
+    Press Keys    None    ${value}    RETURN
+
+Reset Spectral Plot Range By Double Click
+    [Arguments]    ${full}
+    Double Click Element    ${SPECTRAL_PROFILER_STAGE}
+    Mouse Over    ${SPECTRAL_PROFILER_TITLE}
+    FOR    ${label}    ${value}    IN ZIP    ${{['X min', 'X max', 'Y min', 'Y max']}}    ${full}
+        Spectral Plot Range Should Be    ${label}    ${value}
+    END
+
+Reset Range Button Should Be Disabled
+    [Arguments]    ${disabled}
+    ${button}=    Set Variable    ${SPECTRAL_PROFILER_SETTINGS}//button[contains(@class, "reset-range-button")]
+    IF    ${disabled}
+        Wait Until Element Is Not Enabled    ${button}
+    ELSE
+        Wait Until Element Is Enabled    ${button}
+    END
+
+Wait Until Element Is Not Enabled
+    [Arguments]    ${locator}
+    Wait Until Keyword Succeeds    5s    0.2s    Element Should Be Disabled    ${locator}
+
+Capture Spectral Plot
+    [Documentation]    Take a screenshot of the left part of the plot, which the settings dialog does not cover.
+    [Arguments]    ${label}
+    # no cursor on the plot
+    Mouse Over    ${SPECTRAL_PROFILER_TITLE}
+    Sleep    0.5
+    Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    spectral_${label}_${KEY}.png
+    ${path}=    Set Variable    ${OUTPUT DIR}/spectral_${label}_${KEY}.png
+    Evaluate    PIL.Image.open($path).crop((0, 0, 540, 228)).save($path)    modules=PIL.Image
+
+Spectral Plots Should Be Different
+    [Arguments]    ${label_1}    ${label_2}    ${match_rate}=${DIFFERENT_MATCH_RATE}
+    PNG Images Should Be Different    ${OUTPUT DIR}/spectral_${label_1}_${KEY}.png    ${OUTPUT DIR}/spectral_${label_2}_${KEY}.png    ${match_rate}
+
+Spectral Plots Should Be Identical
+    [Arguments]    ${label_1}    ${label_2}    ${match_rate}=${IDENTICAL_MATCH_RATE}
+    PNG Images Should Be Identical    ${OUTPUT DIR}/spectral_${label_1}_${KEY}.png    ${OUTPUT DIR}/spectral_${label_2}_${KEY}.png    ${match_rate}
+
+Smooth Spectral Profile
+    [Documentation]    Select a smoothing method. Then click the increment button of the given parameters, such as "kernel".
+    [Arguments]    ${method}    @{increments}
+    Click Element    data:testid:smoothing-button
+    Select From List By Label    data:testid:smoothing-settings-method-dropdown    ${method}
+    FOR    ${parameter}    IN    @{increments}
+        Click Element    data:testid:smoothing-settings-${parameter}-input-increment-button
+    END
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+
+Open Fitting Tab With CO Line
+    [Documentation]    Show the profile of the central pixel, which has an emission line, and open the fitting tab.
+    Load Initial Image    CO_6_5_z20_cube.fits
+    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
+    Click Element    ${VIEWER_DIV}
+    Double Click Element    ${VIEWER_DIV}
+    Set Region Properties In Image Coordinate    X Coordinate=25    Y Coordinate=25
+    Click Element    id:SpectralProfilerButton
+    Spectral Info Should Be    Data: (32.85432 GHz, 1.09e-1)
+    Open Spectral Profiler Settings Beside Plot    Fitting
+
+Select From Fitting List
+    [Arguments]    ${label}    ${option}
+    ${field}=    Spectral Settings Field    ${label}
+    Select From List By Label    ${field}//select    ${option}
+
+Enter Initial Guess
+    [Arguments]    ${center}    ${amplitude}    ${fwhm}
+    FOR    ${parameter}    ${value}    IN    center    ${center}    amplitude    ${amplitude}    fwhm    ${fwhm}
+        Clear Input Field    data:testid:profile-fitting-${parameter}-input
+        Press Keys    None    ${value}    TAB
+    END
+    Initial Guess Should Be    ${center}    ${amplitude}    ${fwhm}
+
+Initial Guess Should Be
+    [Arguments]    ${center}    ${amplitude}    ${fwhm}
+    FOR    ${parameter}    ${expected}    IN    center    ${center}    amplitude    ${amplitude}    fwhm    ${fwhm}
+        ${value}=    Get Value    data:testid:profile-fitting-${parameter}-input
+        ${is_close}=    Evaluate    math.isclose(float($value), float($expected), rel_tol=1e-7)    modules=math
+        Should Be True    ${is_close}    msg=The ${parameter} is ${value} instead of ${expected}
+    END
+
+Fit Button Should Be Disabled
+    [Arguments]    ${disabled}
+    IF    ${disabled}
+        Element Should Have Class    ${PROFILE_FITTING_FIT_BUTTON}    bp6-disabled
+    ELSE
+        Element Should Not Have Class    ${PROFILE_FITTING_FIT_BUTTON}    bp6-disabled
+    END
+
+Fitted Component Should Be
+    [Documentation]    Check values in the fitting result with a single component. Pass each one as "name=value". The default
+    ...                tolerance covers the 6 decimals of the result.
+    [Arguments]    &{expected}
+    Wait Until Keyword Succeeds    5s    0.2s    Fitted Component Should Match    &{expected}
+
+Fitted Component Should Match
+    [Arguments]    &{expected}
+    ${rel_tol}=    Pop From Dictionary    ${expected}    rel_tol    2e-5
+    ${text}=    Get Text    ${PROFILE_FITTING_RESULT_TAB}
+    ${result}=    Evaluate    dict(re.findall(r'^([\\w ]+?) ~?= (\\S+)', $text, re.M))    modules=re
+    FOR    ${name}    ${value}    IN    &{expected}
+        Dictionary Should Contain Key    ${result}    ${name}
+        ${is_close}=    Evaluate    math.isclose(float($result[$name]), float($value), rel_tol=float($rel_tol))    modules=math
+        Should Be True    ${is_close}    msg=${name} is ${result}[${name}] instead of ${value}
+    END
+
+Export Spectral Plot Image
+    [Documentation]    Export the plot as a PNG image, and move it to the output folder for "Spectral Plots Should Be ...".
+    [Arguments]    ${label}
+    Empty Directory    ${DOWNLOAD_FOLDER}
+    # the toolbar shows up when the mouse is on the plot
+    Mouse Over    ${SPECTRAL_PROFILER_STAGE}
+    Click Element    ${SPECTRAL_PROFILER_CONTENT}//*[contains(@class, "profiler-toolbar")]//*[@data-icon="floppy-disk"]
+    Mouse Over    ${SPECTRAL_PROFILER_TITLE}
+    ${files}=    Wait Until Keyword Succeeds    10s    0.2s    Number Of Downloads Should Be    1    *.png
+    Should Match    ${files}[0]    image_IQU.fits-Z-profile*.png
+    Move File    ${DOWNLOAD_FOLDER}/${files}[0]    ${OUTPUT DIR}/spectral_${label}_${KEY}.png
+
+Use Spectral Profiler Widget
+    [Documentation]    Let the other keywords of this suite use the widget with the given index in the current test.
+    [Arguments]    ${index}
+    Set Test Variable    ${SPECTRAL_PROFILER_CONTENT}    //*[@data-testid="spectral-profiler-${index}-content"]
+    Set Test Variable    ${SPECTRAL_PROFILER_TITLE}    data:testid:spectral-profiler-${index}-header-title
+    Set Test Variable    ${SPECTRAL_PROFILER_STAGE}    css:[data-testid="spectral-profiler-${index}-content"] .annotation-stage
+    Set Test Variable    ${SPECTRAL_PROFILER_SETTINGS}    //*[@data-testid="spectral-profiler-${index}-floating-settings-0-content"]
+    Set Test Variable    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}    data:testid:spectral-profiler-${index}-header-settings-button
+    Set Test Variable    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}    data:testid:spectral-profiler-${index}-floating-settings-0-header-close-button
+
+Two Widgets Should Have Their Own Settings
+    Use Spectral Profiler Widget    0
+    Selection In Spectral Profiler Should Be    region    Region 1
+    Selection In Spectral Profiler Should Be    polarization    Stokes Q,Stokes U
+    # the values are the means of the first three channels, computed from the pixel values in the file
+    Spectral Info Should Be
+    ...    Data: (115.270815 GHz, 2.12e-2), image_IQU.fits, Region 1, Statistic Mean, Coordinate Stokes Q
+    ...    Data: (115.270815 GHz, 3.86e-2), image_IQU.fits, Region 1, Statistic Mean, Coordinate Stokes U
+    Use Spectral Profiler Widget    1
+    Selection In Spectral Profiler Should Be    region    Cursor
+    Selection In Spectral Profiler Should Be    polarization    Stokes Q
+    Spectral Info Should Be    Data: (115.2712 GHz, 7.55e-1), Mean/RMS: 5.89e-5/7.13e-1    widget=1
