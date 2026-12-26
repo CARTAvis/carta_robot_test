@@ -275,6 +275,16 @@ ${ONLINE_DATA_QUERY_WCS_DROPDOWN}    //*[@id="bp6-tab-panel_onlineQueryDialogTab
 
 
 
+# home folders for "Use Private Preferences", which sets them with Set Test Variable. The defaults are None
+# instead of empty, so that a teardown after a failed setup changes nothing
+${USER_HOME}    ${None}
+${PRIVATE_HOME}    ${None}
+
+# labels of the checkboxes in Preferences > Statistics
+${QUANTILE_CHECKBOX}    Median, Q1, Q3, Quartile (Q3-Q1)
+${MAD_CHECKBOX}    MedAbsDevMed
+
+
 # image comparsion
 ${IMAGE_COMPARATOR_COMMAND}   /usr/local/bin/convert __REFERENCE__ __TEST__ -metric RMSE -compare -format  "%[distortion]" info:
 
@@ -721,3 +731,35 @@ Delete Workspace
     Wait Until Page Contains    Delete the workspace
     Click Element    //*[normalize-space(text())='OK']
     Click Element    data:testid:workspace-dialog-header-close-button
+
+
+Use Private Preferences
+    [Documentation]    Let CARTA use a new home folder, in which no extra statistics are enabled. The environment variable is
+    ...                only changed for this robot process and the backend that it starts, not for other test suites.
+    Skip If    '${PACKAGE_TESTING}' != 'False'    The backend is started manually, so it uses the shared preferences.
+    ${private_home}=    Evaluate    tempfile.mkdtemp(prefix='carta_e2e_home_')    modules=tempfile
+    Set Test Variable    ${PRIVATE_HOME}    ${private_home}
+    Set Test Variable    ${USER_HOME}    %{HOME}
+    Create File    ${PRIVATE_HOME}/.carta/config/preferences.json    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none"}
+    Set Environment Variable    HOME    ${PRIVATE_HOME}
+
+Remove Private Preferences
+    IF    $USER_HOME    Set Environment Variable    HOME    ${USER_HOME}
+    IF    $PRIVATE_HOME    Remove Directory    ${PRIVATE_HOME}    recursive=True
+
+Toggle Extra Statistics
+    [Documentation]    Click a checkbox in the Statistics tab of the preference dialog, and check its new state.
+    [Arguments]    ${label}    ${selected}
+    ${checkbox}=    Set Variable    //*[@data-testid="preference-dialog"]//label[contains(@class, "statistics-checkbox") and normalize-space()="${label}"]
+    Click Element    data:testid:preference-dialog-button
+    Click Element    //*[@data-testid="preference-dialog"]//*[@role="tab" and normalize-space()="Statistics"]
+    IF    ${selected}
+        Checkbox Should Not Be Selected    ${checkbox}/input
+        Click Element    ${checkbox}
+        Checkbox Should Be Selected    ${checkbox}/input
+    ELSE
+        Checkbox Should Be Selected    ${checkbox}/input
+        Click Element    ${checkbox}
+        Checkbox Should Not Be Selected    ${checkbox}/input
+    END
+    Click Element    data:testid:preference-dialog-header-close-button
