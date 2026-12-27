@@ -1439,3 +1439,213 @@ Save Workspace And Reload Page
     Reload Page
     Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
     Wait Until Page Contains    No file selected.    timeout=20
+
+Setup Region Test
+    [Documentation]    Load an empty image of 100 x 80 pixels, and make the region list wide enough to show all columns. A pixel is 3.6 arcsec.
+    [Arguments]    &{header}
+    Setup Generated Image Test
+    Load Sky Image    &{header}
+    Enlarge Region List
+
+Enlarge Region List
+    Click Element    ${X_SPATIAL_PROFILER_CLOSE_BUTTON}
+    Click Element    ${Y_SPATIAL_PROFILER_CLOSE_BUTTON}
+    Show Widget    region-list-0
+    Drag And Drop By Offset    ${DEFAULT_LAYOUT_MIDDLE_VERTICAL_LAYOUT_RESIZER}    -200    0
+    Sleep    0.5
+
+Import Region File
+    [Documentation]    Import a region file from the private folder, which the file browser remembers from the image.
+    [Arguments]    ${name}
+    Open File Browser    Import Regions
+    Select Files    ${name}    ${name}
+    Click File Browser Button    Load region
+
+Import Regions
+    [Documentation]    Delete all regions, then create a region file with the lines and import it. See "Create Region File" for the lines.
+    [Arguments]    ${name}    @{lines}
+    Delete All Regions
+    Create Region File    ${TEST_FOLDER}/${name}    @{lines}    image=${TEST_FOLDER}/sky.fits
+    Import Region File    ${name}
+
+Import Of Regions Should Fail
+    [Documentation]    Try to import a region file with the lines. CARTA shows the message, and keeps the file browser open.
+    [Arguments]    ${name}    ${message}    @{lines}
+    Create Region File    ${TEST_FOLDER}/${name}    @{lines}
+    Open File Browser    Import Regions
+    Select Files    ${name}    ${name}
+    Click Element    ${LOAD_REGION_BUTTON}
+    Dismiss Toast    ${message}
+    Click Element    data:testid:file-browser-dialog-header-close-button
+    Wait Until File Browser Is Closed
+
+Delete All Regions
+    ${rows}=    Get Region List
+    IF    not $rows    RETURN
+    ${modifier}=    Evaluate    'COMMAND' if sys.platform == 'darwin' else 'CTRL'    modules=sys
+    Click Element    data:testid:region-list-table-row-2
+    Press Keys    None    ${modifier}+a
+    Press Keys    None    DELETE
+    Wait Until Page Does Not Contain Element    data:testid:region-list-table-row-2
+
+Export Region File
+    [Documentation]    Export all regions to the private folder. The coordinates are "World" or "Pixel", and the extension gives the file type.
+    [Arguments]    ${name}    ${coordinates}
+    ${dialog}=    Set Variable    //*[contains(@class, "file-browser-dialog")]
+    Open File Browser    Export Regions
+    ${is_current}=    Run Keyword And Return Status    Page Should Contain Element    ${dialog}//button[normalize-space()="${coordinates}"]
+    IF    not ${is_current}
+        Click Element    ${dialog}//button[normalize-space()="World" or normalize-space()="Pixel"]
+        Click Element    //*[normalize-space(text())="${coordinates} coordinates"]
+    END
+    Click Element    data:testid:export-region-file-type-dropdown
+    Click Element    //*[normalize-space(text())="${{'CRTF' if $name.endswith('.crtf') else 'DS9'}} region file"]
+    Input Text    //input[@placeholder="Enter file name"]    ${name}
+    Click File Browser Button    Export regions
+    Wait Until Created    ${TEST_FOLDER}/${name}
+
+Get Region List
+    [Documentation]    Return the name, type, center, size and angle of all rows except the one of the cursor.
+    ${rows}=    Execute Javascript
+    ...    return [...document.querySelectorAll('[data-testid^="region-list-table-row-"]')].filter(row => /row-\\d+$/.test(row.dataset.testid))
+    ...    .sort((a, b) => a.dataset.testid.split('-').pop() - b.dataset.testid.split('-').pop())
+    ...    .map(row => [...row.children].slice(-5).map(cell => cell.innerText)).filter(row => row[0] != 'Cursor')
+    RETURN    ${rows}
+
+Regions Should Be
+    [Documentation]    Check all rows of the region list, such as "Ellipse 50 40 10 5 300". See "Regions Should Be" of the library.
+    [Arguments]    @{expected}    ${image}=sky.fits    ${tolerance}=0.03    ${scale}=3.6
+    Wait Until Keyword Succeeds    8x    0.5s    Check Regions    ${expected}    ${image}    ${tolerance}    ${scale}
+
+Check Regions
+    [Arguments]    ${expected}    ${image}    ${tolerance}    ${scale}
+    ${rows}=    Get Region List
+    RegionLibrary.Regions Should Be    ${rows}    ${TEST_FOLDER}/${image}    ${expected}    ${tolerance}    ${scale}
+
+Region Names Should Be
+    [Arguments]    @{expected}
+    Wait Until Keyword Succeeds    8x    0.5s    Check Region Names    ${expected}
+
+Check Region Names
+    [Arguments]    ${expected}
+    ${rows}=    Get Region List
+    Should Be Equal    ${{[row[0] for row in $rows]}}    ${expected}
+
+Number Of Regions Should Be
+    [Arguments]    ${number}
+    Wait Until Keyword Succeeds    8x    0.5s    Check Number Of Regions    ${number}
+
+Check Number Of Regions
+    [Arguments]    ${number}
+    ${rows}=    Get Region List
+    Length Should Be    ${rows}    ${number}
+
+Open Region Dialog
+    [Documentation]    Open the dialog of a region. The number of the first region in the list is 1.
+    [Arguments]    ${number}    ${coordinates}=Image
+    Double Click Element    data:testid:region-list-table-row-${{int($number) + 1}}
+    Wait Until Page Contains Element    data:testid:region-dialog-delete-button
+    # the dialog remembers the last tab
+    Click Element    data:testid:region-dialog-config-tab-title
+    ${radio}=    Set Variable    //*[@data-testid="region-dialog"]//label[normalize-space()="${coordinates}"]
+    Click Element    ${radio}
+
+Close Region Dialog
+    Click Element    data:testid:region-dialog-header-close-button
+    Wait Until Page Does Not Contain Element    data:testid:region-dialog-header-close-button
+
+Get Region Fields
+    [Documentation]    Return the values in the open region dialog. The names are the placeholders or the labels, and with a number if there are
+    ...    several, such as "X Coordinate 2".
+    ${fields}=    Execute Javascript
+    ...    const fields = {}, dialog = document.querySelector('[data-testid="region-dialog"]');
+    ...    const add = (name, value) => { let key = name; for (let i = 2; key in fields; i++) key = `\${name} \${i}`; fields[key] = value; };
+    ...    dialog.querySelectorAll('input[placeholder], textarea').forEach(input => add(input.placeholder, input.value));
+    ...    dialog.querySelectorAll('.bp6-form-group').forEach(group => { const select = group.querySelector('select');
+    ...    if (select) add(group.querySelector('label').innerText.trim(), select.selectedOptions[0].text); });
+    ...    dialog.querySelectorAll('.color-swatch-button div').forEach(swatch => add('Color', getComputedStyle(swatch).backgroundColor));
+    ...    return fields;
+    RETURN    ${fields}
+
+Region Fields Should Be
+    [Documentation]    Check fields in the dialog of a region, such as "Width=20".
+    [Arguments]    ${number}    @{expected}    ${coordinates}=Image    ${tolerance}=0.02
+    Open Region Dialog    ${number}    ${coordinates}
+    ${fields}=    Get Region Fields
+    Close Region Dialog
+    Fields Should Be    ${fields}    @{expected}    tolerance=${tolerance}
+
+Fill Region Field
+    [Documentation]    Fill in a field of the open region dialog. The index is the one among the fields with the same placeholder.
+    [Arguments]    ${name}    ${value}    ${index}=1
+    IF    $name == 'Dash length' or $name.startswith(('Font', 'Line w', 'Length px', 'Width px', 'Number'))    Click Element    data:testid:region-dialog-styling-tab-title
+    ${name}=    Remove String    ${name}    ${SPACE}px
+    Fill Input Field    xpath:(//*[@data-testid="region-dialog"]//*[self::input or self::textarea][@placeholder="${name}"])[${index}]    ${value}
+    Sleep    0.3
+
+Capture Regions
+    [Documentation]    Take a screenshot of the image with no region selected.
+    [Arguments]    ${name}    ${stage}=${STAGE}
+    Mouse Over    ${stage}
+    Press Keys    None    ESCAPE
+    # the toolbar of the image is only visible if the mouse is on the image
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    0.7
+    Capture Element Screenshot    ${stage}    ${TEST_FOLDER}/${name}
+
+Get Offset From Image Center
+    [Documentation]    Return the offset of the mouse from the center of the image viewer, for a position in pixels of the image.
+    [Arguments]    ${x}    ${y}
+    ${positions}    ${zoom}=    Get Screen Positions    ${{[(float($x), float($y))]}}
+    ${width}    ${height}=    Get Element Size    ${STAGE}
+    ${offset}=    Evaluate    [round($positions[0][0] + 0.5 - ${width} // 2), round($positions[0][1] + 0.5 - ${height} // 2)]
+    RETURN    ${offset}
+
+Drag On Image
+    [Documentation]    Drag the mouse between two positions in pixels of the image, while the keys of Selenium such as SHIFT are held.
+    [Arguments]    ${start}    ${end}    @{keys}
+    ${start}=    Get Offset From Image Center    @{start}
+    ${end}=    Get Offset From Image Center    @{end}
+    ${down}    ${up}=    Evaluate    [''.join(f'.key_{direction}(selenium.webdriver.Keys.{key})' for key in $keys) for direction in ('down', 'up')]
+    ${half}=    Evaluate    [($end[index] - $start[index]) // 2 for index in range(2)]
+    ${rest}=    Evaluate    [$end[index] - $start[index] - $half[index] for index in range(2)]
+    Perform Mouse Actions    ${STAGE}    ${down}.move_to_element_with_offset($element, *${start}).click_and_hold().move_by_offset(*${half}).move_by_offset(*${rest}).release()${up}
+    Sleep    0.5
+
+Double Click On Image
+    [Arguments]    ${x}    ${y}
+    ${offset}=    Get Offset From Image Center    ${x}    ${y}
+    Double Click Element At Offset    ${STAGE}    @{offset}
+    Sleep    0.5
+
+Click Region On Image
+    [Documentation]    Click a position in pixels of the image, while the keys of Selenium such as COMMAND are held.
+    [Arguments]    ${x}    ${y}    @{keys}
+    ${offset}=    Get Offset From Image Center    ${x}    ${y}
+    ${down}    ${up}=    Evaluate    [''.join(f'.key_{direction}(selenium.webdriver.Keys.{key})' for key in $keys) for direction in ('down', 'up')]
+    Perform Mouse Actions    ${STAGE}    ${down}.move_to_element_with_offset($element, *${offset}).click()${up}
+    Sleep    0.5
+
+Selected Regions Should Be
+    [Documentation]    Check the names of the highlighted rows in the region list.
+    [Arguments]    @{expected}
+    Wait Until Keyword Succeeds    8x    0.5s    Check Selected Regions    ${expected}
+
+Check Selected Regions
+    [Arguments]    ${expected}
+    ${names}=    Execute Javascript
+    ...    return [...document.querySelectorAll('[data-testid="region-list-table"] .row.active, [data-testid="region-list-table"] .row.selected')]
+    ...    .map(row => row.children[row.children.length - 5].innerText).filter(name => name != 'Cursor').sort()
+    Should Be Equal    ${names}    ${expected}
+
+Region Icons Should Be
+    [Documentation]    Check the icons of all regions in the column "lock" or "visibility" of the region list.
+    [Arguments]    ${column}    @{expected}
+    Wait Until Keyword Succeeds    8x    0.5s    Check Region Icons    ${column}    ${expected}
+
+Check Region Icons
+    [Arguments]    ${column}    ${expected}
+    ${icons}=    Execute Javascript
+    ...    return [...document.querySelectorAll('[data-testid^="region-list-table-row-"][data-testid$="-${column}-cell"]')]
+    ...    .sort((a, b) => a.dataset.testid.split('-')[4] - b.dataset.testid.split('-')[4]).map(cell => cell.querySelector('[data-icon]').dataset.icon)
+    Should Be Equal    ${icons}    ${expected}

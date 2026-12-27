@@ -1,6 +1,9 @@
 *** Settings ***
 Documentation     Test region of interest support in CARTA 
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/RegionLibrary.py
 
 
 *** Test Cases ***
@@ -705,3 +708,143 @@ Import Image Coordinate ds9 Region Made In CARTA
     Remove Files    check_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 
+Shapes, Units And Coordinate Systems Of ds9 Region File
+    [Documentation]    Import files with regions at known positions. The pixels of a ds9 file start at 1, those of CARTA at 0. The angle of
+    ...    an ellipse is from the x axis in ds9, and from the y axis in CARTA.
+    [Setup]    Setup Region Test
+    Import Regions    pixels.reg
+    ...    image
+    ...    point(21,31)
+    ...    circle(51,41,5)
+    ...    ellipse(51,41,10,5,30)
+    ...    box(31,41,10,20,30)
+    ...    line(11,11,31,21)
+    ...    polygon(61,61,81,61,81,71)
+    Regions Should Be
+    ...    Point 20 30 0
+    ...    Ellipse 50 40 5 5 0
+    ...    Ellipse 50 40 10 5 300
+    ...    Rectangle 30 40 10 20 30
+    ...    Line 20 15 22.3607 116.6
+    ...    Polygon 70 65 20 10 0
+    # units of positions and sizes
+    Import Regions    units.reg
+    ...    fk5; circle(<30,20>, 18")
+    ...    icrs
+    ...    circle(<30,30 h:m:s>, 0.3')
+    ...    ellipse(<30,40 hms>, 0.01, 0.005, 0)
+    ...    box(<30,50>, 0.02d, 36", 45)
+    ...    physical
+    ...    circle(31,61,5)
+    Regions Should Be
+    ...    Ellipse 30 20 5 5 0
+    ...    Ellipse 30 30 5 5 0
+    ...    Ellipse 30 40 10 5 270
+    ...    Rectangle 30 50 20 10 45
+    ...    Ellipse 30 60 5 5 0
+    # coordinate systems, whose conversions differ by up to 0.6 arcsec
+    Import Regions    systems.reg
+    ...    galactic
+    ...    circle(<60,20 Galactic>, 18")
+    ...    ecliptic
+    ...    circle(<60,30 Ecliptic>, 18")
+    ...    fk4
+    ...    circle(<60,40 FK4>, 18")
+    ...    J2000
+    ...    circle(<60,50 FK5>, 18")
+    Regions Should Be
+    ...    Ellipse 60 20 5 5 0
+    ...    Ellipse 60 30 5 5 0
+    ...    Ellipse 60 40 5 5 0
+    ...    Ellipse 60 50 5 5 0
+    ...    tolerance=0.17
+    # global properties are used, if a region does not have its own ones
+    Import Regions    global.reg
+    ...    global color=red width=3 dash=1 dashlist=6 6
+    ...    image
+    ...    circle(31,41,5)
+    ...    circle(61,41,5) # color=#00ff00 width=5 text={own properties}
+    Region Names Should Be    Region 1    own properties
+    Region Fields Should Be    1    Color=rgb(255, 0, 0)    Line width=3    Dash length=6
+    Region Fields Should Be    2    Color=rgb(0, 255, 0)    Line width=5    Dash length=6
+    [Teardown]    Teardown Load Image Test
+
+Special Characters In Names Of ds9 Regions
+    [Documentation]    This test fails because of an issue of CARTA: the characters , ; # ( and ) are lost, a text is cut at =, and a region with
+    ...    the word "global" in its name is not imported.
+    [Setup]    Setup Region Test
+    ${names}=    Create List    it's [C II]    5" beam    core, north    flux = 3 mJy    A;B    A#1    50% (max)    global peak
+    # a file as ds9 writes it
+    Import Regions    names.reg    image    @{{[f'circle({10 * index + 11},41,3) # text={{{name}}}' for index, name in enumerate($names)]}}
+    Run Keyword And Continue On Failure    Region Names Should Be    @{names}
+    # names that are entered in CARTA, then exported and imported
+    Import Regions    circles.reg    image    @{{[f'circle({10 * index + 11},41,3)' for index in range(8)]}}
+    FOR    ${index}    ${name}    IN ENUMERATE    @{names}    start=1
+        Open Region Dialog    ${index}
+        Fill Region Field    Enter a region name    ${name}
+        Close Region Dialog
+    END
+    Region Names Should Be    @{names}
+    Export Region File    exported.reg    World
+    Delete All Regions
+    Import Region File    exported.reg
+    Region Names Should Be    @{names}
+    [Teardown]    Teardown Load Image Test
+
+Size In Pixels At Sky Position In ds9 Region File
+    [Documentation]    This test fails because of an issue of CARTA: the radius is 286479 pixels instead of 5.
+    [Setup]    Setup Region Test
+    Import Regions    sizes.reg    image    circle(31,41,5p)    circle(61,41,5i)
+    Regions Should Be    Ellipse 30 40 5 5 0    Ellipse 60 40 5 5 0
+    Import Regions    world_sizes.reg    icrs    circle(<30,40>,5p)    circle(<60,40>,5i)
+    Regions Should Be    Ellipse 30 40 5 5 0    Ellipse 60 40 5 5 0
+    [Teardown]    Teardown Load Image Test
+
+Invalid Regions In ds9 Region File
+    [Documentation]    CARTA imports the valid regions, and shows a message if there are none.
+    [Setup]    Setup Region Test
+    Import Regions    mixed.reg    image    circle(51,41)    annulus(51,41,5,10)    -circle(21,21,5)    circle(31,41,5)    circle(a,b,5)    box(61,41,10,20,0)
+    Regions Should Be    Ellipse 30 40 5 5 0    Rectangle 60 40 10 20 0
+    Delete All Regions
+    Import Of Regions Should Fail    annulus.reg    DS9 annulus region not supported.    image    annulus(51,41,5,10)
+    Number Of Regions Should Be    0
+    Import Of Regions Should Fail    text.reg    Invalid DS9 region syntax: hello    hello
+    Number Of Regions Should Be    0
+    [Teardown]    Teardown Load Image Test
+
+ds9 Regions On Image With Non-square Pixels
+    [Documentation]    This test fails because of an issue of CARTA: the pixel sizes along the two axes are exchanged for ellipses. A circle with a radius
+    ...    of 36 arcsec is 72 arcsec wide and 18 arcsec high from its center. A pixel is 7.2 x 3.6 arcsec, and the image is shown with the correct ratio.
+    [Setup]    Setup Region Test    CDELT1=-0.002
+    Import Regions    shapes.reg
+    ...    icrs
+    ...    box(<20,40>, 72", 36", 0) # color=red
+    ...    ellipse(<50,40>, 54", 36", 0) # color=lime
+    ...    circle(<80,40>, 36") # color=yellow
+    Zoom Image To Fit
+    Capture Regions    shapes.png
+    ${width}    ${height}=    Get Element Size    ${STAGE}
+    # pixels of the screen for one arcsec
+    ${scale}=    Evaluate    min(${width} / 720, ${height} / 288)
+    ${y}=    Evaluate    ${height} / 2 - 0.5 * 3.6 * ${scale} - 0.5
+    ${left}    ${center}    ${right}=    Evaluate    [${width} / 2 + (x - 49.5) * 7.2 * ${scale} - 0.5 for x in (20, 50, 80)]
+    ${box}=    Get Rectangle Path    ${left}    ${y}    ${{72 * ${scale}}}    ${{36 * ${scale}}}
+    Color Should Follow Paths    ${TEST_FOLDER}/shapes.png    255,0,0    ${{[$box]}}    tolerance=2.5
+    ${ellipse}=    Get Ellipse Path    ${center}    ${y}    ${{54 * ${scale}}}    ${{36 * ${scale}}}
+    Run Keyword And Continue On Failure    Color Should Follow Paths    ${TEST_FOLDER}/shapes.png    0,255,0    ${{[$ellipse]}}    tolerance=2.5
+    ${circle}=    Get Ellipse Path    ${right}    ${y}    ${{36 * ${scale}}}    ${{36 * ${scale}}}
+    Color Should Follow Paths    ${TEST_FOLDER}/shapes.png    255,255,0    ${{[$circle]}}    tolerance=2.5
+    [Teardown]    Teardown Load Image Test
+
+Comments In ds9 Region File
+    [Documentation]    This test fails because of an issue of CARTA: a region followed by a comment is not imported, since the words of the comment are
+    ...    counted as parameters of the region. CARTA shows, for example, "circle syntax error" or "DS9 box annulus region not supported".
+    [Setup]    Setup Region Test
+    Import Regions    comments.reg
+    ...    \# a comment in its own line
+    ...    image
+    ...    circle(21,41,5) # comment
+    ...    ellipse(51,41,10,5,30) # comment
+    ...    box(81,41,10,20,30) # comment
+    Regions Should Be    Ellipse 20 40 5 5 0    Ellipse 50 40 10 5 300    Rectangle 80 40 10 20 30
+    [Teardown]    Teardown Load Image Test

@@ -247,6 +247,37 @@ def get_rectangle_path(x, y, width, height, angle=0):
     return _rotate(corners, angle) + (x, y)
 
 
+def get_point_shape(x, y, shape, size):
+    """Return the paths of a point annotation: "circle", "box", "diamond", "cross" or "x". The words after the first one are ignored."""
+    x, y, half = float(x), float(y), float(size) / 2
+    shape = shape.split()[0]
+    if shape == "circle":
+        return [get_ellipse_path(x, y, half, half)]
+    if shape == "box":
+        return [get_rectangle_path(x, y, 2 * half, 2 * half)]
+    if shape == "diamond":
+        return [[(x, y - half), (x + half, y), (x, y + half), (x - half, y), (x, y - half)]]
+    if shape == "cross":
+        return [[(x, y - half), (x, y + half)], [(x - half, y), (x + half, y)]]
+    return [[(x - half, y - half), (x + half, y + half)], [(x - half, y + half), (x + half, y - half)]]
+
+
+def color_should_fill_shape(image, color, path, region, tolerance=2, color_tolerance=60):
+    """Check that the pixels with the color in the ``region`` are those inside of a closed path. Pixels closer to the path than the ``tolerance``
+    are ignored."""
+    if _is_disabled():
+        return
+    mask = _mask(image, color, color_tolerance)
+    slices, (left, top) = _parse_region(region, mask.shape)
+    canvas = Image.new("1", (mask.shape[1], mask.shape[0]))
+    ImageDraw.Draw(canvas).polygon([(float(x), float(y)) for x, y in path], fill=1)
+    wrong = np.argwhere((mask != np.asarray(canvas))[slices])[:, ::-1] + (left, top)
+    points = np.concatenate([np.linspace(first, last, 50) for first, last in zip(np.array(path, dtype=float), np.array(path, dtype=float)[1:])])
+    distances = [np.hypot(*(points - pixel).T).min() for pixel in wrong]
+    if max(distances, default=0) > float(tolerance):
+        raise AssertionError(f"The color {color} in {image} does not fill the shape: a wrong pixel is {max(distances):.1f} pixels away from the outline")
+
+
 def _rotate(points, angle):
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     return points @ np.array([(cos, sin), (-sin, cos)])

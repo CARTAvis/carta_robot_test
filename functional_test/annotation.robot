@@ -1,6 +1,9 @@
 *** Settings ***
 Documentation     Test annotation support in CARTA 
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/RegionLibrary.py
 
 *** Test Cases ***
 Import World Coordinate CASA Annotation Made In CARTA
@@ -932,3 +935,310 @@ Creating Annotations And Export As Region Files
 
     Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.reg    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.reg
     [Teardown]    Kill carta_backend And Close Browser
+
+Text Annotation
+    [Documentation]    Check the size, the font, the alignment and the angle of a text on the image. The box of a text has a size in pixels of the screen, and the
+    ...    dialog shows it in pixels of the image.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    Import Regions    text.reg    image    \# text(51,41) text={Hello} font="helvetica 20 bold roman" color=yellow
+    Region Fields Should Be    1    Enter text annotation=Hello    Font size=20    Font=Helvetica    Font style=Bold    Text alignment=Center    P.A.=0
+    ${points}    ${zoom}=    Get Screen Positions    ${{[(50, 40)]}}
+    ${x}    ${y}=    Set Variable    ${points}[0]
+    # a box of 60 x 40 pixels of the image
+    Open Region Dialog    1
+    Fill Region Field    Width    60
+    Fill Region Field    Height    40
+    Fill Region Field    Enter text annotation    HHH
+    Close Region Dialog
+    Region Fields Should Be    1    X Coordinate=50    Y Coordinate=40    Width=60    Height=40    X Coordinate 2=20    Y Coordinate 2=20    X Coordinate 3=80    Y Coordinate 3=60
+    Region Fields Should Be    1    Width=3.6000000000'    Height=2.4000000000'    coordinates=World
+    ${left}    ${right}=    Evaluate    [${x} - 30 * ${zoom}, ${x} + 30 * ${zoom}]
+    ${top}    ${bottom}=    Evaluate    [${y} - 20 * ${zoom}, ${y} + 20 * ${zoom}]
+    # the capital letters are a few pixels away from the edges of the line
+    FOR    ${alignment}    ${bounds}    IN
+    ...    Upper left    ${{[${left}, ${top}, None, None]}}
+    ...    Upper right    ${{[None, ${top}, ${right}, None]}}
+    ...    Lower left    ${{[${left}, None, None, ${bottom}]}}
+    ...    Lower right    ${{[None, None, ${right}, ${bottom}]}}
+        Select Region Setting    1    Text alignment    ${alignment}
+        Capture Regions    text.png
+        Color Should Have Bounds    ${TEST_FOLDER}/text.png    255,255,0    ${bounds}    tolerance=5
+    END
+    Select Region Setting    1    Text alignment    Center
+    Capture Regions    text.png
+    ${small}=    Get Bounds Of Color    ${TEST_FOLDER}/text.png    255,255,0
+    Bounds Should Have Center    ${small}    ${x}    ${y}
+    # twice the size of the font
+    Open Region Dialog    1
+    Fill Region Field    Font size    40
+    Close Region Dialog
+    Capture Regions    large.png
+    ${large}=    Get Bounds Of Color    ${TEST_FOLDER}/large.png    255,255,0
+    Bounds Should Have Center    ${large}    ${x}    ${y}
+    # a rotated text
+    Open Region Dialog    1
+    Fill Region Field    P.A.    90
+    Close Region Dialog
+    Capture Regions    rotated.png
+    ${rotated}=    Get Bounds Of Color    ${TEST_FOLDER}/rotated.png    255,255,0
+    Bounds Should Have Center    ${rotated}    ${x}    ${y}
+    IF    $small
+        ${small}    ${large}    ${rotated}=    Evaluate    [(b[2] - b[0] + 1, b[3] - b[1] + 1) for b in ($small, $large, $rotated)]
+        # the outline of the letters is 2 pixels wide for both sizes
+        Values Should Match    ${large}    ${{[2 * size - 2 for size in $small]}}    4
+        Values Should Match    ${rotated}    ${{$large[::-1]}}    2.5
+    END
+    [Teardown]    Teardown Load Image Test
+
+Shapes Of Point Annotations
+    [Documentation]    Check the eight shapes on the image. The size is in pixels of the screen, without half of the line width at each side.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    ${positions}=    Evaluate    [(20 + 20 * (index % 4), 55 - 30 * (index // 4)) for index in range(8)]
+    ${shapes}=    Create List    circle    circle fill    box    box fill    diamond    diamond fill    cross    x
+    ${lines}=    Evaluate    [f"# point({x + 1},{y + 1}) color=yellow width=2 point={shape.split()[0]} 30{' fill=1' if 'fill' in shape else ''}" for (x, y), shape in zip($positions, $shapes)]
+    Import Regions    points.reg    image    @{lines}
+    Number Of Regions Should Be    8
+    Capture Regions    points.png
+    ${points}    ${zoom}=    Get Screen Positions    ${positions}
+    FOR    ${point}    ${shape}    IN ZIP    ${points}    ${shapes}
+        ${region}=    Evaluate    ','.join(str(round(value)) for value in ($point[0] - 25, $point[1] - 25, $point[0] + 25, $point[1] + 25))
+        ${paths}=    Get Point Shape    @{point}    ${shape}    30
+        IF    'fill' in $shape
+            # all pixels inside of the outline have the color
+            Color Should Have Bounds    ${TEST_FOLDER}/points.png    255,255,0    ${{[$point[0] - 15.5, $point[1] - 15.5, $point[0] + 15.5, $point[1] + 15.5]}}    ${region}    tolerance=2
+            Color Should Fill Shape    ${TEST_FOLDER}/points.png    255,255,0    ${paths}[0]    ${region}
+        ELSE
+            Color Should Follow Paths    ${TEST_FOLDER}/points.png    255,255,0    ${paths}    ${region}    tolerance=2.3
+        END
+    END
+    # a size in the dialog
+    Open Region Dialog    3
+    Click Element    data:testid:region-dialog-styling-tab-title
+    Fill Region Field    Point size    16
+    Close Region Dialog
+    Capture Regions    points.png
+    ${paths}=    Get Point Shape    @{points}[2]    box    16
+    Color Should Follow Paths    ${TEST_FOLDER}/points.png    255,255,0    ${paths}    ${{','.join(str(round(value)) for value in ($points[2][0] - 25, $points[2][1] - 25, $points[2][0] + 25, $points[2][1] + 25))}}    tolerance=2.3
+    [Teardown]    Teardown Load Image Test
+
+Vector, Compass And Ruler Annotations
+    [Documentation]    Check the lines and the arrowheads on the image, and the length of the ruler. The length of the compass is in pixels of the screen.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    Import Regions    annotations.reg
+    ...    image
+    ...    \# vector(11,61,40,0) vector=1 color=yellow width=2
+    ...    \# compass(81,46,100) compass=icrs {N} {E} 1 1 color=lime width=2 font="helvetica 12 normal roman"
+    ...    \# ruler(11,11,31,26) ruler=icrs degrees color=red width=2 font="helvetica 12 normal roman"
+    ${points}    ${zoom}=    Get Screen Positions    ${{[(10, 60), (50, 60), (80, 45), (10, 10), (30, 25)]}}
+    # the length of the ruler is 25 pixels or 90 arcsec
+    Region Size Should Be    3    90
+    # vector: the arrowhead is a triangle, whose width at half of its length is half of the full one
+    Open Region Dialog    1
+    Click Element    data:testid:region-dialog-styling-tab-title
+    Fill Region Field    Length px    40    index=2
+    Fill Region Field    Width px    30
+    Close Region Dialog
+    Capture Regions    annotations.png
+    ${image}=    Set Variable    ${TEST_FOLDER}/annotations.png
+    ${x}    ${y}=    Set Variable    ${points}[1]
+    Color Should Have Bounds    ${image}    255,255,0    ${{[$points[0][0], ${y} - 16, ${x}, ${y} + 16]}}    tolerance=3
+    Color Should Cross Line At    ${image}    column ${{round(${x} - 20)}}    255,255,0    ${{[${y}]}}    ${{${y} - 40}}    ${{${y} + 40}}    width=17    width_tolerance=3
+    Color Should Cross Line At    ${image}    column ${{round(${x} - 60)}}    255,255,0    ${{[${y}]}}    ${{${y} - 40}}    ${{${y} + 40}}    width=2
+    # compass: the north is up and the east is left. Compare the widths of the lines close to their ends
+    ${x}    ${y}=    Set Variable    ${points}[2]
+    Compass Lines Should Have Arrowheads    ${image}    ${x}    ${y}    north=${True}    east=${True}
+    FOR    ${arrowhead}    ${north}    ${east}    IN    North    ${True}    ${False}    East    ${False}    ${True}
+        Select Region Setting    2    Show arrowhead    ${arrowhead}
+        Capture Regions    annotations.png
+        Compass Lines Should Have Arrowheads    ${image}    ${x}    ${y}    ${north}    ${east}
+    END
+    # ruler: a line between the points, and two sides along the axes
+    ${start}    ${end}=    Evaluate    $points[3:5]
+    ${corner}=    Evaluate    ($end[0], $start[1])
+    # away from the texts
+    ${quarter}=    Evaluate    [round($start[index] + ($end[index] - $start[index]) / 8) for index in range(2)]
+    Color Should Cross Line At    ${image}    column ${quarter}[0]    255,0,0    ${{[$start[1] + ($end[1] - $start[1]) * (${quarter}[0] - $start[0]) / ($end[0] - $start[0]), $start[1]]}}    ${{$end[1] - 10}}    ${{$start[1] + 10}}    position_tolerance=2
+    [Teardown]    Teardown Load Image Test
+
+Export And Import Of Annotations
+    [Documentation]    The annotations have the same positions and styles after an export and an import, for both file types and both types of coordinates.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    @{regions}=    Create List    Point - Ann 20 30 0 0 0    Vector - Ann 20 60 20 90    Ruler - Ann 20 15 22.3607 116.6    Rectangle - Ann 50 40 10 20 30    Ellipse - Ann 50 60 10 5 300    Polygon - Ann 80 65 20 10 0
+    Import Regions    annotations.reg
+    ...    image
+    ...    \# point(21,31) point=diamond 12 color=red
+    ...    \# vector(11,61,20,0) vector=1 color=yellow width=4
+    ...    \# ruler(11,11,31,21) ruler=icrs degrees color=green font="times 14 bold roman"
+    ...    \# box(51,41,10,20,30) color=orange dash=1 dashlist=6 6
+    ...    \# ellipse(51,61,10,5,30) color=white
+    ...    \# polygon(71,61,91,61,91,71) color=magenta
+    ...    \# text(81,41) text={Hello world} font="times 18 bold italic" color=red textangle=30
+    ...    \# compass(81,21,60) compass=icrs {Up} {Left} 0 1 color=yellow font="courier 16 bold roman"
+    Check Annotations    ${regions}
+    FOR    ${name}    ${coordinates}    IN    pixel.reg    Pixel    world.reg    World    pixel.crtf    Pixel    world.crtf    World
+        Export Region File    ${name}    ${coordinates}
+        Delete All Regions
+        Import Region File    ${name}
+        Check Annotations    ${regions}
+        # CARTA does not write the dash length to a CASA file, and the font of a ruler to a ds9 file
+        IF    $name.endswith('.reg')
+            Region Fields Should Be    4    Dash length=6
+        ELSE
+            Region Fields Should Be    3    Font size=14    Font=Times    Font style=Bold
+        END
+        # start the next export with the original annotations
+        Delete All Regions
+        Import Region File    annotations.reg
+    END
+    [Teardown]    Teardown Load Image Test
+
+Text After Unmatching And Vector On Non-square Pixels
+    [Documentation]    This test fails because of two issues of CARTA: the box of a text is twice as large on the screen after the image is unmatched from one
+    ...    whose pixels are twice as large, and the end of a vector moves after an export to a ds9 file in world coordinates, if the pixels are not square.
+    [Setup]    Setup Region Test
+    Create FITS File    ${TEST_FOLDER}/half.fits    -32    0 * x    200    160    &{SKY_IMAGE_HEADER}    CRPIX1=101.0    CRPIX2=81.0    CDELT1=-0.0005    CDELT2=0.0005
+    Load Generated Image    half.fits    item=Append Image    button=Append
+    Click Matching Button    1    XY
+    Show Widget    region-list-0
+    Import Regions    text.reg    image    \# textbox(51,41,100,60,0) align=left    \# text(51,41) color=yellow text={Hello} font="helvetica 20 normal roman"
+    Region Fields Should Be    1    Text alignment=Left
+    # the second image is at the right side
+    ${stage}=    Set Variable    xpath:(//*[contains(concat(" ", @class, " "), " region-stage ")])[2]
+    ${width}    ${height}=    Get Element Size    ${stage}
+    Capture Regions    matched.png    ${stage}
+    # the text is at the left side of the box, so it moves with the size of the box
+    Color Should Have Bounds    ${TEST_FOLDER}/matched.png    255,255,0    ${{[${width} / 2 - 50, None, None, None]}}    tolerance=4
+    Click Matching Button    1    XY
+    Capture Regions    unmatched.png    ${stage}
+    # the center of the image moves by a few pixels, but a larger box moves the text by 50 pixels
+    Run Keyword And Continue On Failure    Color Should Have Bounds    ${TEST_FOLDER}/unmatched.png    255,255,0    ${{[${width} / 2 - 50, None, None, None]}}    tolerance=10
+    # vectors on an image with pixels of 7.2 x 3.6 arcsec
+    Load Sky Image    CDELT1=-0.002
+    Show Widget    region-list-0
+    Import Regions    vector.reg    image    \# vector(31,31,20,45) vector=1 color=yellow
+    ${end}=    Evaluate    30 + 20 / math.sqrt(2)    modules=math
+    Region Fields Should Be    1    X Coordinate=30    Y Coordinate=30    X Coordinate 2=${end}    Y Coordinate 2=${end}
+    FOR    ${name}    ${coordinates}    IN    pixel.reg    Pixel    world.crtf    World    world.reg    World
+        Export Region File    ${name}    ${coordinates}
+        Delete All Regions
+        Import Region File    ${name}
+        Region Fields Should Be    1    X Coordinate=30    Y Coordinate=30    X Coordinate 2=${end}    Y Coordinate 2=${end}
+    END
+    [Teardown]    Teardown Load Image Test
+
+Annotations In Workspace
+    [Documentation]    A workspace restores the annotations with all their settings, also those that are not in a region file.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    Import Regions    annotations.reg
+    ...    image
+    ...    \# point(21,31) point=diamond 12 color=red
+    ...    \# vector(11,61,20,0) vector=1 color=yellow width=4
+    ...    \# ruler(11,11,31,21) ruler=icrs degrees color=green
+    ...    \# text(51,41) text={Hello, world} font="times 18 bold italic" color=red textangle=30
+    ...    \# compass(81,46,60) compass=icrs {Up} {Left} 0 1 color=yellow
+    Change Region Settings    2    Length px;22;2    Width px;14;1
+    Change Region Settings    3    Number of decimals;2;1    Text X offset;7;1    X label Y offset;8;1
+    Change Region Settings    4    Enter text annotation;x = 1, y = 2;1    Font size;25;1
+    Change Region Settings    5    Enter north label;Top;1    North label X offset;12;1    East label Y offset;9;1    Length px;11;1
+    Select Region Setting    4    Text alignment    Lower right
+    ${expected}=    Create Dictionary
+    ...    1=${{['Color=rgb(255, 0, 0)', 'Point size=12']}}
+    ...    2=${{['Color=rgb(255, 255, 0)', 'Length 2=22', 'Width=14', 'Line width=4']}}
+    ...    3=${{['Color=rgb(0, 128, 0)', 'Number of decimals=2', 'Text X offset=7', 'X label Y offset=8']}}
+    ...    4=${{['Enter text annotation=x = 1, y = 2', 'Font=Times', 'Font size=25', 'Font style=Italic Bold', 'Text alignment=Lower right', 'P.A.=30']}}
+    ...    5=${{['Enter north label=Top', 'Enter east label=Left', 'North label X offset=12', 'East label Y offset=9', 'Length=11', 'Show arrowhead=East']}}
+    FOR    ${number}    ${fields}    IN    &{expected}
+        Region Fields Should Be    ${number}    @{fields}
+    END
+    ${before}=    Get Region List
+    Save Workspace And Reload Page    tmp_annotations
+    Load Workspace    annotations
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    sky.fits
+    Show Widget    region-list-0
+    Number Of Regions Should Be    5
+    ${after}=    Get Region List
+    Should Be Equal    ${after}    ${before}
+    FOR    ${number}    ${fields}    IN    &{expected}
+        Region Fields Should Be    ${number}    @{fields}
+    END
+    [Teardown]    Teardown Load Image Test
+
+Font Of Ruler In ds9 Region File
+    [Documentation]    This test fails because of an issue of CARTA: the font of a ruler is not written to a ds9 file, unlike the one of a compass.
+    [Setup]    Setup Region Test
+    Import Regions    annotations.reg
+    ...    image
+    ...    \# compass(81,21,60) compass=icrs {N} {E} 1 1 font="courier 16 bold roman"
+    ...    \# ruler(11,11,31,21) ruler=icrs degrees font="times 14 bold roman"
+    FOR    ${name}    ${coordinates}    IN    original    ${EMPTY}    pixel.crtf    Pixel    world.reg    World
+        IF    $coordinates
+            Export Region File    ${name}    ${coordinates}
+            Delete All Regions
+            Import Region File    ${name}
+        END
+        Region Fields Should Be    1    Font size=16    Font=Courier    Font style=Bold
+        Region Fields Should Be    2    Font size=14    Font=Times    Font style=Bold
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Select Region Setting
+    [Documentation]    Select an option in the dialog of a region.
+    [Arguments]    ${number}    ${name}    ${option}
+    Open Region Dialog    ${number}
+    ${select}=    Set Variable    //*[@data-testid="region-dialog"]//*[contains(@class, "bp6-form-group")][./label[starts-with(normalize-space(), "${name}")]]//select
+    ${is_visible}=    Run Keyword And Return Status    Element Should Be Visible    ${select}
+    IF    not ${is_visible}    Click Element    data:testid:region-dialog-styling-tab-title
+    Select From List By Label    ${select}    ${option}
+    Close Region Dialog
+
+Change Region Settings
+    [Documentation]    Fill in fields in the dialog of a region. Each one is "name;value;index". See "Fill Region Field".
+    [Arguments]    ${number}    @{settings}
+    Open Region Dialog    ${number}
+    FOR    ${setting}    IN    @{settings}
+        ${name}    ${value}    ${index}=    Split String    ${setting}    ;
+        ${is_style}=    Evaluate    not $name.startswith('Enter')
+        IF    ${is_style}    Click Element    data:testid:region-dialog-styling-tab-title
+        Fill Region Field    ${name}    ${value}    ${index}
+    END
+    Close Region Dialog
+
+Region Size Should Be
+    [Documentation]    Check the size in the region list in arcsec.
+    [Arguments]    ${number}    ${arcsec}
+    ${rows}=    Get Region List
+    ${regions}=    Get Regions In Pixels    ${rows}    ${TEST_FOLDER}/sky.fits    1
+    Values Should Match    ${{[$regions[${number} - 1][3]]}}    ${{[${arcsec}]}}    0.05
+
+Bounds Should Have Center
+    [Arguments]    ${bounds}    ${x}    ${y}
+    IF    $bounds    Values Should Match    ${{[($bounds[0] + $bounds[2]) / 2, ($bounds[1] + $bounds[3]) / 2]}}    ${{[$x, $y]}}    3
+
+Compass Lines Should Have Arrowheads
+    [Documentation]    The lines are 100 pixels long. The arrowhead has a length and a width of 10 pixels, so its width is larger 5 pixels before the end.
+    [Arguments]    ${image}    ${x}    ${y}    ${north}    ${east}
+    Color Should Cross Line At    ${image}    row ${{round(${y} - 50)}}    0,255,0    ${{[${x}]}}    ${{${x} - 20}}    ${{${x} + 20}}    width=2
+    Color Should Cross Line At    ${image}    column ${{round(${x} - 50)}}    0,255,0    ${{[${y}]}}    ${{${y} - 20}}    ${{${y} + 20}}    width=2
+    Color Should Cross Line At    ${image}    row ${{round(${y} - 94)}}    0,255,0    ${{[${x}]}}    ${{${x} - 20}}    ${{${x} + 20}}    width=${{8 if ${north} else 2}}    width_tolerance=2
+    Color Should Cross Line At    ${image}    column ${{round(${x} - 94)}}    0,255,0    ${{[${y}]}}    ${{${y} - 20}}    ${{${y} + 20}}    width=${{8 if ${east} else 2}}    width_tolerance=2
+
+Check Annotations
+    [Documentation]    Check the annotations of "Export And Import Of Annotations". The size of the text and the compass is in pixels of the screen, so
+    ...    only their fields are checked.
+    [Arguments]    ${regions}
+    Number Of Regions Should Be    8
+    ${rows}=    Get Region List
+    RegionLibrary.Regions Should Be    ${rows}[:6]    ${TEST_FOLDER}/sky.fits    ${regions}
+    Region Fields Should Be    1    Point size=12    Color=rgb(255, 0, 0)
+    Region Fields Should Be    2    Line width=4    Color=rgb(255, 255, 0)    X Coordinate=10    X Coordinate 2=30
+    Region Fields Should Be    3    Color=rgb(0, 128, 0)
+    Region Fields Should Be    4    Color=rgb(255, 165, 0)
+    Region Fields Should Be    7    Enter text annotation=Hello world    X Coordinate=80    Y Coordinate=40    Font size=18    Font=Times    Font style=Italic Bold    P.A.=30    Color=rgb(255, 0, 0)
+    Region Fields Should Be    8    Enter north label=Up    Enter east label=Left    X Coordinate=80    Y Coordinate=20    Show arrowhead=East    Font size=16    Font=Courier    Font style=Bold

@@ -1,6 +1,10 @@
 *** Settings ***
 Documentation     Test region of interest support in CARTA 
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/CatalogLibrary.py
+Library           ../utilities/RegionLibrary.py
 
 
 *** Test Cases ***
@@ -581,3 +585,329 @@ Region Control Point Keyboard Interaction
     
     Remove Files    check.png
     [Teardown]    Kill carta_backend And Close Browser
+
+Export And Import Of Regions
+    [Documentation]    All types of regions are the same after an export and an import, for both file types and both types of coordinates. The
+    ...    declination is 60, where a difference in right ascension is twice as large as the one on the sky.
+    [Setup]    Setup Region Test    CRVAL2=60.0
+    @{regions}=    Create List    Point 20 30 0    Ellipse 50 40 10 5 300    Rectangle 30 40 10 20 30    Line 20 15 22.3607 116.6    Polygon 70 65 20 10 0    Polyline 80 25 20 10 0
+    @{names}=    Create List    a point    an ellipse    a rectangle    a line    a polygon    a polyline
+    Import Regions    regions.reg
+    ...    image
+    ...    point(21,31) # text={a point} color=red
+    ...    ellipse(51,41,10,5,30) # text={an ellipse} color=green width=4
+    ...    box(31,41,10,20,30) # text={a rectangle} color=yellow dash=1 dashlist=6 6
+    ...    line(11,11,31,21) # text={a line}
+    ...    polygon(61,61,81,61,81,71) # text={a polygon}
+    ...    polyline(71,21,91,21,91,31) # text={a polyline}
+    Regions Should Be    @{regions}
+    Region Names Should Be    @{names}
+    FOR    ${name}    ${coordinates}    ${header}    IN
+    ...    pixel.reg    Pixel    \# Region file format: DS9
+    ...    world.reg    World    \# Region file format: DS9
+    ...    pixel.crtf    Pixel    \#CRTF
+    ...    world.crtf    World    \#CRTF
+        Export Region File    ${name}    ${coordinates}
+        ${text}=    Get File    ${TEST_FOLDER}/${name}
+        Should Start With    ${text}    ${header}
+        Delete All Regions
+        Import Region File    ${name}
+        Regions Should Be    @{regions}
+        Region Names Should Be    @{names}
+        Region Fields Should Be    1    Color=rgb(255, 0, 0)    X Coordinate=20    Y Coordinate=30
+        Region Fields Should Be    2    Color=rgb(0, 128, 0)    Line width=4    Dash length=0
+        Region Fields Should Be    5    X Coordinate=60    Y Coordinate=60    X Coordinate 2=80    Y Coordinate 2=60    X Coordinate 3=80    Y Coordinate 3=70
+        # a CASA file only has the type of the line
+        IF    $name.endswith('.reg')    Region Fields Should Be    3    Color=rgb(255, 255, 0)    Dash length=6
+    END
+    [Teardown]    Teardown Load Image Test
+
+Export Of Regions On Matched Image
+    [Documentation]    This test fails because of an issue of CARTA: in a ds9 file in pixels, the positions on a matched image start at 0 instead of 1,
+    ...    and the radius of a circle is in arcsec. The pixels of the matched image are half as large.
+    [Setup]    Setup Region Test
+    Load Matched Image
+    Import Regions    regions.reg    image    circle(51,41,5)    box(31,31,10,20,0)
+    Export Region File    pixel.crtf    Pixel
+    Shape In Region File Should Be    ${TEST_FOLDER}/pixel.crtf    circle    100    80    10    unit=pix
+    Export Region File    world.reg    World
+    Shape In Region File Should Be    ${TEST_FOLDER}/world.reg    circle    150    2    18    unit="
+    Export Region File    pixel.reg    Pixel
+    Run Keyword And Continue On Failure    Shape In Region File Should Be    ${TEST_FOLDER}/pixel.reg    box    61    61    20    40    0
+    Shape In Region File Should Be    ${TEST_FOLDER}/pixel.reg    circle    101    81    10
+    [Teardown]    Teardown Load Image Test
+
+Region Dialog In Image And World Coordinates
+    [Documentation]    Each change is checked in the region list, whose values are in world coordinates.
+    [Setup]    Setup Region Test
+    Import Regions    regions.reg    image    box(41,41,20,10,0)    ellipse(41,61,10,5,0)    line(61,61,81,71)    point(21,21)
+    Region Fields Should Be    1    X Coordinate=40    Y Coordinate=40    Width=20    Height=10    X Coordinate 2=30    Y Coordinate 2=35    X Coordinate 3=50    Y Coordinate 3=45    P.A.=0
+    Region Fields Should Be    1    Width=72.0000000000"    Height=36.0000000000"    coordinates=World
+    # size, center, and corners of a rectangle
+    Open Region Dialog    1
+    Fill Region Field    Width    30
+    Fill Region Field    Height    16
+    Fill Region Field    X Coordinate    50
+    Fill Region Field    Y Coordinate    30
+    Close Region Dialog
+    Regions Should Be    Rectangle 50 30 30 16 0    Ellipse 40 60 10 5 270    Line 70 65 22.3607 116.6    Point 20 20 0
+    Open Region Dialog    1
+    # the opposite corner is fixed
+    Fill Region Field    X Coordinate    25    index=2
+    Fill Region Field    Y Coordinate    42    index=3
+    Close Region Dialog
+    Regions Should Be    Rectangle 45 32 40 20 0    Ellipse 40 60 10 5 270    Line 70 65 22.3607 116.6    Point 20 20 0
+    Open Region Dialog    1
+    Fill Region Field    P.A.    25
+    Close Region Dialog
+    # world coordinates
+    ${longitude}    ${latitude}=    FitsLibrary.Get Coordinates At Position    ${TEST_FOLDER}/sky.fits    60    30
+    Open Region Dialog    1    World
+    ${text}=    Format Angle    ${longitude}    h:m:s
+    Fill Region Field    X WCS coordinate    ${text}
+    ${text}=    Format Angle    ${latitude}    d:m:s
+    Fill Region Field    Y WCS coordinate    ${text}
+    Fill Region Field    Width    0.6'
+    Fill Region Field    Height    72"
+    Close Region Dialog
+    Open Region Dialog    2
+    Fill Region Field    Semi-major    12
+    Fill Region Field    Semi-minor    4
+    Fill Region Field    P.A.    30
+    Close Region Dialog
+    # the center of a line does not change with its length and angle
+    Open Region Dialog    3
+    Fill Region Field    Length    10
+    Fill Region Field    P.A.    90
+    Close Region Dialog
+    Open Region Dialog    4    World
+    ${text}=    Format Angle    ${longitude}    h:m:s
+    Fill Region Field    X WCS coordinate    ${text}
+    Close Region Dialog
+    Regions Should Be    Rectangle 60 30 10 20 25    Ellipse 40 60 12 4 30    Line 70 65 10 90    Point 60 20 0    tolerance=0.05
+    [Teardown]    Teardown Load Image Test
+
+Creation Modes Of Regions
+    [Documentation]    A region is drawn from its center, or with the modifier key from a corner. The shift key makes the width and the height the same.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    ${modifier}=    Evaluate    'COMMAND' if sys.platform == 'darwin' else 'CONTROL'    modules=sys
+    FOR    ${type}    ${keys}    ${region}    IN
+    ...    rectangle    ${EMPTY}    Rectangle 40 30 32 16 0
+    ...    rectangle    SHIFT    Rectangle 40 30 32 32 0
+    ...    rectangle    ${modifier}    Rectangle 48 34 16 8 0
+    ...    rectangle    SHIFT ${modifier}    Rectangle 48 38 16 16 0
+    ...    ellipse    ${EMPTY}    Ellipse 40 30 8 16 0
+    ...    ellipse    SHIFT    Ellipse 40 30 16 16 0
+    ...    ellipse    ${modifier}    Ellipse 48 34 4 8 0
+    ...    ellipse    SHIFT ${modifier}    Ellipse 48 38 8 8 0
+    ...    line    ${EMPTY}    Line 40 30 35.777 116.6
+    ...    line    ${modifier}    Line 48 34 17.889 116.6
+        Click Element    data:testid:${type}-region-shortcut-button
+        Drag On Image    ${{(40, 30)}}    ${{(56, 38)}}    @{{$keys.split()}}
+        Regions Should Be    ${region}    tolerance=0.5
+        Delete All Regions
+    END
+    [Teardown]    Teardown Load Image Test
+
+Selection And Keys Of Regions
+    [Documentation]    Select regions with a box, the mouse and the tab key, then lock, hide and move them with keys. An arrow key moves the regions by 10
+    ...    pixels of the screen, with shift by 20, and with alt by one pixel of the image.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    Import Regions    regions.reg    image    point(21,21) # text={A}    box(41,41,20,10,0) # text={B}    box(71,41,10,20,30) # text={C}    ellipse(41,61,10,5,0) # text={D}
+    Drag On Image    ${{(25, 25)}}    ${{(90, 52)}}    SHIFT
+    Selected Regions Should Be    B    C
+    # lock
+    Press Keys    None    l
+    Region Icons Should Be    lock    unlock    lock    lock    unlock
+    Press Keys    None    ARROW_RIGHT
+    Sleep    0.5
+    Regions Should Be    Point 20 20 0    Rectangle 40 40 20 10 0    Rectangle 70 40 10 20 30    Ellipse 40 60 10 5 270
+    Press Keys    None    SHIFT+l
+    Region Icons Should Be    lock    unlock    unlock    unlock    unlock
+    # move
+    ${positions}    ${zoom}=    Get Screen Positions    ${{[(0, 0)]}}
+    Press Keys    None    ARROW_RIGHT
+    ${step}=    Evaluate    10 / ${zoom}
+    Regions Should Be    Point 20 20 0    Rectangle ${{40 + ${step}}} 40 20 10 0    Rectangle ${{70 + ${step}}} 40 10 20 30    Ellipse 40 60 10 5 270
+    Press Keys    None    SHIFT+ARROW_DOWN
+    Press Keys    None    ALT+ARROW_LEFT
+    Regions Should Be    Point 20 20 0    Rectangle ${{39 + ${step}}} ${{40 - 2 * ${step}}} 20 10 0    Rectangle ${{69 + ${step}}} ${{40 - 2 * ${step}}} 10 20 30    Ellipse 40 60 10 5 270
+    # hide: the regions are first transparent
+    Press Keys    None    h
+    Region Icons Should Be    visibility    eye-open    eye-open    eye-open    eye-open
+    Press Keys    None    h
+    Region Icons Should Be    visibility    eye-open    eye-off    eye-off    eye-open
+    Press Keys    None    SHIFT+h
+    Region Icons Should Be    visibility    eye-open    eye-open    eye-open    eye-open
+    # single regions
+    Press Keys    None    ESCAPE
+    Selected Regions Should Be
+    Click Region On Image    40    60
+    Selected Regions Should Be    D
+    Press Keys    None    TAB
+    Selected Regions Should Be    A
+    Press Keys    None    TAB
+    Selected Regions Should Be    B
+    Press Keys    None    SHIFT+TAB
+    Selected Regions Should Be    A
+    Press Keys    None    DELETE
+    Region Names Should Be    B    C    D
+    [Teardown]    Teardown Load Image Test
+
+Points Of Polygon And Polyline
+    [Documentation]    A double click on a side adds a point, and one on a point removes it. A polygon has at least three points.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    FOR    ${type}    IN    polygon    polyline
+        Import Regions    region.reg    image    ${type}(21,21,61,21,61,61)
+        Click Region On Image    40    20
+        # a click on the side selects the region, a double click adds the point
+        Double Click On Image    50    20
+        ${fields}=    Get Points Of Region
+        Points Should Be Close    ${fields}    20    20    50    20    60    20    60    60
+        # drag the new point
+        Drag On Image    ${{(50, 20)}}    ${{(45, 10)}}
+        ${fields}=    Get Points Of Region
+        Points Should Be Close    ${fields}    20    20    45    10    60    20    60    60
+        Double Click On Image    60    20
+        ${fields}=    Get Points Of Region
+        Points Should Be Close    ${fields}    20    20    45    10    60    60
+    END
+    Import Regions    region.reg    image    polygon(21,21,61,21,61,61)
+    Click Region On Image    40    20
+    Double Click On Image    60    20
+    ${fields}=    Get Points Of Region
+    Points Should Be Close    ${fields}    20    20    60    20    60    60
+    [Teardown]    Teardown Load Image Test
+
+Appearance Of Regions
+    [Documentation]    Check the outlines, line widths, dashes and the opacity on the image.
+    [Setup]    Setup Region Test
+    Zoom Image To Fit
+    Import Regions    regions.reg
+    ...    image
+    ...    box(26,56,20,10,30) # color=red width=2
+    ...    ellipse(71,56,15,8,30) # color=lime width=2
+    ...    polygon(11,11,31,11,31,26) # color=yellow width=2
+    ...    line(51,11,91,11) # color=magenta width=7
+    ...    line(51,26,91,26) # color=cyan width=4 dash=1 dashlist=12 12
+    Number Of Regions Should Be    5
+    Capture Regions    regions.png
+    ${image}=    Set Variable    ${TEST_FOLDER}/regions.png
+    ${points}    ${zoom}=    Get Screen Positions    ${{[(25, 55), (70, 55), (10, 10), (30, 10), (30, 25), (50, 10), (90, 10), (50, 25)]}}
+    ${box}=    Get Rectangle Path    @{points}[0]    ${{20 * ${zoom}}}    ${{10 * ${zoom}}}    -30
+    Color Should Follow Paths    ${image}    255,0,0    ${{[$box]}}
+    ${ellipse}=    Get Ellipse Path    @{points}[1]    ${{15 * ${zoom}}}    ${{8 * ${zoom}}}    -30
+    Color Should Follow Paths    ${image}    0,255,0    ${{[$ellipse]}}
+    Color Should Follow Paths    ${image}    255,255,0    ${{[[*$points[2:5], $points[2]]]}}
+    Color Should Have Bounds    ${image}    255,0,255    ${{[$points[5][0], $points[5][1] - 3, $points[6][0], $points[5][1] + 3]}}
+    Color Should Cross Line At    ${image}    column ${{round(($points[5][0] + $points[6][0]) / 2)}}    255,0,255    ${{[$points[5][1]]}}    ${{$points[5][1] - 20}}    ${{$points[5][1] + 20}}    width=7    width_tolerance=1
+    ${row}=    Evaluate    round($points[7][1])
+    ${start}=    Set Variable    ${points}[7][0]
+    Color Should Cross Line At    ${image}    row ${row}    0,255,255    ${{[$start + 0.5 + 6 + 24 * index for index in range(5)]}}    ${{$start - 5}}    ${{$start + 119}}    width=12
+    Color Should Cross Line At    ${image}    column ${{round($start + 6)}}    0,255,255    ${{[$points[7][1]]}}    ${{$row - 20}}    ${{$row + 20}}    width=4
+    # change the appearance in the dialog
+    Open Region Dialog    4
+    Fill Region Field    Line width    3
+    Fill Region Field    Dash length    10
+    Close Region Dialog
+    # one step of the visibility is half of the opacity, then the region is hidden
+    Click Element    data:testid:region-list-table-row-3
+    Mouse Over    ${STAGE}
+    Press Keys    None    h
+    Capture Regions    changed.png
+    ${image}=    Set Variable    ${TEST_FOLDER}/changed.png
+    ${row}=    Evaluate    round($points[5][1])
+    ${start}=    Set Variable    ${points}[5][0]
+    Color Should Cross Line At    ${image}    row ${row}    255,0,255    ${{[$start + 0.5 + 5 + 20 * index for index in range(5)]}}    ${{$start - 5}}    ${{$start + 99}}    width=10
+    Color Should Cross Line At    ${image}    column ${{round($start + 5)}}    255,0,255    ${{[$points[5][1]]}}    ${{$row - 20}}    ${{$row + 20}}    width=3
+    Color Should Follow Paths    ${image}    0,128,0    ${{[$ellipse]}}
+    Color Should Follow Paths    ${image}    255,0,0    ${{[$box]}}
+    [Teardown]    Teardown Load Image Test
+
+Regions After Matching And Unmatching
+    [Documentation]    Matched images share the regions. After the images are unmatched, each one has its own regions at the same sky positions.
+    [Setup]    Setup Region Test
+    @{regions}=    Create List    Ellipse 30 40 10 5 300    Rectangle 60 40 10 20 30    Line 40 65 22.3607 116.6    Polygon 80 65 10 10 0
+    # the same regions in the pixels of the second image
+    @{half_regions}=    Create List    Ellipse 60 80 20 10 300    Rectangle 120 80 20 40 30    Line 80 130 44.7214 116.6    Polygon 160 130 20 20 0
+    Import Regions    regions.reg    image    ellipse(31,41,10,5,30)    box(61,41,10,20,30)    line(31,61,51,71)    polygon(76,61,86,61,86,71)
+    Load Matched Image
+    Regions Should Be    @{half_regions}    image=half.fits    scale=1.8    tolerance=0.1
+    # move a region on the matched image: 10 pixels of the second image are 5 of the first one
+    Open Region Dialog    2    World
+    ${longitude}    ${latitude}=    FitsLibrary.Get Coordinates At Position    ${TEST_FOLDER}/half.fits    130    80
+    ${text}=    Format Angle    ${longitude}    h:m:s
+    Fill Region Field    X WCS coordinate    ${text}
+    Close Region Dialog
+    Set List Value    ${half_regions}    1    Rectangle 130 80 20 40 30
+    Set List Value    ${regions}    1    Rectangle 65 40 10 20 30
+    Regions Should Be    @{half_regions}    image=half.fits    scale=1.8    tolerance=0.1
+    Click Matching Button    1    XY
+    Show Widget    region-list-0
+    Regions Should Be    @{half_regions}    image=half.fits    scale=1.8    tolerance=0.1
+    Delete All Regions
+    Select Image In List    0
+    Show Widget    region-list-0
+    Regions Should Be    @{regions}    tolerance=0.1
+    [Teardown]    Teardown Load Image Test
+
+Regions In Workspace
+    [Documentation]    A workspace restores the regions with their names, appearance, locks and visibility.
+    [Setup]    Setup Region Test
+    @{regions}=    Create List    Point 20 30 0    Ellipse 50 40 10 5 300    Rectangle 30 40 10 20 30    Line 20 15 22.3607 116.6    Polygon 70 65 20 10 0
+    Import Regions    regions.reg
+    ...    image
+    ...    point(21,31) # text={a, b = c}
+    ...    ellipse(51,41,10,5,30) # text={my ellipse} color=red width=4
+    ...    box(31,41,10,20,30) # color=yellow width=3 dash=1 dashlist=6 6
+    ...    line(11,11,31,21)
+    ...    polygon(61,61,81,61,81,71)
+    Open Region Dialog    1
+    Fill Region Field    Enter a region name    a, b = c
+    Close Region Dialog
+    FOR    ${cell}    IN    3-lock    4-visibility    4-visibility
+        Click Element    data:testid:region-list-table-row-${cell}-cell
+        # the tooltip covers the next row
+        Mouse Over    data:testid:image-view-header-title
+        Wait Until Page Does Not Contain Element    css:.bp6-tooltip
+    END
+    Region Icons Should Be    lock    unlock    lock    lock    unlock    unlock
+    Region Icons Should Be    visibility    eye-open    eye-open    eye-off    eye-open    eye-open
+    Regions Should Be    @{regions}
+    Save Workspace And Reload Page    tmp_regions
+    Load Workspace    regions
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    sky.fits
+    Show Widget    region-list-0
+    Regions Should Be    @{regions}
+    Region Names Should Be    a, b = c    my ellipse    Region 3    Region 4    Region 5
+    Region Icons Should Be    lock    unlock    lock    lock    unlock    unlock
+    Region Icons Should Be    visibility    eye-open    eye-open    eye-off    eye-open    eye-open
+    Region Fields Should Be    2    Color=rgb(255, 0, 0)    Line width=4    Dash length=0
+    Region Fields Should Be    3    Color=rgb(255, 255, 0)    Line width=3    Dash length=6
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Load Matched Image
+    [Documentation]    Append an image of the same part of the sky whose pixels are half as large, and match it to the first one.
+    Create FITS File    ${TEST_FOLDER}/half.fits    -32    0 * x    200    160    &{SKY_IMAGE_HEADER}    CRPIX1=101.0    CRPIX2=81.0    CDELT1=-0.0005    CDELT2=0.0005
+    Load Generated Image    half.fits    item=Append Image    button=Append
+    Click Matching Button    1    XY
+    Show Widget    region-list-0
+
+Get Points Of Region
+    [Documentation]    Return the coordinates of all points of the first region.
+    Open Region Dialog    1
+    ${fields}=    Get Region Fields
+    Close Region Dialog
+    ${names}=    Evaluate    [f'{axis} Coordinate{number}' for number in ('', ' 2', ' 3', ' 4', ' 5') for axis in 'XY']
+    ${points}=    Evaluate    [float($fields[name]) for name in $names if name in $fields]
+    RETURN    ${points}
+
+Points Should Be Close
+    [Arguments]    ${points}    @{expected}
+    Length Should Be    ${points}    ${{len($expected)}}
+    Values Should Match    ${points}    ${expected}    0.6
