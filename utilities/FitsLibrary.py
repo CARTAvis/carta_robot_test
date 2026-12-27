@@ -194,6 +194,27 @@ def get_matched_position(path, other_path, x, y):
     return float(position[0]), float(position[1]), float(np.hypot(*step)), float(np.degrees(np.arctan2(step[1], step[0])))
 
 
+def get_position_at_coordinates(path, longitude, latitude):
+    """Return the position in the image at the sky coordinates, which are in the coordinate system of the image. They are in degrees, or
+    like "17:56:21.3" in hours and "-21:57:22" in degrees."""
+    angles = []
+    for text, unit in ((str(longitude), 15), (str(latitude), 1)):
+        parts = [float(part) for part in text.lstrip("-").split(":")]
+        value = sum(part / 60**index for index, part in enumerate(parts)) * (unit if len(parts) > 1 else 1)
+        angles.append(math.radians(-value if text.startswith("-") else value))
+    (longitude, latitude), image = angles, _SkyImage(path)
+    direction = np.array([math.cos(latitude) * math.cos(longitude), math.cos(latitude) * math.sin(longitude), math.sin(latitude)])
+    return tuple(float(value) for value in image.to_pixel(direction @ _TO_GALACTIC if image.is_galactic else direction))
+
+
+def get_coordinates_at_position(path, x, y):
+    """Return the longitude and the latitude in degrees at a position, in the coordinate system of the image."""
+    image = _SkyImage(path)
+    direction = image.to_sky(float(x), float(y))
+    x, y, z = _TO_GALACTIC @ direction if image.is_galactic else direction
+    return math.degrees(math.atan2(y, x)) % 360, math.degrees(math.asin(z))
+
+
 # the data types of FITS files for BITPIX
 _TYPES = {8: "u1", 16: ">i2", 32: ">i4", 64: ">i8", -32: ">f4", -64: ">f8"}
 
