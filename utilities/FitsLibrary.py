@@ -275,6 +275,23 @@ def create_fits_file(path, bitpix, expression, *shape, **header):
         file.write(bytes(-pixels.nbytes % 2880))
 
 
+def append_beam_table(path, beams):
+    """Append the table "BEAMS" to a FITS file. ``beams`` has a list of (major axis, minor axis, position angle) in arcsec and degrees for each
+    polarization, with one beam for each channel. The header of the file needs ``CASAMBM=T``."""
+    rows = [(*beam, channel, pol) for pol, channels in enumerate(beams) for channel, beam in enumerate(channels)]
+    table = np.array(rows, dtype=[("BMAJ", ">f4"), ("BMIN", ">f4"), ("BPA", ">f4"), ("CHAN", ">i4"), ("POL", ">i4")])
+    cards = {"XTENSION": "'BINTABLE'", "BITPIX": 8, "NAXIS": 2, "NAXIS1": table.itemsize, "NAXIS2": len(table), "PCOUNT": 0, "GCOUNT": 1, "TFIELDS": 5}
+    for index, (name, form, unit) in enumerate((("BMAJ", "1E", "arcsec"), ("BMIN", "1E", "arcsec"), ("BPA", "1E", "deg"), ("CHAN", "1J", ""), ("POL", "1J", "")), 1):
+        cards.update({f"TTYPE{index}": f"'{name:8}'", f"TFORM{index}": f"'{form:8}'"})
+        if unit:
+            cards[f"TUNIT{index}"] = f"'{unit:8}'"
+    cards.update({"EXTNAME": "'BEAMS   '", "NCHAN": len(beams[0]), "NPOL": len(beams)})
+    text = "".join(f"{f'{key:8}= {value if isinstance(value, str) else str(value).rjust(20)}':80}" for key, value in cards.items()) + f"{'END':80}"
+    with open(path, "ab") as file:
+        file.write(text.ljust(-(-len(text) // 2880) * 2880).encode("ascii"))
+        file.write(table.tobytes().ljust(-(-table.nbytes // 2880) * 2880, bytes(1)))
+
+
 def download_hips_image(path, **parameters):
     """Get an image directly from the service that CARTA uses. Return whether the service answers."""
     url = "https://alasky.cds.unistra.fr/hips-image-services/hips2fits?" + urllib.parse.urlencode({**parameters, "format": "fits"})

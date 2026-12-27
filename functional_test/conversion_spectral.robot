@@ -1,6 +1,25 @@
 *** Settings ***
 Documentation     Test conversions of spectral conventions
 Resource          ../resource.robot
+Library           ../utilities/ConversionLibrary.py
+Library           ../utilities/FitsLibrary.py
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
+
+
+*** Variables ***
+# the pixel values are 1. In the direction 270, 30 the difference between LSRK and LSRD is large
+&{SKY}    CTYPE1='RA---SIN'    CRVAL1=270.0    CRPIX1=31.0    CDELT1=-0.000138888888889    CUNIT1='deg'
+...    CTYPE2='DEC--SIN'    CRVAL2=30.0    CRPIX2=26.0    CDELT2=0.000138888888889    CUNIT2='deg'    RADESYS='ICRS'    BUNIT='Jy/beam'
+&{FREQUENCY_AXIS}    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E9    CUNIT3='Hz'
+# the position of ALMA
+@{SITE}    ${2225142.18}    ${-5440307.37}    ${-2481029.85}
+&{SITE_CARDS}    OBSGEO-X=2225142.18    OBSGEO-Y=-5440307.37    OBSGEO-Z=-2481029.85
+${COORDINATE_DROPDOWN}    data:testid:spectral-profiler-coordinate-dropdown
+# replace AXIS with "x" or "y"
+${REST_FRAME_SWITCH}    //*[@data-testid="spectral-profiler-AXIS-axis-rest-frame-toggle"]/ancestor-or-self::label
+${SYSTEM_DROPDOWN}    data:testid:spectral-profiler-system-dropdown
+
 
 *** Test Cases ***
 Spectral Axis Conversion from FREQ
@@ -412,7 +431,8 @@ Rest Frame Conversion - Matching High-z CO Cubes
 
 
 Rest Frame Conversion - Local Universe CO Cube
-    [Setup]    Setup carta_backend And Open Browser To CARTA
+    [Documentation]    CARTA saves the shift mode and the velocity convention as preferences, so this test uses its own home folder for CARTA.
+    [Setup]    Run Keywords    Use Private Preferences    AND    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    CO_6_5_z0_vrad_-500kms_cube.fits
     # create a rectangle region
     Click Element    data:testid:rectangle-region-shortcut-button
@@ -478,7 +498,7 @@ Rest Frame Conversion - Local Universe CO Cube
 
     # test workspace snapshot
     Test Workspace Snapshot
-    [Teardown]    Kill carta_backend And Close Browser
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Private Preferences
 
 
 Spectral Conversion With CTYPE Having Suffix
@@ -499,3 +519,164 @@ Spectral Conversion With CTYPE Having Suffix
     Element Should Contain    data:testid:spectral-profiler-settings-intensity-unit-dropdown    1E-17 erg/s/cm^2/Ang/spaxel
 
     [Teardown]    Kill carta_backend And Close Browser
+
+
+Spectral Values From Five Kinds Of Axes
+    [Documentation]    Convert the values of an axis to all types with the formulas of the FITS standard.
+    [Setup]    Setup Generated Image Test
+    # the type and the unit, the header, the rest frequency, and the unit of the wavelengths
+    @{axes}=    Evaluate    [("Frequency", "Hz", "FREQ", 1e11, 1e9, 1.02e11, "mm"), ("Radio velocity", "m/s", "VRAD", -2e6, 1e6, 1.02e11, "um^2"), ("Optical velocity", "m/s", "VOPT", -2e6, 1e6, 1.02e11, "mm"), ("Vacuum wavelength", "m", "WAVE", 5e-7, 1e-9, 5.97e14, "nm"), ("Air wavelength", "Angstrom", "AWAV", 5000.0, 10.0, 5.97e14, "Angstrom")]
+    FOR    ${kind}    ${unit}    ${code}    ${first}    ${step}    ${rest_frequency}    ${length}    IN    @{{[item for axis in $axes for item in axis]}}
+        Load Spectral Cube    CTYPE3='${code}'    CRVAL3=${first}    CRPIX3=1.0    CDELT3=${step}    CUNIT3='${unit}'    RESTFRQ=${rest_frequency}    SPECSYS='LSRK'
+        ${values}=    Evaluate    [$first + $step * channel for channel in range(4)]
+        FOR    ${new_kind}    ${new_unit}    IN    Frequency    GHz    Radio velocity    km/s    Optical velocity    km/s
+        ...    Vacuum wavelength    ${length}    Air wavelength    ${length}
+            Select Spectral Option    ${COORDINATE_DROPDOWN}    ${new_kind} (${new_unit})
+            ${expected}=    Convert Spectral Values    ${values}    ${kind}    ${unit}    ${new_kind}    ${new_unit}    ${rest_frequency}
+            Spectral Profile Should Be    x=${expected}    x_label=${new_kind} (${new_unit})    tolerance=1e-9
+        END
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Reference Frames Offered For Header
+    [Documentation]    LSRK and LSRD can always be converted. The motion of the earth needs the time and the site.
+    [Setup]    Setup Generated Image Test
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'
+    Spectral Systems Should Be    LSRK    LSRD
+    Frequency In Other Frame Should Be    LSRK    LSRD
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRD'
+    Spectral Systems Should Be    LSRK    LSRD
+    Frequency In Other Frame Should Be    LSRD    LSRK
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='BARYCENT'
+    Spectral Systems Should Be    BARYCENT
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11
+    Spectral Systems Should Be    Unknown
+    Element Should Be Disabled    ${SYSTEM_DROPDOWN}
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'    DATE-OBS='2020-06-15T12:00:00'    &{SITE_CARDS}
+    Spectral Systems Should Be    LSRK    LSRD    BARYCENT    TOPOCENT
+    Frequency In Other Frame Should Be    LSRK    BARYCENT
+    [Teardown]    Teardown Load Image Test
+
+
+Topocentric Frequency With MJD-OBS
+    [Documentation]    Compare the shift with the motion of the earth around the sun, and the one of the site.
+    [Setup]    Setup Generated Image Test
+    FOR    ${date}    ${mjd}    IN    2020-03-15T12:00:00    58923.5    2020-09-15T06:00:00    59107.25
+        Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'    DATE-OBS='${date}'    MJD-OBS=${mjd}    &{SITE_CARDS}
+        Frequency In Other Frame Should Be    LSRK    TOPOCENT    ${date}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Topocentric Frequency With DATE-OBS
+    [Documentation]    This test fails because of an issue of CARTA: DATE-OBS is only used for images in FK4. For the others, the motion of the
+    ...                earth is the one on 2000-01-01. "Topocentric Frequency With MJD-OBS" has the same check with MJD-OBS.
+    [Setup]    Setup Generated Image Test
+    FOR    ${date}    IN    2020-03-15T12:00:00    2020-09-15T06:00:00
+        Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'    DATE-OBS='${date}'    &{SITE_CARDS}
+        Run Keyword And Continue On Failure    Frequency In Other Frame Should Be    LSRK    TOPOCENT    ${date}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Rest Frame Of All Spectral Types
+    [Documentation]    With a redshift z, the frequency in the rest frame is higher by 1 + z, and the intensity is lower by the same factor.
+    [Setup]    Setup Generated Image Test
+    @{frequencies}=    Evaluate    [1e11 + 1e9 * channel for channel in range(4)]
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=2.05E11    SPECSYS='LSRK'
+    Click Element    ${{$REST_FRAME_SWITCH.replace('AXIS', 'x')}}
+    Click Element    ${{$REST_FRAME_SWITCH.replace('AXIS', 'y')}}
+    Select Spectral Option    data:testid:spectral-profiler-shift-mode-dropdown    Redshift (z)
+    FOR    ${redshift}    IN    1    0.25
+        # letters can get lost if the plot is drawn again at the same time
+        Wait Until Keyword Succeeds    5x    0.3s    Type Redshift    ${redshift}
+        FOR    ${kind}    ${unit}    IN    Frequency    GHz    Radio velocity    km/s    Optical velocity    km/s
+        ...    Vacuum wavelength    mm    Air wavelength    um^2
+            Select Spectral Option    ${COORDINATE_DROPDOWN}    ${kind} (${unit})
+            ${expected}=    Convert Spectral Values    ${frequencies}    Frequency    Hz    ${kind}    ${unit}    ${2.05e11}    redshift=${redshift}
+            Spectral Profile Should Be    x=${expected}    y=${{[1 / (1 + float($redshift))] * 4}}    x_label=${unit}    tolerance=1e-6
+        END
+    END
+    # there is no rest frame for the number of a channel, so the correction of the x-axis is turned off
+    Select Spectral Option    ${COORDINATE_DROPDOWN}    Channel
+    Checkbox Should Not Be Selected    ${{$REST_FRAME_SWITCH.replace('AXIS', 'x')}}//input
+    Spectral Profile Should Be    x=${{[0, 1, 2, 3]}}    y=${{[0.8] * 4}}
+    [Teardown]    Teardown Load Image Test
+
+
+Cursor Information Without Rest Frequency
+    [Documentation]    This test fails because of an issue of CARTA: it shows a velocity of 299492.6658 km/s if there is no rest frequency.
+    [Setup]    Setup Generated Image Test
+    Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 100.0000 GHz
+    # 299792.458 * (1 - 100 / 102)
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Velocity: 5878.2835 km/s
+    Load Spectral Cube    &{FREQUENCY_AXIS}    SPECSYS='LSRK'
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 100.0000 GHz
+    ${coordinates}=    Get List Items    ${COORDINATE_DROPDOWN}
+    Should Not Contain    ${coordinates}    Radio velocity (km/s)
+    Element Should Not Contain    ${VIEWER_CURSOR_INFO_BAR}    Velocity
+    [Teardown]    Teardown Load Image Test
+
+
+Cursor Information Of Wavelength
+    [Documentation]    This test fails because of an issue of CARTA: a wavelength in m is shown with four decimal places, as "0.0000 m".
+    [Setup]    Setup Generated Image Test
+    Load Spectral Cube    CTYPE3='WAVE'    CRVAL3=5000.0    CRPIX3=1.0    CDELT3=10.0    CUNIT3='Angstrom'    SPECSYS='LSRK'
+    Cursor Wavelength Should Be    5e-7
+    Load Spectral Cube    CTYPE3='WAVE'    CRVAL3=5E-7    CRPIX3=1.0    CDELT3=1E-9    CUNIT3='m'    SPECSYS='LSRK'
+    Cursor Wavelength Should Be    5e-7
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Load Spectral Cube
+    [Documentation]    Create and load a cube with four channels. Open the settings of the spectral profiler for the first one.
+    [Arguments]    &{cards}
+    ${index}=    Evaluate    len(os.listdir($TEST_FOLDER))    modules=os
+    Create FITS File    ${TEST_FOLDER}/cube_${index}.fits    -32    1.0 + 0 * x    60    50    4    &{SKY}    &{cards}
+    Load Generated Image    cube_${index}.fits
+    IF    ${index}    Move Cursor To Edge Of Image    ELSE    Open Spectral Profiler
+
+Select Spectral Option
+    [Documentation]    Select an option. "(Native WCS)" follows the label of the type in the header.
+    [Arguments]    ${dropdown}    ${label}
+    Set Selenium Speed    0
+    ${options}=    Get List Items    ${dropdown}
+    ${matching}=    Evaluate    [option for option in $options if option in ($label, $label + ' (Native WCS)')]
+    Should Not Be Empty    ${matching}    msg="${label}" is not in the list ${options}
+    Select From List By Label    ${dropdown}    ${matching}[0]
+    Set Selenium Speed    ${DELAY}
+
+Spectral Systems Should Be
+    [Arguments]    @{expected}
+    ${systems}=    Get List Items    ${SYSTEM_DROPDOWN}
+    Lists Should Be Equal    ${systems}    ${expected}    ignore_order=True
+
+Frequency In Other Frame Should Be
+    [Documentation]    Convert the frequencies of the cube to another reference frame. The date is only needed for the topocentric one.
+    [Arguments]    ${system}    ${new_system}    ${date}=${None}
+    Select Spectral Option    ${COORDINATE_DROPDOWN}    Frequency (GHz)
+    Select Spectral Option    ${SYSTEM_DROPDOWN}    ${new_system}
+    ${expected}=    Create List
+    FOR    ${frequency}    IN    100    101    102    103
+        ${value}=    Convert Reference Frame    ${frequency}    ${system}    ${new_system}    270    30    ${date}    ${SITE}
+        Append To List    ${expected}    ${value}
+    END
+    # 0.03 km/s
+    Spectral Profile Should Be    x=${expected}    x_label=[${new_system}] Frequency (GHz)    tolerance=1e-7
+
+Type Redshift
+    [Arguments]    ${redshift}
+    Fill Input Field    data:testid:spectral-profiler-redshift-input    ${redshift}
+    Sleep    0.3
+    Element Attribute Value Should Be    data:testid:spectral-profiler-redshift-input    value    ${redshift}
+
+Cursor Wavelength Should Be
+    [Documentation]    Compare the wavelength next to the cursor, which can be in any unit, with a value in m.
+    [Arguments]    ${expected}
+    ${text}=    Get Text    ${VIEWER_CURSOR_INFO_BAR}
+    ${value}    ${unit}=    Evaluate    re.search(r'wavelength \\(LSRK\\): (\\S+) (\\w+)', $text).groups()    modules=re
+    ${wavelength}=    Evaluate    float($value) * {'m': 1, 'mm': 1e-3, 'um': 1e-6, 'nm': 1e-9, 'Angstrom': 1e-10}[$unit]
+    Numbers Should Be Close    ${{[$wavelength]}}    ${{[$expected]}}    1e-3

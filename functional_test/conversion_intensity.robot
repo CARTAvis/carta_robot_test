@@ -1,6 +1,25 @@
 *** Settings ***
 Documentation     Test conversions of intensity units
 Resource          ../resource.robot
+Library           ../utilities/ConversionLibrary.py
+Library           ../utilities/FitsLibrary.py
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
+
+
+*** Variables ***
+# a cube with the value 1 in the first channel, 2 in the second one, and so on. The pixels are 0.5 arcsec wide
+${CUBE}    1.0 + np.indices(x.shape)[0]
+&{SKY}    CTYPE1='RA---SIN'    CRVAL1=150.0    CRPIX1=31.0    CDELT1=-0.000138888888889    CUNIT1='deg'
+...    CTYPE2='DEC--SIN'    CRVAL2=40.0    CRPIX2=26.0    CDELT2=0.000138888888889    CUNIT2='deg'    RADESYS='ICRS'
+&{HEADER}    &{SKY}    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E10    CUNIT3='Hz'    RESTFRQ=1.02E11    SPECSYS='LSRK'
+@{FREQUENCIES}    ${1e11}    ${1.1e11}    ${1.2e11}    ${1.3e11}
+# 4 x 2 arcsec
+&{BEAM}    BMAJ=0.00111111111111    BMIN=0.000555555555556    BPA=0.0
+@{BEAM_UNITS}    Jy/beam    mJy/beam    uJy/beam    MJy/sr    Jy/arcsec^2    mJy/arcsec^2    uJy/arcsec^2    K    mK
+@{PIXEL_UNITS}    MJy/pixel    Jy/pixel    mJy/pixel    uJy/pixel    MJy/sr    Jy/arcsec^2    mJy/arcsec^2    uJy/arcsec^2
+${UNIT_DROPDOWN}    data:testid:spectral-profiler-settings-intensity-unit-dropdown
+
 
 *** Test Cases ***
 Intensity Unit Conversion from Jy/beam
@@ -391,3 +410,180 @@ Intensity Unit Conversion from Jy/beam with Per-Plane-Beam
     Wait Until Page Does Not Contain    No stats data
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    1.319290442279e-2 Jy                     
     [Teardown]    Kill carta_backend And Close Browser
+
+
+Intensity Of Channels In All Units
+    [Documentation]    The temperature depends on the frequency of the channel.
+    [Setup]    Setup Generated Image Test
+    FOR    ${unit}    IN    Jy/beam    mJy/beam    K
+        ${name}=    Create Cube    ${unit}    &{HEADER}    &{BEAM}
+        Load Generated Image    ${name}
+        Open Spectral Profiler If Needed
+        Intensity Units Should Be    ${BEAM_UNITS}
+        FOR    ${new_unit}    IN    @{BEAM_UNITS}
+            Converted Intensity Should Be    ${unit}    ${new_unit}    beams=${{[4, 2]}}
+        END
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Intensity With Beams Of Channels And Polarizations
+    [Setup]    Setup Generated Image Test
+    # the beams of the polarization I, then the ones of Q
+    ${beams}=    Evaluate    [[(4 + c + 10 * p, 2 + c, 0) for c in range(4)] for p in range(2)]
+    Create FITS File    ${TEST_FOLDER}/beams.fits    -32    1.0 + np.indices(x.shape)[1]    60    50    4    2    &{HEADER}    BUNIT='Jy/beam'
+    ...    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0    CASAMBM=T
+    Append Beam Table    ${TEST_FOLDER}/beams.fits    ${beams}
+    Load Generated Image    beams.fits
+    Open Spectral Profiler If Needed
+    FOR    ${polarization}    IN RANGE    2
+        IF    ${polarization}    Go To Next Polarization    1
+        FOR    ${new_unit}    IN    K    MJy/sr    Jy/arcsec^2
+            Converted Intensity Should Be    Jy/beam    ${new_unit}    beams=${{[beam[:2] for beam in $beams[$polarization]]}}
+        END
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Surface Brightness And Intensity Per Pixel
+    [Setup]    Setup Generated Image Test
+    # with a beam, a surface brightness can be converted to all units
+    ${name}=    Create Cube    MJy/sr    &{HEADER}    &{BEAM}
+    Load Generated Image    ${name}
+    Open Spectral Profiler If Needed
+    ${units}=    Create List    MJy/sr    Jy/arcsec^2    mJy/arcsec^2    uJy/arcsec^2    Jy/beam    mJy/beam    uJy/beam    K    mK
+    ...    MJy/pixel    Jy/pixel    mJy/pixel    uJy/pixel
+    Intensity Units Should Be    ${units}
+    FOR    ${new_unit}    IN    @{units}
+        Converted Intensity Should Be    MJy/sr    ${new_unit}    beams=${{[4, 2]}}    pixel=${{[0.5, 0.5]}}
+    END
+    # pixels of 0.5 x 1 arcsec
+    ${changed}=    Copy Dictionary    ${HEADER}
+    Set To Dictionary    ${changed}    CDELT2=0.000277777777778
+    ${name}=    Create Cube    Jy/pixel    &{changed}
+    Load Generated Image    ${name}
+    Open Spectral Profiler If Needed
+    Intensity Units Should Be    ${PIXEL_UNITS}
+    FOR    ${new_unit}    IN    @{PIXEL_UNITS}
+        Converted Intensity Should Be    Jy/pixel    ${new_unit}    pixel=${{[0.5, 1]}}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Flux Density Of Region In All Units
+    [Documentation]    The flux density of a region is in Jy for all units with Jy. For a temperature it is the integral over the area.
+    [Setup]    Setup Generated Image Test
+    FOR    ${unit}    IN    Jy/beam    K
+        ${name}=    Create Cube    ${unit}    &{HEADER}    &{BEAM}
+        Load Generated Image    ${name}
+        # it covers 11 x 7 pixels
+        Create Rectangle Region    30    25    11    7
+        Open Spectral Profiler    statistic=fluxdensity
+        FOR    ${new_unit}    IN    @{BEAM_UNITS}
+            Select From List By Value    ${UNIT_DROPDOWN}    ${new_unit}
+            ${flux_unit}    ${expected}=    Get Flux Densities    ${{[77 * value for value in range(1, 5)]}}    ${unit}    ${new_unit}    ${FREQUENCIES}    ${{[4, 2]}}    ${{[0.5, 0.5]}}
+            Spectral Profile Should Be    y=${expected}    y_label=(${flux_unit})    tolerance=2e-4
+        END
+        # it covers the image
+        Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Spellings Of Intensity Units And Spectral Axes
+    [Documentation]    The conversion must work for other spellings of the units, and if the frequency is in GHz or comes from the velocity.
+    [Setup]    Setup Generated Image Test
+    # the unit in the header, and the same one in CARTA
+    FOR    ${spelling}    ${unit}    IN    JY/BEAM    Jy/beam    Jy beam-1    Jy/beam    mjy/beam    mJy/beam    Kelvin    K    MJY/SR    MJy/sr
+        ${name}=    Create Cube    ${spelling}    &{HEADER}    &{BEAM}
+        Load Generated Image    ${name}
+        Open Spectral Profiler If Needed
+        Converted Intensity Should Be    ${unit}    mJy/arcsec^2    beams=${{[4, 2]}}
+        Converted Intensity Should Be    ${unit}    K    beams=${{[4, 2]}}
+    END
+    ${changed}=    Copy Dictionary    ${HEADER}
+    Set To Dictionary    ${changed}    CRVAL3=100.0    CDELT3=10.0    CUNIT3='GHz'
+    ${name}=    Create Cube    Jy/beam    &{changed}    &{BEAM}
+    Load Generated Image    ${name}
+    Open Spectral Profiler If Needed
+    Converted Intensity Should Be    Jy/beam    K    beams=${{[4, 2]}}
+    Set To Dictionary    ${changed}    CTYPE3='VRAD'    CRVAL3=-2E7    CDELT3=1E7    CUNIT3='m/s'
+    ${name}=    Create Cube    Jy/beam    &{changed}    &{BEAM}
+    Load Generated Image    ${name}
+    Open Spectral Profiler If Needed
+    ${frequencies}=    Evaluate    [1.02e11 * (1 - velocity / 299792.458) for velocity in (-20000, -10000, 0, 10000)]
+    Converted Intensity Should Be    Jy/beam    K    beams=${{[4, 2]}}    frequencies=${frequencies}
+    [Teardown]    Teardown Load Image Test
+
+
+Temperature Of Cube With Velocity In km/s
+    [Documentation]    This test fails because of an issue of CARTA: the frequency of a channel is calculated from the velocity as if it were in
+    ...                m/s. "Spellings Of Intensity Units And Spectral Axes" has the same check with m/s.
+    [Setup]    Setup Generated Image Test
+    ${changed}=    Copy Dictionary    ${HEADER}
+    Set To Dictionary    ${changed}    CTYPE3='VRAD'    CRVAL3=-20000.0    CDELT3=10000.0    CUNIT3='km/s'
+    ${name}=    Create Cube    Jy/beam    &{changed}    &{BEAM}
+    Load Generated Image    ${name}
+    Open Spectral Profiler If Needed
+    ${frequencies}=    Evaluate    [1.02e11 * (1 - velocity / 299792.458) for velocity in (-20000, -10000, 0, 10000)]
+    Converted Intensity Should Be    Jy/beam    K    beams=${{[4, 2]}}    frequencies=${frequencies}
+    [Teardown]    Teardown Load Image Test
+
+
+Conversion From Jy/arcsec2
+    [Documentation]    This test fails because of an issue of CARTA: the backend writes the unit as "Jy/arcsec2", but the frontend expects
+    ...                "Jy/arcsec^2", so that there is no other unit.
+    [Setup]    Setup Generated Image Test
+    ${name}=    Create Cube    Jy/arcsec^2    &{HEADER}    &{BEAM}
+    Load Generated Image    ${name}
+    Open Spectral Profiler If Needed
+    ${units}=    Get List Items    ${UNIT_DROPDOWN}
+    Should Contain    ${units}    MJy/sr
+    Converted Intensity Should Be    Jy/arcsec^2    MJy/sr
+    Converted Intensity Should Be    Jy/arcsec^2    K
+    [Teardown]    Teardown Load Image Test
+
+
+Selected Unit Of Intensity
+    [Documentation]    The values must be in the unit that is selected in the settings, also if the unit of the image is not in the list. This
+    ...                test fails because of an issue of CARTA for "MJy/beam" and "mJy/sr": the first unit in the list is shown.
+    [Setup]    Setup Generated Image Test
+    FOR    ${unit}    IN    mJy/beam    MJy/beam    mJy/sr
+        ${name}=    Create Cube    ${unit}    &{HEADER}    &{BEAM}
+        Load Generated Image    ${name}
+        Open Spectral Profiler If Needed
+        ${selected}=    Get Selected List Value    ${UNIT_DROPDOWN}
+        ${expected}=    Convert Intensities    ${{[1, 2, 3, 4]}}    ${unit}    ${selected}    ${FREQUENCIES}    ${{[4, 2]}}
+        Run Keyword And Continue On Failure    Spectral Profile Should Be    y=${expected}    y_label=(${selected})    tolerance=2e-4
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Create Cube
+    [Documentation]    Create a cube with four channels in the private folder. Return its name.
+    [Arguments]    ${unit}    &{header}
+    ${index}=    Evaluate    len(os.listdir($TEST_FOLDER))    modules=os
+    Create FITS File    ${TEST_FOLDER}/cube_${index}.fits    -32    ${CUBE}    60    50    4    &{header}    BUNIT='${unit}'
+    RETURN    cube_${index}.fits
+
+Open Spectral Profiler If Needed
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${SPECTRAL_PROFILER_PLOT}
+    IF    ${is_open}    Move Cursor To Edge Of Image    ELSE    Open Spectral Profiler
+
+Intensity Units Should Be
+    [Arguments]    ${expected}
+    Wait Until Keyword Succeeds    5s    0.2s    Intensity Units Should Be Now    ${expected}
+
+Intensity Units Should Be Now
+    [Arguments]    ${expected}
+    ${units}=    Get List Items    ${UNIT_DROPDOWN}
+    Lists Should Be Equal    ${units}    ${expected}    ignore_order=True
+
+Converted Intensity Should Be
+    [Documentation]    Select a unit, and compare the values of the four channels, which are 1, 2, 3 and 4 in the unit of the image. The
+    ...                tolerance is for the rounded constant that CARTA uses for the temperature.
+    [Arguments]    ${unit}    ${new_unit}    ${beams}=${{[4, 2]}}    ${pixel}=${{[0.5, 0.5]}}    ${frequencies}=${FREQUENCIES}
+    Wait Until Keyword Succeeds    5s    0.2s    Select From List By Value    ${UNIT_DROPDOWN}    ${new_unit}
+    ${expected}=    Convert Intensities    ${{[1, 2, 3, 4]}}    ${unit}    ${new_unit}    ${frequencies}    ${beams}    ${pixel}
+    Spectral Profile Should Be    y=${expected}    y_label=(${new_unit})    tolerance=2e-4
