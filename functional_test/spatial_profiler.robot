@@ -799,58 +799,6 @@ Profile Should Be Drawn At
         PNG Two Pixels Should Have Matched RGBA    ${image}    ${first_pixel},${pixel}
     END
 
-Create Point Region
-    [Arguments]    ${x}    ${y}
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element    ${VIEWER_DIV}
-    Double Click Element    ${VIEWER_DIV}
-    Set Region Properties In Image Coordinate    X Coordinate=${x}    Y Coordinate=${y}
-    Move Mouse Off The Plots
-
-Move Mouse Off The Plots
-    [Documentation]    With the mouse on a plot, the widget shows the cursor of the plot instead of the region.
-    Mouse Over    data:testid:image-view-header-title
-
-Create Polyline Region
-    [Documentation]    Create a polyline region with three points. The offsets are from the center of the viewer in screen pixels.
-    [Arguments]    @{offsets}
-    Click Element    ${POLYLINE_REGION_SHORTCUT_BUTTON}
-    FOR    ${x_offset}    ${y_offset}    IN    @{offsets}
-        Click Element At Coordinates    ${VIEWER_DIV}    ${x_offset}    ${y_offset}
-    END
-    # a double click completes the region
-    Double Click Element At Offset    ${VIEWER_DIV}    ${offsets}[-2]    ${offsets}[-1]
-    Move Mouse Off The Plots
-
-Create Line Region
-    [Documentation]    Create a line region with the given start and end in pixels of the image.
-    [Arguments]    ${x_start}    ${y_start}    ${x_end}    ${y_end}
-    Click Element    ${LINE_REGION_SHORTCUT_BUTTON}
-    # the start is not at the center, where another region can be
-    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, 60, 90).click_and_hold().move_by_offset(50, 30).move_by_offset(50, 30).release()
-    Double Click Element At Offset    ${VIEWER_DIV}    110    120
-    Set Line Coordinates    ${x_start}    ${y_start}    ${x_end}    ${y_end}
-
-Set Line Coordinates
-    [Documentation]    Fill in the start and the end in the open region dialog of a line, and close it.
-    [Arguments]    ${x_start}    ${y_start}    ${x_end}    ${y_end}
-    ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
-    Click Element    ${dialog}//*[contains(text(), "Image")]
-    FOR    ${name}    ${index}    ${value}    IN
-    ...    X    1    ${x_start}    Y    1    ${y_start}    X    2    ${x_end}    Y    2    ${y_end}
-        ${field}=    Set Variable    (${dialog}//input[@placeholder="${name} Coordinate"])[${index}]
-        Clear Input Field    ${field}
-        Press Keys    None    ${value}    TAB
-    END
-    Click Element    data:testid:region-dialog-header-close-button
-    Move Mouse Off The Plots
-
-Open Region Dialog From Region List
-    [Arguments]    ${row}
-    Click Element    //*[contains(text(), "Region List")]
-    Double Click Element    data:testid:region-list-table-row-${row}
-    Wait Until Page Contains Element    data:testid:region-dialog-delete-button
-
 Select In Spatial Profiler
     [Documentation]    Select an option of the "image", "region" or "polarization" dropdown.
     [Arguments]    ${category}    ${option}    ${widget}=0
@@ -909,36 +857,6 @@ Matched Profiles Should Be At Same Pixel
     Spatial Info Should Contain    Image: ${x} px    widget=0
     Spatial Info Should Contain    Image: ${y} px    widget=1
     RETURN    ${y}
-
-Export Spatial Profiles
-    [Documentation]    Export the data of the plot. Return the lines of each file with the first line as the key, such as
-    ...                "image_IQU.fits X profile".
-    [Arguments]    ${widget}=0    ${n_files}=1
-    Empty Directory    ${DOWNLOAD_FOLDER}
-    # the toolbar shows up when the mouse is on the plot
-    Mouse Over    css:[data-testid="spatial-profiler-${widget}-content"] .annotation-stage
-    Click Element    css:[data-testid="spatial-profiler-${widget}-content"] .profiler-toolbar [data-icon="th"]
-    Mouse Over    data:testid:spatial-profiler-${widget}-header-title
-    ${files}=    Wait Until Keyword Succeeds    10s    0.2s    Number Of Downloads Should Be    ${n_files}    *.tsv
-    &{profiles}=    Create Dictionary
-    FOR    ${file}    IN    @{files}
-        ${content}=    Get File    ${DOWNLOAD_FOLDER}/${file}
-        @{lines}=    Split To Lines    ${content}
-        ${title}=    Evaluate    $lines[0][2:]
-        # the file name has the same name and the time
-        ${file_name}=    Evaluate    $title.replace(' ', '-')
-        Should Match    ${file}    ${file_name}-20??-??-??-??-??-??*.tsv
-        Set To Dictionary    ${profiles}    ${title}=${lines}
-    END
-    Length Should Be    ${profiles}    ${n_files}
-    RETURN    ${profiles}
-
-Get Exported Data
-    [Documentation]    Return the data of a file as a list of (x, y).
-    [Arguments]    ${profiles}    ${title}
-    Dictionary Should Contain Key    ${profiles}    ${title}
-    ${data}=    Evaluate    [tuple(float(value) for value in line.split('\\t')) for line in $profiles[$title] if not line.startswith('#')]
-    RETURN    ${data}
 
 Exported Comment Should Be
     [Arguments]    ${profiles}    ${title}    ${comment}
