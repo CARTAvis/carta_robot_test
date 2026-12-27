@@ -1,6 +1,19 @@
 *** Settings ***
 Documentation     Test conversions of wcs
 Resource          ../resource.robot
+Library           ../utilities/ConversionLibrary.py
+Library           ../utilities/FitsLibrary.py
+
+
+*** Variables ***
+# an image of 120 x 100 pixels with a width of 0.5 arcsec. The coordinates are 150, 40 at the pixel 60, 50
+&{HEADER}    CTYPE1='RA---SIN'    CRVAL1=150.0    CRPIX1=61.0    CUNIT1='deg'    CTYPE2='DEC--SIN'    CRVAL2=40.0    CRPIX2=51.0    CUNIT2='deg'
+...    BUNIT='Jy/beam'
+&{SCALE}    CDELT1=-0.000138888888889    CDELT2=0.000138888888889
+${REGION_DIALOG}    //*[@data-testid="region-dialog"]
+${X_WCS}    (${REGION_DIALOG}//input[@placeholder="X WCS coordinate"])[1]
+${Y_WCS}    (${REGION_DIALOG}//input[@placeholder="Y WCS coordinate"])[1]
+
 
 *** Test Cases ***
 WCS Conversion from FK5 J2000
@@ -544,3 +557,176 @@ WCS Degree to Sexagesimal
     # check text in cursor info bar
     Element Text Should Be    ${VIEWER_CURSOR_INFO_BAR}    WCS: (5:37:37, -21:55:19); Image: (1764, 1470); Value: 0.0 Jy/beam
     [Teardown]    Kill carta_backend And Close Browser
+
+
+Coordinates In All Sky Systems
+    [Documentation]    Convert the coordinates of a point region from each system of an image to all systems.
+    [Setup]    Setup Generated Image Test
+    # the system, and its entries in the header. Without RADESYS it is ICRS
+    @{images}=    Evaluate    [("ICRS", {"RADESYS": "'ICRS'"}), ("ICRS", {}), ("FK5", {"RADESYS": "'FK5'", "EQUINOX": 2000.0}), ("FK4", {"RADESYS": "'FK4'", "EQUINOX": 1950.0}), ("FK5 J2010", {"RADESYS": "'FK5'", "EQUINOX": 2010.0}), ("Galactic", {"CTYPE1": "'GLON-SIN'", "CTYPE2": "'GLAT-SIN'"}), ("Ecliptic", {"CTYPE1": "'ELON-SIN'", "CTYPE2": "'ELAT-SIN'"})]
+    FOR    ${index}    ${image}    IN ENUMERATE    @{images}
+        ${cards}=    Evaluate    {**$HEADER, **$SCALE, **$image[1]}
+        Create FITS File    ${TEST_FOLDER}/sky_${index}.fits    -32    x    120    100    &{cards}
+        Load Generated Image    sky_${index}.fits
+        Create Point Region At Reference Pixel
+        FOR    ${system}    IN    Auto    ICRS    FK5    FK4    Galactic    Ecliptic
+            Select Sky System    ${system}
+            # FK5 has the equinox of the image
+            ${target}=    Evaluate    $image[0] if $system == 'Auto' or $image[0].startswith($system) else $system
+            ${expected}=    Convert Sky Coordinates    150    40    ${image}[0]    ${target}
+            ${longitude}    ${latitude}=    Get World Coordinates
+            Sky Coordinates Should Be Close    ${longitude}    ${latitude}    ${expected}    tolerance=0.1
+        END
+        Click Element    data:testid:region-dialog-header-close-button
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Region Position Typed In World Coordinates
+    [Setup]    Setup Generated Image Test
+    Load Rotated Image    0
+    Create Point Region At Reference Pixel
+    Typed Position Should Be    150.004    40.003    ICRS    rotation=0
+    Typed Position Should Be    149.997    39.998    ICRS    rotation=0
+    # pixels of 0.5 x 1 arcsec
+    Load Rotated Image    0    CDELT2=0.000277777777778
+    Create Point Region At Reference Pixel
+    Typed Position Should Be    150.004    40.003    ICRS    rotation=0    scale=${{[0.5, 1]}}
+    Load Rotated Image    180
+    Create Point Region At Reference Pixel
+    Typed Position Should Be    150.004    40.003    ICRS    rotation=180
+    Load Rotated Image    30
+    Create Point Region At Reference Pixel
+    Typed Position Should Be    150.004    40.003    ICRS    rotation=30
+    FOR    ${system}    IN    FK5    FK4    Galactic    Ecliptic
+        Typed Position Should Be    149.997    40.002    ${system}    rotation=30
+        Typed Position Should Be    150.003    39.998    ${system}    rotation=30
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Region Size In Angular Units
+    [Setup]    Setup Generated Image Test
+    # pixels of 0.5 x 1 arcsec
+    Load Rotated Image    0    CDELT2=0.000277777777778
+    Create Rectangle Region    60    50    20    10
+    Open Region Dialog From Region List    2
+    Click Element    ${REGION_DIALOG}//label[normalize-space()="World"]
+    Region Size Should Be    10    10
+    # the text, and the size in arcsec. Without a unit it is in arcsec
+    FOR    ${text}    ${size}    IN    15"    15    0.5'    30    0.005deg    18    0.003 deg    10.8    12    12    7.25    7.25
+        Type In Region Dialog    ${REGION_DIALOG}//input[@placeholder="Width"]    ${text}
+        Region Size Should Be    ${size}    10
+    END
+    Type In Region Dialog    ${REGION_DIALOG}//input[@placeholder="Height"]    0.3'
+    Region Size Should Be    7.25    18
+    # the size in pixels is converted too
+    Click Element    ${REGION_DIALOG}//label[normalize-space()="Image"]
+    Type In Region Dialog    ${REGION_DIALOG}//input[@placeholder="Width"]    26
+    Type In Region Dialog    ${REGION_DIALOG}//input[@placeholder="Height"]    8
+    Click Element    ${REGION_DIALOG}//label[normalize-space()="World"]
+    Region Size Should Be    13    8
+    [Teardown]    Teardown Load Image Test
+
+
+Invalid Coordinates And Sizes Of Region
+    [Documentation]    The region must not change, and the old value must come back.
+    [Setup]    Setup Generated Image Test
+    Load Rotated Image    0
+    Create Rectangle Region    60    50    20    10
+    Open Region Dialog From Region List    2
+    Click Element    ${REGION_DIALOG}//label[normalize-space()="World"]
+    FOR    ${input}    ${text}    IN
+    ...    ${X_WCS}    abc    ${X_WCS}    10:00    ${X_WCS}    150.001    ${X_WCS}    10:00:01:00
+    ...    ${Y_WCS}    abc    ${Y_WCS}    40:00:75    ${Y_WCS}    40:61:00    ${Y_WCS}    40.001
+    ...    ${REGION_DIALOG}//input[@placeholder="Width"]    abc    ${REGION_DIALOG}//input[@placeholder="Width"]    -3"
+    ...    ${REGION_DIALOG}//input[@placeholder="Width"]    0    ${REGION_DIALOG}//input[@placeholder="Height"]    20 parsec
+        ${old_value}=    Get Value    ${input}
+        Type In Region Dialog    ${input}    ${text}
+        ${value}=    Get Value    ${input}
+        Should Be Equal    ${value}    ${old_value}    msg=The value after "${text}" is wrong
+        Region Position Should Be    60    50
+        Region Size Should Be    10    5
+    END
+    # valid ones still work
+    Type In Region Dialog    ${Y_WCS}    40:00:05
+    Region Position Should Be    60    60
+    [Teardown]    Teardown Load Image Test
+
+
+Region Position Typed In Image Rotated By 90 Degrees
+    [Documentation]    This test fails because of an issue of CARTA: a new x coordinate is ignored if only the position along the y axis
+    ...                changes, and the same for y. "Region Position Typed In World Coordinates" has the same check for other angles.
+    [Setup]    Setup Generated Image Test
+    Load Rotated Image    90
+    Create Point Region At Reference Pixel
+    Typed Position Should Be    150.004    40.003    ICRS    rotation=90
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Load Rotated Image
+    [Documentation]    Create and load an image in ICRS. The north is rotated clockwise from the y axis.
+    [Arguments]    ${rotation}    &{changes}
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${REGION_DIALOG}
+    IF    ${is_open}    Click Element    data:testid:region-dialog-header-close-button
+    ${index}=    Evaluate    len(os.listdir($TEST_FOLDER))    modules=os
+    ${cards}=    Evaluate    {**$HEADER, **$SCALE, "RADESYS": "'ICRS'", **$changes}
+    ${cos}    ${sin}=    Evaluate    [f'{function(math.radians(${rotation})):.12f}' for function in (math.cos, math.sin)]    modules=math
+    ${minus_sin}=    Evaluate    f'{-float($sin):.12f}'
+    &{matrix}=    Create Dictionary    PC1_1=${cos}    PC1_2=${minus_sin}    PC2_1=${sin}    PC2_2=${cos}
+    Create FITS File    ${TEST_FOLDER}/rotated_${index}.fits    -32    x    120    100    &{cards}    &{matrix}
+    Load Generated Image    rotated_${index}.fits
+
+Create Point Region At Reference Pixel
+    [Documentation]    Create a point region at 60, 50, and leave its dialog open with world coordinates.
+    Create Point Region    60    50
+    Open Region Dialog From Region List    2
+    Click Element    ${REGION_DIALOG}//label[normalize-space()="World"]
+    Wait Until Page Contains Element    ${X_WCS}
+
+Select Sky System
+    [Arguments]    ${system}
+    Set Selenium Speed    0
+    Select From List By Label    ${REGION_DIALOG}//*[contains(@class, "coordinate-panel")]//select    ${system}
+    Set Selenium Speed    ${DELAY}
+
+Get World Coordinates
+    ${values}=    Execute Javascript    return ['X', 'Y'].map(axis => document.querySelector(`[data-testid="region-dialog"] input[placeholder="\${axis} WCS coordinate"]`).value);
+    RETURN    ${values}
+
+Type In Region Dialog
+    [Arguments]    ${input}    ${text}
+    Clear Input Field    ${input}
+    Press Keys    None    ${text}    TAB
+    Sleep    0.3
+
+Typed Position Should Be
+    [Documentation]    Type the coordinates of a direction, which is given in degrees in ICRS, in another system.
+    [Arguments]    ${longitude}    ${latitude}    ${system}    ${rotation}    ${scale}=${{[0.5, 0.5]}}
+    Select Sky System    ${system}
+    ${coordinates}=    Convert Sky Coordinates    ${longitude}    ${latitude}    ICRS    ${system}
+    ${x_text}    ${y_text}=    Format Sky Coordinates    ${coordinates}[0]    ${coordinates}[1]    ${system}
+    Type In Region Dialog    ${X_WCS}    ${x_text}
+    Type In Region Dialog    ${Y_WCS}    ${y_text}
+    ${x}    ${y}=    Get Pixel At Sky Offset    ${longitude}    ${latitude}    ${{[150, 40]}}    ${{[60, 50]}}    ${scale}    ${rotation}
+    Region Position Should Be    ${x}    ${y}
+
+Region Position Should Be
+    [Documentation]    Compare the center in pixels, which is shown next to the world coordinates.
+    [Arguments]    ${x}    ${y}
+    ${text}=    Get Text    (${REGION_DIALOG}//*[contains(@class, "info-string")])[1]
+    ${position}=    Evaluate    [float(value) for value in re.search(r'\\((\\S+) px, (\\S+) px\\)', $text).groups()]    modules=re
+    # 0.1 arcsec
+    Values Should Match    ${position}    ${{[$x, $y]}}    0.2
+
+Region Size Should Be
+    [Documentation]    Compare the size in arcsec.
+    [Arguments]    ${width}    ${height}
+    ${actual}=    Create List
+    FOR    ${name}    IN    Width    Height
+        ${value}=    Get Value    ${REGION_DIALOG}//input[@placeholder="${name}"]
+        Should End With    ${value}    "
+        Append To List    ${actual}    ${{$value[:-1]}}
+    END
+    Values Should Match    ${actual}    ${{[$width, $height]}}    1e-3

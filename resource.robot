@@ -1232,6 +1232,66 @@ Load Generated Image
     Click File Browser Button    ${button}
     Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}
 
+Open Spectral Profiler
+    [Documentation]    Open a spectral profiler and its settings. The widget shows the profile at the cursor, so the mouse is moved to the image
+    ...                first. The statistic of a region, such as "fluxdensity", is selected before the settings cover it.
+    [Arguments]    ${statistic}=${None}
+    Move Cursor To Edge Of Image
+    Click Element    id:SpectralProfilerButton
+    Wait Until Page Contains Element    ${SPECTRAL_PROFILER_PLOT}
+    IF    $statistic
+        Click Element    data:testid:spectral-profiler-statistic-dropdown
+        Click Element    data:testid:spectral-profiler-statistic-dropdown-${statistic}
+    END
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
+    Wait Until Page Contains Element    data:testid:spectral-profiler-coordinate-dropdown
+
+Move Cursor To Edge Of Image
+    [Documentation]    Move the mouse to the upper edge of the image, which is not covered by a spectral profiler, until its value is shown.
+    Wait Until Keyword Succeeds    10s    0.2s    Cursor Should Be At Edge Of Image
+
+Cursor Should Be At Edge Of Image
+    # the position is updated after a small step
+    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, -10, -184).move_by_offset(5, 0)
+    Sleep    0.3
+    Element Should Not Contain    ${VIEWER_CURSOR_INFO_BAR}    NaN
+
+Export Spectral Profile
+    [Documentation]    Export the only profile in the first spectral profiler. Return its x and y values, and the labels of the axes. The suite
+    ...                has to use a private download folder.
+    Empty Directory    ${DOWNLOAD_FOLDER}
+    # the toolbar shows up when the mouse is on the plot. The settings cover the left part of it
+    Perform Mouse Actions    css:[data-testid="spectral-profiler-0-content"] .annotation-stage    .move_to_element_with_offset($element, 280, 0)
+    Click Element    css:[data-testid="spectral-profiler-0-content"] .profiler-toolbar [data-icon="th"]
+    Mouse Over    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    ${files}=    Wait Until Keyword Succeeds    5s    0.2s    Number Of Downloads Should Be    1    *.tsv
+    ${content}=    Get File    ${DOWNLOAD_FOLDER}/${files}[0]
+    ${data}=    Evaluate    [[float(value) for value in line.split('\\t')] for line in $content.splitlines() if not line.startswith('#')]
+    ${labels}=    Evaluate    [re.search(rf'# {axis}Label: (.*)', $content).group(1) for axis in 'xy']    modules=re
+    RETURN    ${{[row[0] for row in $data]}}    ${{[row[1] for row in $data]}}    ${labels}
+
+Spectral Profile Should Be
+    [Documentation]    Wait until the exported profile has the expected values, and the labels of the axes contain the texts.
+    [Arguments]    ${x}=${None}    ${y}=${None}    ${x_label}=${EMPTY}    ${y_label}=${EMPTY}    ${tolerance}=1e-6
+    Wait Until Keyword Succeeds    8s    0.3s    Spectral Profile Should Be Now    ${x}    ${y}    ${x_label}    ${y_label}    ${tolerance}
+
+Spectral Profile Should Be Now
+    [Arguments]    ${x}    ${y}    ${x_label}    ${y_label}    ${tolerance}
+    ${actual_x}    ${actual_y}    ${labels}=    Export Spectral Profile
+    Should Contain    ${labels}[0]    ${x_label}
+    Should Contain    ${labels}[1]    ${y_label}
+    IF    $x is not None    Numbers Should Be Close    ${actual_x}    ${x}    ${tolerance}
+    IF    $y is not None    Numbers Should Be Close    ${actual_y}    ${y}    ${tolerance}
+
+Load Generated Images
+    [Documentation]    Load several images from the private folder together.
+    [Arguments]    ${filter}    @{names}
+    Open File Browser    Open Image
+    IF    not ${IS_FOLDER_OPEN}    Go To Folder In File Browser    ${TEST_FOLDER}
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${True}
+    Select Files    ${filter}    @{names}
+    Click File Browser Button    Load selected
+
 Save Workspace And Reload Page
     [Arguments]    ${name}
     Click Element    //*[normalize-space(text())='File']
