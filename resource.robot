@@ -42,6 +42,8 @@ ${PROGRESS_CLOUD}    data:testid:progress-cloud
 
 ${FILE_LIST}    data:testid:file-list
 ${QA_FOLDER}    //*[contains(text(), "set_QA_e2e_v2")]
+# replace NAME with the name of a file or a folder
+${FILE_LIST_ENTRY}    //*[@data-testid="file-list"]//*[normalize-space(text())="NAME"]
 ${FILE_INFO_TEXT}    css:[data-testid="file-info"] .header-list
 ${FILE_FILTER}    //input[@placeholder="Filter by filename with fuzzy search"]
 ${FILE_FILTER_UNIX_PATTERN}    //input[@placeholder="Filter by filename using unix-style pattern"]         
@@ -973,6 +975,139 @@ Region Should Be
     Click Element    data:testid:region-dialog-header-close-button
     Values Should Match    ${{[$actual_x, $actual_y]}}    ${{[$x, $y]}}    0.01
     Values Should Match    ${{[$actual_width, $actual_height, $actual_angle]}}    ${{[$width, $height, $angle]}}    0.1
+
+Setup Load Image Test
+    [Documentation]    The file browser remembers its folder and filter type in the home folder, so the tests use their own one.
+    Use Private Preferences
+    ${folder}=    Evaluate    os.path.realpath(tempfile.mkdtemp(prefix='carta_e2e_images_'))    modules=tempfile,os
+    Set Test Variable    ${TEST_FOLDER}    ${folder}
+    Setup carta_backend And Open Browser To CARTA
+
+Teardown Load Image Test
+    Kill carta_backend And Close Browser
+    IF    $TEST_FOLDER    Remove Directory    ${TEST_FOLDER}    recursive=True
+    Remove Private Preferences
+
+Open File Browser
+    [Documentation]    The menu item is "Open Image" or "Append Image".
+    [Arguments]    ${item}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='${item}']
+    Wait Until Page Contains Element    ${FILE_LIST}
+    Sleep    0.5
+
+Go To Folder In File Browser
+    [Documentation]    Enter the path of a folder.
+    [Arguments]    ${folder}
+    Click Element    css:.file-browser-dialog .edit-path-button
+    ${input}=    Set Variable    css:.file-browser-dialog .directory-path-input input
+    Clear Input Field    ${input}
+    Press Keys    None    ${folder}    RETURN
+    Wait Until Page Does Not Contain Element    ${input}
+    Sleep    0.5
+
+Select Files
+    [Documentation]    Filter the file list, and select files. The key is held for all files after the first one: MODIFIER is the command key
+    ...                on macOS or the control key.
+    [Arguments]    ${filter}    @{names}    ${key}=MODIFIER
+    ${modifier}=    Evaluate    ('COMMAND' if sys.platform == 'darwin' else 'CTRL') if $key == 'MODIFIER' else $key    modules=sys
+    Filter Files    ${filter}
+    # the filter is applied after 0.5 seconds
+    Sleep    0.8
+    FOR    ${index}    ${name}    IN ENUMERATE    @{names}
+        Click Element    ${{$FILE_LIST_ENTRY.replace('NAME', $name)}}    modifier=${{$modifier if $index else False}}
+    END
+    Sleep    0.5
+
+Filter Files
+    [Arguments]    ${filter}
+    Clear Input Field    ${FILE_FILTER}
+    Input Text    ${FILE_FILTER}    ${filter}
+
+File Browser Buttons Should Be
+    [Documentation]    Check the buttons that load the selected files. "(off)" follows the text of a disabled button.
+    [Arguments]    @{expected}
+    Wait Until Keyword Succeeds    5s    0.2s    File Browser Buttons Should Be Now    @{expected}
+
+File Browser Buttons Should Be Now
+    [Arguments]    @{expected}
+    ${buttons}=    Get WebElements    css:.file-browser-dialog .bp6-dialog-footer a
+    ${actual}=    Evaluate    [button.text + (' (off)' if 'bp6-disabled' in button.get_attribute('class') else '') for button in $buttons]
+    Should Be Equal    ${actual}    ${expected}
+
+Click File Browser Button
+    [Documentation]    Load the selected files, and wait until the file browser is closed.
+    [Arguments]    ${text}
+    Wait Until Page Contains Element    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="${text}" and not(contains(@class, "bp6-disabled"))]
+    Click Element    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="${text}"]
+    Wait Until File Browser Is Closed
+
+Wait Until File Browser Is Closed
+    Wait Until Page Does Not Contain Element    css:.file-browser-dialog    timeout=20
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
+
+Images Should Be
+    [Documentation]    Check the names in the image list, and which image is active.
+    [Arguments]    @{names}    ${active}
+    Show Widget    layer-list-0
+    Wait Until Keyword Succeeds    10s    0.2s    Images Should Be Now    ${names}
+    Wait Until Keyword Succeeds    5s    0.2s    Element Text Should Be    ${VIEWER_TAB_TITLE}    ${active}
+
+Images Should Be Now
+    [Arguments]    ${names}
+    ${elements}=    Get WebElements    css:[data-testid^="image-list-"][data-testid$="-image-name"]
+    ${actual}=    Evaluate    [element.text for element in $elements]
+    Should Be Equal    ${actual}    ${names}
+
+Get Cursor Values
+    [Documentation]    Move the mouse to three places on the active image. Return their positions in the image and the values. The image
+    ...                viewer only shows this image then, so that the positions are the same for all images of the same size.
+    ${mode}=    Get Element Attribute    ${MULTIPANEL_VIEW_SWITCH}    title
+    IF    $mode == 'Switch to single panel'
+        Click Element    ${MULTIPANEL_VIEW_SWITCH}
+        Sleep    0.5
+    END
+    @{positions}=    Create List
+    @{values}=    Create List
+    # as fractions of the size of the image panel, from its center
+    FOR    ${x}    ${y}    IN    0.07    0.03    -0.09    0.13    0.16    0.08
+        ${position}    ${value}=    Wait Until Keyword Succeeds    10s    0.2s    Get Cursor Value    ${x}    ${y}    ${positions}
+        Append To List    ${positions}    ${position}
+        Append To List    ${values}    ${value}
+    END
+    RETURN    ${positions}    ${values}
+
+Get Cursor Value
+    [Documentation]    Move the mouse, and return the position and the value that are shown. The keyword fails if they are not updated yet:
+    ...                "*" follows an old value, and an old position is in the list of the previous ones.
+    [Arguments]    ${x}    ${y}    ${previous}
+    # the last step is short, so that the position is updated
+    Perform Mouse Actions    css:#image-panel-0-0 .region-stage
+    ...    .move_to_element_with_offset($element, int(${x} * $element.size['width']) - 5, int(${y} * $element.size['height'])).move_by_offset(5, 0)
+    Sleep    0.3
+    ${text}=    Get Text    ${VIEWER_CURSOR_INFO_BAR}
+    ${groups}=    Evaluate    re.search(r'Image: \\((\\d+), (\\d+)\\);\\s*(?:Value:\\s*)?(\\S+)(?=\\s|$)', $text).groups()    modules=re
+    Should Not Contain    ${groups}[2]    *
+    ${position}=    Evaluate    (int($groups[0]), int($groups[1]))
+    Should Not Contain    ${previous}    ${position}
+    RETURN    ${position}    ${{float($groups[2])}}
+
+Cursor Values Should Be
+    [Documentation]    Compare the values of the active image with a numpy expression, such as "a[0] + b" with the files "a=cube.fits" and
+    ...                "b=image.fits[1]". See the keyword "Get Values At Positions" of FitsLibrary.py, which the suite has to import.
+    [Arguments]    ${expression}    ${folder}=${INITIAL_IMAGE_FOLDER}    &{files}
+    ${files}=    Evaluate    {name: $folder + '/' + file for name, file in $files.items()}
+    ${positions}    ${values}=    Get Cursor Values
+    ${expected}=    Get Values At Positions    ${positions}    ${expression}    &{files}
+    Numbers Should Be Close    ${values}    ${expected}
+
+Alert Should Be
+    [Documentation]    Wait for an alert that contains the message, and close it.
+    [Arguments]    ${message}
+    ${alert}=    Set Variable    css:.bp6-alert .bp6-alert-contents
+    Wait Until Element Contains    ${alert}    ${message}
+    Click Element    css:.bp6-alert .bp6-alert-footer button
+    Wait Until Page Does Not Contain Element    ${alert}
 
 Go To Next Polarization
     [Documentation]    Make the cube active, and click the next button of the animator.

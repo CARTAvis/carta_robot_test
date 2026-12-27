@@ -1,5 +1,11 @@
 """Robot Framework keywords which compute expected values from the images on the disk."""
+import gzip
+import math
+import urllib.parse
+import urllib.request
+
 import numpy as np
+from robot.api import logger
 
 
 def _read_header(file):
@@ -186,3 +192,81 @@ def get_matched_position(path, other_path, x, y):
     position = other.to_pixel(image.to_sky(x, y))
     step = (other.to_pixel(image.to_sky(x + 1, y)) - other.to_pixel(image.to_sky(x - 1, y))) / 2
     return float(position[0]), float(position[1]), float(np.hypot(*step)), float(np.degrees(np.arctan2(step[1], step[0])))
+
+
+# the data types of FITS files for BITPIX
+_TYPES = {8: "u1", 16: ">i2", 32: ">i4", 64: ">i8", -32: ">f4", -64: ">f8"}
+
+
+def _read_hdu(path, hdu):
+    """Return the pixels of an HDU without scaling them. The file can be compressed with gzip."""
+    with gzip.open(path) if str(path).endswith(".gz") else open(path, "rb") as file:
+        for index in range(int(hdu) + 1):
+            header = _read_header(file)
+            shape = [int(header[f"NAXIS{axis}"]) for axis in range(int(header["NAXIS"]), 0, -1)]
+            kind = np.dtype(_TYPES[int(header["BITPIX"])])
+            size = kind.itemsize * int(header.get("GCOUNT", 1)) * (int(header.get("PCOUNT", 0)) + math.prod(shape)) if shape else 0
+            if index < int(hdu):
+                file.seek(-(-size // 2880) * 2880, 1)
+        if float(header.get("BSCALE", 1)) != 1 or float(header.get("BZERO", 0)) != 0:
+            raise ValueError(f"The pixels of {path} are scaled")
+        if str(path).endswith(".gz"):
+            return np.frombuffer(file.read(size), dtype=kind).reshape(shape)
+        return np.memmap(file, dtype=kind, mode="r", offset=file.tell(), shape=tuple(shape))
+
+
+def get_values_at_positions(positions, expression, **files):
+    """Return the values of a numpy ``expression`` at a list of positions x and y. The expression gives a two-dimensional image. It can
+    use each file by its name, without the axes that have only one pixel, and numpy as ``np``. The number of an HDU can follow the path.
+    Example: ``a[5] + b`` with ``a=/path/cube.fits`` and ``b=/path/image.fits[1]``."""
+    images = {}
+    for name, path in files.items():
+        path, _, hdu = path.partition("[")
+        images[name] = _read_hdu(path, hdu.rstrip("]") or 0).squeeze()
+    with np.errstate(all="ignore"):
+        plane = eval(expression, {"np": np, **images})
+    if np.ndim(plane) != 2:
+        raise ValueError(f"{expression} has {np.ndim(plane)} axes instead of 2")
+    return [float(plane[int(y), int(x)]) for x, y in positions]
+
+
+def numbers_should_be_close(actual, expected, tolerance=1e-5):
+    """Compare two lists of numbers with a relative tolerance. NaN only matches NaN."""
+    actual, expected = np.asarray(actual, dtype=float), np.asarray(expected, dtype=float)
+    if actual.shape != expected.shape or not np.isclose(actual, expected, rtol=float(tolerance), atol=0, equal_nan=True).all():
+        raise AssertionError(f"The values are {actual.tolist()} instead of {expected.tolist()}")
+
+
+def create_fits_file(path, bitpix, expression, *shape, **header):
+    """Create a FITS file from a numpy ``expression``. It can use the pixel indices ``x`` and ``y`` of the first two axes. The shape is
+    in the order of the FITS axes. BSCALE and BZERO are only written in the header."""
+    shape = [int(size) for size in shape]
+    indices = np.indices(shape[::-1])
+    names = {"np": np, "x": indices[-1], "y": indices[-2] if len(shape) > 1 else 0}
+    pixels = np.broadcast_to(eval(expression, names), shape[::-1]).astype(_TYPES[int(bitpix)])
+    cards = {"SIMPLE": "T", "BITPIX": bitpix, "NAXIS": len(shape), **{f"NAXIS{i}": size for i, size in enumerate(shape, 1)}, **header}
+    text = "".join(f"{f'{key:8}= {value:>20}':80}" for key, value in cards.items()) + f"{'END':80}"
+    with open(path, "wb") as file:
+        file.write(text.ljust(-(-len(text) // 2880) * 2880).encode("ascii"))
+        file.write(pixels.tobytes())
+        file.write(bytes(-pixels.nbytes % 2880))
+
+
+def download_hips_image(path, **parameters):
+    """Get an image directly from the service that CARTA uses. Return whether the service answers."""
+    url = "https://alasky.cds.unistra.fr/hips-image-services/hips2fits?" + urllib.parse.urlencode({**parameters, "format": "fits"})
+    try:
+        with urllib.request.urlopen(url, timeout=20) as response, open(path, "wb") as file:
+            file.write(response.read())
+    except OSError as error:
+        logger.info(f"The HiPS service does not answer: {error}")
+        return False
+    return True
+
+
+def get_clip_levels_of_image(path, *percentiles):
+    """Return the percentiles of the pixels, and the width of a bin of the histogram that CARTA uses to calculate them."""
+    pixels = _read_hdu(path, 0)
+    bins = max(2, math.isqrt(pixels.size))
+    pixels = pixels[np.isfinite(pixels)]
+    return np.percentile(pixels, [float(value) for value in percentiles]).tolist(), float((pixels.max() - pixels.min()) / bins)

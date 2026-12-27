@@ -1,6 +1,15 @@
 *** Settings ***
 Documentation     Load an image and check if the image is loaded properly
+...               The tests from "Pixel Values Of Stokes Hypercube" on compare the pixels with the values in the image files.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+
+
+*** Variables ***
+# replace ? with the polarization
+${STOKES_FILE}    IRCp10216_sci.spw0.cube.?.manual.pbcor.fits
+${DROPDEG_FILE}    IRCp10216_sci.spw0.cube.?.dropdeg.manual.pbcor.fits
+${ARITHMETIC_INPUT}    //input[@placeholder="Enter an image arithmetic expression"]
 
 
 *** Test Cases ***
@@ -402,3 +411,269 @@ Load Images as a Time-Series Dataset
 
     [Teardown]    Kill carta_backend And Close Browser
 
+
+Pixel Values Of Stokes Hypercube
+    [Documentation]    The polarizations are changed in the dialog, so that the file I is used as Stokes Q and the other way round.
+    [Setup]    Setup Load Image Test
+    Select Files    IRCp10216    ${STOKES_FILE.replace('?', 'I')}    ${STOKES_FILE.replace('?', 'Q')}
+    Click Element    //a[normalize-space()="Load as hypercube"]
+    Polarizations In Dialog Should Be    Stokes I    Stokes Q
+    Select Polarization In Dialog    0    Stokes Q
+    # each polarization can only be used once
+    Polarizations In Dialog Should Be    Stokes Q    None    button=off
+    Select Polarization In Dialog    1    Stokes I
+    Polarizations In Dialog Should Be    Stokes Q    Stokes I
+    Click Element    data:testid:load-hypercube-button
+    Wait Until File Browser Is Closed
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Stokes I
+    Cursor Values Should Be    a[0]    a=${STOKES_FILE.replace('?', 'Q')}
+    Go To Next Polarization    1
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Stokes Q
+    Cursor Values Should Be    a[0]    a=${STOKES_FILE.replace('?', 'I')}
+    # append another hypercube. Its files have no polarization axis
+    Open File Browser    Append Image
+    Select Files    dropdeg    ${DROPDEG_FILE.replace('?', 'I')}    ${DROPDEG_FILE.replace('?', 'V')}
+    Click Element    //a[normalize-space()="Load as hypercube"]
+    Polarizations In Dialog Should Be    Stokes I    Stokes V
+    Click Element    data:testid:load-hypercube-button
+    Wait Until File Browser Is Closed
+    Images Should Be    ${STOKES_FILE.replace('.?.', '.hypercube_IQ.')}    ${DROPDEG_FILE.replace('.?.', '.hypercube_IV.')}    active=${DROPDEG_FILE.replace('.?.', '.hypercube_IV.')}
+    Cursor Values Should Be    a[0]    a=${DROPDEG_FILE.replace('?', 'I')}
+    Show Widget    animator-0
+    Click Element    ${ANIMATOR_POLARIZATION_RADIO_BUTTON}
+    Click Element    ${ANIMATOR_NEXT_BUTTON}
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Stokes V
+    Cursor Values Should Be    a[0]    a=${DROPDEG_FILE.replace('?', 'V')}
+    [Teardown]    Teardown Load Image Test
+
+
+Files Without Stokes Hypercube
+    [Documentation]    The files cannot be combined. The image stays open.
+    [Setup]    Setup Load Image Test
+    Load Initial Image    disk_0.fits
+    Open File Browser    Append Image
+    # the polarization is not known
+    Select Files    variable    variable_source_01.fits    variable_source_02.fits
+    Click Element    //a[normalize-space()="Load as hypercube"]
+    Polarizations In Dialog Should Be    None    None    button=off
+    Select Polarization In Dialog    0    Stokes I
+    Polarizations In Dialog Should Be    Stokes I    None    button=off
+    Click Element    css:.stokes-dialog .bp6-dialog-close-button
+    # both files have Stokes I
+    Select Files    _2-1_subimage    HD163296_13CO_2-1_subimage.fits    HD163296_C18O_2-1_subimage.fits
+    Click Element    //a[normalize-space()="Load as hypercube"]
+    Polarizations In Dialog Should Be    Stokes I    Stokes I
+    Click Element    data:testid:load-hypercube-button
+    Alert Should Be    Error loading files: Duplicate Stokes type found!
+    # the sizes are different
+    Select Polarization In Dialog    1    Stokes Q
+    Polarizations In Dialog Should Be    Stokes I    Stokes Q
+    Click Element    data:testid:load-hypercube-button
+    Alert Should Be    Error loading files: Image shapes or axes are not consistent!
+    Click Element    css:.stokes-dialog .bp6-dialog-close-button
+    Click Element    css:.file-browser-dialog .bp6-dialog-close-button
+    Images Should Be    disk_0.fits    active=disk_0.fits
+    [Teardown]    Teardown Load Image Test
+
+
+Select Several Files
+    [Setup]    Setup Load Image Test
+    # the images are loaded in the order of the selection
+    Select Files    disk_    disk_2.fits    disk_0.fits    disk_1.fits
+    Click File Browser Button    Load selected
+    Images Should Be    disk_2.fits    disk_0.fits    disk_1.fits    active=disk_1.fits
+    # select a file again to remove it
+    Open File Browser    Open Image
+    Select Files    disk_    disk_2.fits    disk_0.fits    disk_1.fits    disk_0.fits
+    Click File Browser Button    Load selected
+    Images Should Be    disk_2.fits    disk_1.fits    active=disk_1.fits
+    # select a range
+    Open File Browser    Append Image
+    Click Element    xpath:(//*[contains(@class, "file-browser-dialog")]//*[contains(@class, "sort-label") and normalize-space()="Filename"])[last()]
+    Select Files    variable    variable_source_02.fits    variable_source_05.fits    key=SHIFT
+    File Browser Buttons Should Be    Append selected    Load as hypercube
+    Click File Browser Button    Append selected
+    Images Should Be    disk_2.fits    disk_1.fits    variable_source_02.fits    variable_source_03.fits    variable_source_04.fits    variable_source_05.fits    active=variable_source_05.fits
+    # one of the files is damaged
+    FOR    ${name}    IN    first    damaged    last
+        Create FITS File    ${TEST_FOLDER}/${name}.fits    -32    x + y    60    400
+    END
+    Evaluate    open($TEST_FOLDER + '/damaged.fits', 'r+b').truncate(5760)
+    Open File Browser    Open Image
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    Select Files    fits    first.fits    damaged.fits    last.fits
+    Click Element    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="Load selected"]
+    Alert Should Be    Error loading file: Cannot load image data. Check log.
+    Wait Until File Browser Is Closed
+    Images Should Be    first.fits    last.fits    active=last.fits
+    [Teardown]    Teardown Load Image Test
+
+
+Pixel Values Of Image Arithmetic
+    [Setup]    Setup Load Image Test
+    @{names}=    Create List
+    FOR    ${expression}    ${expected}    ${file}    IN
+    ...    "dice_one.fits"+"dice_four.fits"    a + b    dice_one.fits
+    ...    ("dice_one.fits"-1)/"dice_four.fits"    (a - 1) / b    dice_one.fits
+    ...    SQRT("dice_four.fits")    np.sqrt(b)    dice_one.fits
+    ...    IIF("dice_one.fits">0.5,1,"dice_four.fits")    np.where(a > 0.5, 1, b)    dice_one.fits
+    ...    "M17_SWex.image"*2-"M17_SWex.fits"    a[0]    M17_SWex.fits
+        ${count}=    Get Length    ${names}
+        IF    ${count}    Open File Browser    Append Image
+        Switch To Image Arithmetic
+        File Browser Buttons Should Be    ${{'Append' if $count else 'Load'}} expression (off)
+        Input Text    ${ARITHMETIC_INPUT}    ${expression}
+        File Browser Buttons Should Be    ${{'Append' if $count else 'Load'}} expression
+        # use the button or the enter key
+        IF    ${count} % 2
+            Press Keys    ${ARITHMETIC_INPUT}    RETURN
+            Wait Until File Browser Is Closed
+        ELSE
+            Click File Browser Button    ${{'Append' if $count else 'Load'}} expression
+        END
+        Append To List    ${names}    ${expression}
+        Images Should Be    @{names}    active=${expression}
+        Cursor Values Should Be    ${expected}    a=${file}    b=dice_four.fits
+    END
+    # the file browser starts with the file list
+    Open File Browser    Append Image
+    File Browser Buttons Should Be    Append (off)
+    Page Should Not Contain Element    ${ARITHMETIC_INPUT}
+    [Teardown]    Teardown Load Image Test
+
+
+Invalid Image Arithmetic
+    [Documentation]    The alert shows the reason. The expression can be corrected, and the image stays open.
+    [Setup]    Setup Load Image Test
+    Load Initial Image    disk_0.fits
+    Open File Browser    Append Image
+    Switch To Image Arithmetic
+    FOR    ${expression}    ${message}    IN
+    ...    "dice_one.fits"+    Parse error
+    ...    "missing.fits"*2    'missing.fits' is an unknown lattice or image
+    ...    "dice_one.fits"+"M17_SWex.fits"    lengths of old axis mismatch
+        Clear Input Field    ${ARITHMETIC_INPUT}
+        Input Text    ${ARITHMETIC_INPUT}    ${expression}
+        Click Element    //a[normalize-space()="Append expression"]
+        Alert Should Be    ${message}
+        ${text}=    Get Element Attribute    ${ARITHMETIC_INPUT}    value
+        Should Be Equal    ${text}    ${expression}
+    END
+    Element Text Should Be    ${VIEWER_TAB_TITLE}    disk_0.fits
+    Clear Input Field    ${ARITHMETIC_INPUT}
+    Input Text    ${ARITHMETIC_INPUT}    "dice_one.fits"+"dice_four.fits"
+    Click File Browser Button    Append expression
+    Images Should Be    disk_0.fits    "dice_one.fits"+"dice_four.fits"    active="dice_one.fits"+"dice_four.fits"
+    [Teardown]    Teardown Load Image Test
+
+
+Blend Two Images
+    [Documentation]    The first image is red and the second one is blue. The blended image has the red of the first and the blue of the second.
+    [Setup]    Setup Load Image Test
+    Select Files    m16_f    m16_f0770w.fits    m16_f1500w.fits
+    File Browser Buttons Should Be    Load selected    Load as hypercube    Load as time series    Load with RGB blending
+    Click File Browser Button    Load with RGB blending
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    Color Blending 1
+    ${first}=    Get Colors Of Image Panel    0-0
+    ${second}=    Get Colors Of Image Panel    1-0
+    ${blended}=    Get Colors Of Image Panel    0-1
+    Should Be True    $first[..., 0].std() > 10 and $first[..., 1:].max() == 0
+    Should Be True    $second[..., 2].std() > 10 and $second[..., :2].max() == 0
+    Should Be True    $blended[..., 1].max() == 0
+    # the panels can differ by a part of a screen pixel
+    Should Be True    abs($blended[..., 0] - $first[..., 0]).mean() < 3
+    Should Be True    abs($blended[..., 2] - $second[..., 2]).mean() < 3
+    Matching Should Be    XY=reference,matched    R=reference,-
+    # each image has its own clip levels: 0.1% of its pixels are lower, and 0.1% are higher
+    FOR    ${index}    ${name}    IN    0    m16_f0770w.fits    1    m16_f1500w.fits
+        Select Image In List    ${index}
+        Element Should Contain    ${VIEWER_TAB_TITLE}    ${name}
+        ${minimum}=    Get Element Attribute    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value
+        ${maximum}=    Get Element Attribute    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value
+        # they are calculated from a histogram
+        ${expected}    ${bin}=    Get Clip Levels Of Image    ${INITIAL_IMAGE_FOLDER}/${name}    0.1    99.9
+        Values Should Match    ${{[$minimum, $maximum]}}    ${expected}    ${bin}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Load Time Series With And Without Observation Times
+    [Setup]    Setup Load Image Test
+    Select Files    variable    variable_source_03.fits    variable_source_01.fits    variable_source_02.fits
+    Click File Browser Button    Load as time series
+    # the images are sorted by time in the animator, but not in the image list. The first one is active
+    Images Should Be    variable_source_03.fits    variable_source_01.fits    variable_source_02.fits    active=variable_source_01.fits
+    Matching Should Be    XY=reference,matched,matched    T=matched,matched,matched
+    Show Widget    animator-0
+    FOR    ${name}    IN    variable_source_02.fits    variable_source_03.fits    variable_source_01.fits
+        Click Element    ${ANIMATOR_NEXT_BUTTON}
+        Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}
+    END
+    # these images have no observation time. They are loaded, but they are no time series
+    Open File Browser    Open Image
+    Select Files    dice_    dice_one.fits    dice_four.fits
+    Click File Browser Button    Load as time series
+    Dismiss Toast    A time series requires at least two spatially matched images with valid observation times.
+    Images Should Be    dice_one.fits    dice_four.fits    active=dice_four.fits
+    Matching Should Be    T=disabled,disabled
+    Show Widget    animator-0
+    Page Should Not Contain    Time series
+    [Teardown]    Teardown Load Image Test
+
+
+Pixel Values Of HiPS Image
+    [Documentation]    Compare the image with the one that the online service returns for the same parameters.
+    [Setup]    Setup Load Image Test
+    ${available}=    Download HiPS Image    ${TEST_FOLDER}/direct.fits    hips=CDS/P/DSS2/red    width=300    height=200    fov=0.2    ra=202.47    dec=47.2    projection=TAN    coordsys=icrs    rotation_angle=0.0
+    Skip If    not ${available}    The HiPS service does not answer.
+    Load Initial Image    disk_0.fits
+    Click Element    data:testid:online-data-query-dialog-button
+    Click Element    //*[@role="tab" and normalize-space()="HiPS Survey"]
+    Input Text    css:.hips-query-panel .survey-input input    CDS/P/DSS2/red
+    Click Element    //*[normalize-space(text())='Query by center']
+    FOR    ${placeholder}    ${value}    IN    X WCS coordinate    202.47    Y WCS coordinate    47.2    Width    300    Height    200
+        Fill Input Field    //*[contains(@class, "hips-query-panel")]//input[@placeholder="${placeholder}"]    ${value}
+    END
+    Fill Input Field    //*[contains(@class, "hips-query-panel")]//*[contains(@class, "bp6-form-group") and contains(., "Field of view")]//input    0.2
+    Click Element    //*[contains(@class, "hips-query-panel")]//a[normalize-space()="Query"]
+    Wait Until Page Does Not Contain    Online Data Query    timeout=60
+    Images Should Be    disk_0.fits    remote_file.fits    active=remote_file.fits
+    Cursor Values Should Be    a    folder=${TEST_FOLDER}    a=direct.fits
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Polarizations In Dialog Should Be
+    [Documentation]    Check the polarizations of the files in the dialog, and whether they can be loaded.
+    [Arguments]    @{expected}    ${button}=on
+    Wait Until Keyword Succeeds    10s    0.2s    Polarizations In Dialog Should Be Now    ${expected}    ${button}
+
+Polarizations In Dialog Should Be Now
+    [Arguments]    ${expected}    ${button}
+    ${elements}=    Get WebElements    css:[data-testid^="stokes-table-dropdown-"]
+    ${actual}=    Evaluate    [element.text for element in $elements]
+    Should Be Equal    ${actual}    ${expected}
+    ${class}=    Get Element Attribute    data:testid:load-hypercube-button    class
+    Should Be Equal    ${{'off' if 'bp6-disabled' in $class else 'on'}}    ${button}
+
+Select Polarization In Dialog
+    [Arguments]    ${row}    ${polarization}
+    Click Element    data:testid:stokes-table-dropdown-${row}
+    Click Element    //*[contains(@class, "catalog-select")]//*[normalize-space(text())="${polarization}"]
+
+Switch To Image Arithmetic
+    Click Element    //*[contains(@class, "file-browser-dialog")]//button[normalize-space()="Filter"]
+    Click Element    //*[normalize-space(text())='Image arithmetic']
+    Wait Until Page Contains Element    ${ARITHMETIC_INPUT}
+
+Get Colors Of Image Panel
+    [Documentation]    Return red, green and blue of the pixels in the middle of the panel as an array.
+    [Arguments]    ${panel}
+    ${key}=    Generate Random String    8
+    ${file}=    Set Variable    ${OUTPUT_DIR}/panel_${key}.png
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    0.7
+    Capture Element Screenshot    css:#image-panel-${panel} .region-stage    ${file}
+    ${colors}=    Evaluate    numpy.asarray(PIL.Image.open($file).convert('RGB')).astype(int)[60:-40, 60:-60]    modules=numpy,PIL.Image
+    Remove File    ${file}
+    RETURN    ${colors}

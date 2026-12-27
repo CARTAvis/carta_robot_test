@@ -1,6 +1,8 @@
 *** Settings ***
 Documentation     Load an image and check if the image is loaded properly
+...               The tests from "Pixel Values Of Image Formats" on compare the pixels with the values in the image files.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
 
 
 *** Test Cases ***
@@ -459,3 +461,282 @@ Load FITS Image With Multiple HDUs
     Test Workspace Snapshot
 
     [Teardown]    Kill carta_backend And Close Browser
+
+
+Pixel Values Of Image Formats
+    [Documentation]    The files have the same cube in different formats, or the same image with a different compression.
+    [Setup]    Setup Load Image Test
+    FOR    ${name}    IN    M17_SWex.fits    M17_SWex.image    M17_SWex.hdf5    M17_SWex.miriad
+        Load Image    ${name}
+        Images Should Be    ${name}    active=${name}
+        Cursor Values Should Be    a[0]    a=M17_SWex.fits
+        Show Widget    animator-0
+        Repeat Keyword    3    Click Element    ${ANIMATOR_NEXT_BUTTON}
+        Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
+        Cursor Values Should Be    a[3]    a=M17_SWex.fits
+        Open File Browser    Open Image
+    END
+    # the compressed image is in the HDU 1
+    FOR    ${name}    ${title}    IN    tu2310418.fits.gz    tu2310418.fits.gz    tu2310418.fits.fz    tu2310418.fits.fz.HDU_1
+        Select Files    ${name}    ${name}
+        Click File Browser Button    Load
+        Images Should Be    ${title}    active=${title}
+        Cursor Values Should Be    a    a=tu2310418.fits.gz
+        Open File Browser    Open Image
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Pixel Types Of FITS Images
+    [Documentation]    The images are made by the test. The value of a pixel is x + 7y, or it has no value.
+    [Setup]    Setup Load Image Test
+    ${pixels}=    Set Variable    (x + 7 * y) % 250
+    FOR    ${bitpix}    IN    8    16    32    64    -32    -64
+        Create FITS File    ${TEST_FOLDER}/bitpix${bitpix}.fits    ${bitpix}    ${pixels}    60    40
+    END
+    # the value of a pixel is 0.5 * pixel + 100. The pixels with 110 to 140 are blank, such as one of the three that are compared
+    Create FITS File    ${TEST_FOLDER}/scaled.fits    16    np.where((x + 7 * y > 110) & (x + 7 * y < 140), -7, x + 7 * y)    60    40    BSCALE=0.5    BZERO=100.0    BLANK=-7
+    Create FITS File    ${TEST_FOLDER}/unscaled.fits    -32    np.where((x + 7 * y > 110) & (x + 7 * y < 140), np.nan, x + 7 * y)    60    40
+    Create FITS File    ${TEST_FOLDER}/nan.fits    -32    np.nan    60    40
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    FOR    ${name}    ${expression}    ${file}    IN
+    ...    bitpix8    a    bitpix-64
+    ...    bitpix16    a    bitpix-64
+    ...    bitpix32    a    bitpix-64
+    ...    bitpix64    a    bitpix-64
+    ...    bitpix-32    a    bitpix-64
+    ...    bitpix-64    a    bitpix-32
+    ...    scaled    a * 0.5 + 100    unscaled
+    ...    nan    a    nan
+        Select Files    ${name}    ${name}.fits
+        Click File Browser Button    Load
+        Images Should Be    ${name}.fits    active=${name}.fits
+        Cursor Values Should Be    ${expression}    folder=${TEST_FOLDER}    a=${file}.fits
+        Open File Browser    Open Image
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Pixel Values Of HDUs
+    [Setup]    Setup Load Image Test
+    ${name}=    Set Variable    spire500_ext.fits
+    # the first HDU with an image is selected at first
+    Select Files    ${name}    ${name}
+    ${hdus}=    Get List Items    css:[data-testid="file-info"] select    values=True
+    Should Be Equal    ${hdus}    ${{['1', '6', '7']}}
+    Click File Browser Button    Load
+    Images Should Be    ${name}.HDU_1_image    active=${name}.HDU_1_image
+    Cursor Values Should Be    a    a=${name}\[1]
+    FOR    ${hdu}    ${extension}    IN    6    error    7    coverage
+        Open File Browser    Open Image
+        Select Files    ${name}    ${name}
+        Select From List By Value    css:[data-testid="file-info"] select    ${hdu}
+        Wait Until Element Contains    ${FILE_INFO_TEXT}    ${extension}
+        Click File Browser Button    Load
+        Images Should Be    ${name}.HDU_${hdu}_${extension}    active=${name}.HDU_${hdu}_${extension}
+        Cursor Values Should Be    a    a=${name}\[${hdu}]
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Pixel Values Of Complex Image
+    [Documentation]    The amplitude and the phase are calculated from the real and the imaginary part.
+    [Setup]    Setup Load Image Test
+    &{values}=    Create Dictionary
+    Select Files    complex.image    complex.image
+    File Browser Buttons Should Be    Load as
+    FOR    ${button}    ${item}    ${function}    IN
+    ...    Load as    Real    REAL
+    ...    Append as    Imaginary    IMAG
+    ...    Append as    Amplitude    AMPLITUDE
+    ...    Append as    Phase    PHASE
+        IF    $button == 'Append as'
+            Open File Browser    Append Image
+            Select Files    complex.image    complex.image
+            File Browser Buttons Should Be    Append as
+        END
+        Click Element    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="${button}"]
+        Click Element    //*[contains(@class, "bp6-popover")]//*[normalize-space(text())="${item}"]
+        Wait Until File Browser Is Closed
+        Element Text Should Be    ${VIEWER_TAB_TITLE}    ${function}("complex.image")
+        ${positions}    ${values}[${function}]=    Get Cursor Values
+    END
+    Images Should Be    REAL("complex.image")    IMAG("complex.image")    AMPLITUDE("complex.image")    PHASE("complex.image")    active=PHASE("complex.image")
+    ${amplitude}=    Evaluate    [math.hypot(*pair) for pair in zip($values['REAL'], $values['IMAG'])]
+    ${phase}=    Evaluate    [math.atan2(*pair) for pair in zip($values['IMAG'], $values['REAL'])]
+    Numbers Should Be Close    ${values}[AMPLITUDE]    ${amplitude}    2e-5
+    Numbers Should Be Close    ${values}[PHASE]    ${phase}    1e-4
+    [Teardown]    Teardown Load Image Test
+
+
+Files That Cannot Be Opened
+    [Documentation]    The file browser shows the reason, and the button is disabled. The images stay open.
+    [Setup]    Setup Load Image Test
+    Load Initial Image    disk_0.fits
+    Create FITS File    ${TEST_FOLDER}/one_axis.fits    -32    x    60
+    Create FITS File    ${TEST_FOLDER}/five_axes.fits    -32    x    6    5    4    3    2
+    Create File    ${TEST_FOLDER}/empty.fits
+    Create File    ${TEST_FOLDER}/text.fits    This is not a FITS file
+    # the pixels are missing
+    Create FITS File    ${TEST_FOLDER}/complete.fits    -32    x    60    400
+    Evaluate    open($TEST_FOLDER + '/damaged.fits', 'wb').write(open($TEST_FOLDER + '/complete.fits', 'rb').read(5760))
+    Open File Browser    Append Image
+    FOR    ${name}    ${message}    IN
+    ...    boolean.image    Image data type not supported.
+    ...    integer.image    Image data type not supported.
+    ...    fake_catalog.fits    No image HDUs found.
+        Select Files    ${name}    ${name}
+        File Should Not Be Accepted    ${message}
+    END
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    FOR    ${name}    ${message}    IN
+    ...    one_axis    No image HDUs found.
+    ...    five_axes    Error loading headers or image.
+        Select Files    ${name}    ${name}.fits
+        File Should Not Be Accepted    ${message}
+    END
+    # files without a known format are not in the list
+    FOR    ${name}    IN    empty    text
+        Filter Files    ${name}
+        Wait Until Element Contains    ${FILE_LIST}    No results
+    END
+    # the header is correct, so that the file can be selected
+    Select Files    damaged    damaged.fits
+    Click Element    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="Append"]
+    Alert Should Be    Error loading file: Cannot load image data. Check log.
+    Click Element    css:.file-browser-dialog .bp6-dialog-close-button
+    Images Should Be    disk_0.fits    active=disk_0.fits
+    Cursor Values Should Be    a    a=disk_0.fits
+    [Teardown]    Teardown Load Image Test
+
+
+Folders Of File Browser
+    [Setup]    Setup Load Image Test
+    Create FITS File    ${TEST_FOLDER}/image.fits    -32    x + 100 * y    60    40
+    # the subfolder has files with the same names
+    Select Files    subfolder    subfolder
+    Wait Until Element Contains    ${FILE_LIST}    subsubfolder
+    Select Files    dice_four    dice_four.fits
+    Click File Browser Button    Load
+    Cursor Values Should Be    a    a=subfolder/dice_four.fits
+    # the file browser opens the same folder again
+    Open File Browser    Append Image
+    Folder In File Browser Should Be    ${INITIAL_IMAGE_FOLDER}/subfolder
+    Element Should Contain    ${FILE_LIST}    subsubfolder
+    # go to the parent folder with its name
+    Click Element    //*[contains(@class, "path-breadcrumbs")]//*[normalize-space(.)="${{os.path.basename($INITIAL_IMAGE_FOLDER)}}" and contains(@class, "folder-breadcrumb")]
+    Folder In File Browser Should Be    ${INITIAL_IMAGE_FOLDER}
+    # enter a path
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    Folder In File Browser Should Be    ${TEST_FOLDER}
+    Select Files    image    image.fits
+    Click File Browser Button    Append
+    Images Should Be    dice_four.fits    image.fits    active=image.fits
+    Cursor Values Should Be    a    folder=${TEST_FOLDER}    a=image.fits
+    Open File Browser    Open Image
+    Folder In File Browser Should Be    ${TEST_FOLDER}
+    [Teardown]    Teardown Load Image Test
+
+
+Open Append And Close Images
+    [Setup]    Setup Load Image Test
+    File Browser Buttons Should Be    Load (off)
+    Select Files    disk_0    disk_0.fits
+    File Browser Buttons Should Be    Load
+    Click File Browser Button    Load
+    Open File Browser    Append Image
+    File Browser Buttons Should Be    Append (off)
+    Select Files    disk_1    disk_1.fits
+    Click File Browser Button    Append
+    Images Should Be    disk_0.fits    disk_1.fits    active=disk_1.fits
+    # a double click loads the file, too
+    Open File Browser    Append Image
+    Filter Files    dice_one
+    Sleep    0.8
+    Double Click Element    ${FILE_LIST_ENTRY.replace('NAME', 'dice_one.fits')}
+    Wait Until File Browser Is Closed
+    Images Should Be    disk_0.fits    disk_1.fits    dice_one.fits    active=dice_one.fits
+    Cursor Values Should Be    a    a=dice_one.fits
+    # the same file can be open twice
+    Open File Browser    Append Image
+    Select Files    disk_0    disk_0.fits
+    Click File Browser Button    Append
+    Images Should Be    disk_0.fits    disk_1.fits    dice_one.fits    disk_0.fits    active=disk_0.fits
+    # close the images
+    Select Image In List    1
+    Close Image
+    Images Should Be    disk_0.fits    dice_one.fits    disk_0.fits    active=disk_0.fits
+    # a new image replaces all other ones
+    Open File Browser    Open Image
+    Select Files    disk_2    disk_2.fits
+    Click File Browser Button    Load
+    Images Should Be    disk_2.fits    active=disk_2.fits
+    Cursor Values Should Be    a    a=disk_2.fits
+    Close Image
+    Wait Until Page Contains    No file loaded
+    [Teardown]    Teardown Load Image Test
+
+
+Images In URL
+    [Setup]    Setup Load Image Test
+    ${folder}=    Set Variable    ${INITIAL_IMAGE_FOLDER}
+    Open URL    http://${SERVER}/?file=${folder}/disk_0.fits
+    Images Should Be    disk_0.fits    active=disk_0.fits
+    Page Should Not Contain Element    css:.file-browser-dialog
+    Cursor Values Should Be    a    a=disk_0.fits
+    Open URL    http://${SERVER}/?folder=${folder}&file=spire500_ext.fits[6]
+    Images Should Be    spire500_ext.fits.HDU_6_error    active=spire500_ext.fits.HDU_6_error
+    Cursor Values Should Be    a    a=spire500_ext.fits[6]
+    Open URL    http://${SERVER}/?folder=${folder}/subfolder&files=dice_one.fits,dice_four.fits
+    Images Should Be    dice_one.fits    dice_four.fits    active=dice_four.fits
+    Cursor Values Should Be    a    a=subfolder/dice_four.fits
+    Open URL    http://${SERVER}/?folder=${folder}&files=[disk_2.fits,%20disk_0.fits,%20disk_1.fits]
+    Images Should Be    disk_2.fits    disk_0.fits    disk_1.fits    active=disk_1.fits
+    # a folder without a file opens the file browser
+    Open URL    http://${SERVER}/?folder=${folder}/subfolder
+    Wait Until Element Contains    ${FILE_LIST}    subsubfolder
+    Folder In File Browser Should Be    ${folder}/subfolder
+    [Teardown]    Teardown Load Image Test
+
+
+Missing File In URL
+    [Documentation]    CARTA does not load the images after the missing one, and it changes the zoom to fit again and again. The file browser
+    ...                loads the other images, see "Select Several Files" in load_image_advanced.robot.
+    [Setup]    Setup Load Image Test
+    Open URL    http://${SERVER}/?folder=${INITIAL_IMAGE_FOLDER}&files=disk_0.fits,missing.fits,disk_1.fits
+    Alert Should Be    Error loading file: File missing.fits does not exist.
+    # check both, also if the first one fails
+    Run Keyword And Continue On Failure    Images Should Be    disk_0.fits    disk_1.fits    active=disk_1.fits
+    Mouse Over    css:#image-panel-0-0 .region-stage
+    Click Element    css:#image-panel-0-0 [data-testid="zoom-to-1x-fit-button"]
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Sleep    0.5
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Sleep    0.5
+    Mouse Over    css:#image-panel-0-0 .region-stage
+    Mouse Over    css:#image-panel-0-0 [data-testid="zoom-in-button"]
+    Wait Until Element Contains    css:.bp6-tooltip    Current: 1.00x
+    [Teardown]    Teardown Load Image Test
+
+
+*** Keywords ***
+Open URL
+    [Documentation]    Open the page, and wait until its widgets are there.
+    [Arguments]    ${url}
+    Go To    ${url}
+    Wait Until Page Contains Element    data:testid:layer-list-0-header-title    timeout=20
+
+File Should Not Be Accepted
+    [Arguments]    ${message}
+    Wait Until Element Contains    data:testid:file-info    ${message}
+    Element Should Contain    data:testid:file-info    Cannot open file!
+    File Browser Buttons Should Be    Append (off)
+
+Folder In File Browser Should Be
+    [Arguments]    ${folder}
+    ${breadcrumbs}=    Set Variable    css:.file-browser-dialog .path-breadcrumbs
+    Wait Until Element Contains    ${breadcrumbs}    ${{os.path.basename($folder)}}
+    Click Element    css:.file-browser-dialog .edit-path-button
+    ${path}=    Get Element Attribute    css:.file-browser-dialog .directory-path-input input    value
+    Click Element    css:.file-browser-dialog .edit-path-button
+    Should Be Equal    ${path}    ${folder}
