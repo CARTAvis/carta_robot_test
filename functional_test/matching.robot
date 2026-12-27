@@ -1,6 +1,16 @@
 *** Settings ***
 Documentation     Load multiple images and match them
+...               The tests from "Channels Of Spectrally Matched Cubes" on compare the matched channels and positions with the ones that are
+...               calculated from the headers of the image files.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+
+
+*** Variables ***
+${CO_IMAGE}    HD163296_CO_2_1_subimage.fits
+${13CO_IMAGE}    HD163296_13CO_2-1_subimage.fits
+${C18O_IMAGE}    HD163296_C18O_2-1_subimage.fits
+${ALERT}    //*[contains(@class, "bp6-alert")]
 
 
 *** Test Cases ***
@@ -807,3 +817,621 @@ Match Images Using DATEOBS to Form a Time Series
     Test Workspace Snapshot    99.956    # as anti-aliasing tolerance
 
     [Teardown]    Kill carta_backend And Close Browser
+
+
+Channels Of Spectrally Matched Cubes
+    [Documentation]    The cubes have different lines, channel widths and numbers of channels. The matched channels have the same velocity.
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Append Image    ${C18O_IMAGE}
+    Click Matching Button    0    Z
+    Matching Should Be    XY=reference,-,-    Z=reference,matched,matched    R=reference,-,-
+    @{files}=    Create List    ${CO_IMAGE}    ${13CO_IMAGE}    ${C18O_IMAGE}
+    # the image that is changed, and the place on the slider of its channels in screen pixels from the center
+    FOR    ${index}    ${offset}    IN    0    0    0    -40    1    20    2    -20
+        Click On Channel Slider    ${index}    ${offset}
+        Channels Should Be Matched    ${files}    ${index}    Radio velocity
+    END
+    # an image that is not matched keeps its channel
+    Click Matching Button    1    Z
+    ${before}=    Get Channels    3
+    Click On Channel Slider    0    0
+    ${after}=    Get Channels    3
+    Should Be Equal    ${before}[1]    ${after}[1]
+    Should Not Be Equal    ${before}[2]    ${after}[2]
+    [Teardown]    Teardown Matching Test
+
+
+Spectral Matching Types
+    [Documentation]    The first and the third cube have the same rest frequency. The frequencies of the second one do not overlap with the
+    ...                ones of the first one.
+    [Setup]    Setup Matching Test
+    @{files}=    Create List    CO_6_5_z20_cube.fits    CO_5_4_z20_cube.fits    CO_multiline_z20_cube.fits
+    Load Initial Image    ${files}[0]
+    Append Image    ${files}[1]
+    Append Image    ${files}[2]
+    Click Matching Button    0    Z
+    Click On Channel Slider    0    0
+    FOR    ${type}    IN    Channel    Frequency    Radio velocity    Vacuum wavelength    Optical velocity    Air wavelength
+        Set Spectral Matching Type    ${type}
+        # the channels are matched again when the type is changed
+        Channels Should Be Matched    ${files}    0    ${type}
+        Click On Channel Slider    0    ${{30 if '${type}' in ('Channel', 'Radio velocity', 'Air wavelength') else -30}}
+        Channels Should Be Matched    ${files}    0    ${type}
+    END
+    [Teardown]    Teardown Matching Test
+
+
+Channels Outside Of Matched Cube
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Append Image    ${C18O_IMAGE}
+    Click Matching Button    0    Z
+    # the velocities go up with the channel in the first cube, and down in the others
+    @{files}=    Create List    ${CO_IMAGE}    ${13CO_IMAGE}    ${C18O_IMAGE}
+    Click Animator Button    0    ${ANIMATOR_LAST_BUTTON}
+    Channels Should Be Matched    ${files}    0    Radio velocity
+    ${channels}=    Get Channels    3
+    Should Be Equal    ${channels}    ${{[249, 0, 0]}}
+    Click Animator Button    0    ${ANIMATOR_FIRST_BUTTON}
+    Channels Should Be Matched    ${files}    0    Radio velocity
+    ${channels}=    Get Channels    3
+    Should Be Equal    ${channels}[1]    ${109}
+    [Teardown]    Teardown Matching Test
+
+
+Positions In Spatially Matched Images
+    [Documentation]    The image pairs have different coordinate systems, pixel sizes and centers.
+    [Setup]    Setup Matching Test
+    Load Initial Image    model.fits
+    Append Image    model_imregrid_galactic.fits
+    Open Cursor Info
+    Positions Should Be Matched    model.fits    model_imregrid_galactic.fits
+    Load Image    HL_Tau.POLI.fits
+    Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits
+    Positions Should Be Matched    HL_Tau.POLI.fits    HL_tau_Stokes_hypercube_IQU.pbcor.fits
+    Load Image    Gaussian2.fits
+    Append Image    Gaussian_SE2.fits
+    Positions Should Be Matched    Gaussian2.fits    Gaussian_SE2.fits
+    [Teardown]    Teardown Matching Test
+
+
+Regions Of Matched Images
+    [Documentation]    Matched images share the regions. An image gets its own ones with the same place on the sky when it is unmatched.
+    [Setup]    Setup Matching Test
+    Load Initial Image    model.fits
+    Append Image    model_imregrid_galactic.fits
+    Click Matching Button    1    XY
+    Select Image In List    0
+    Create Rectangle Region    300    200    400    200
+    # change it with the second image as the active one. The dialog has the coordinates of the reference image
+    Select Image In List    1
+    Open Region Dialog From Region List    2
+    Fill Region Fields    X Coordinate=1500
+    Select Image In List    0
+    Region Should Be    1500    200    400    200    0
+    Click Matching Button    1    XY
+    ${x}    ${y}    ${scale}    ${angle}=    Get Matched Position    ${INITIAL_IMAGE_FOLDER}/model.fits    ${INITIAL_IMAGE_FOLDER}/model_imregrid_galactic.fits    1500    200
+    Select Image In List    1
+    Region Should Be    ${x}    ${y}    ${{400 * ${scale}}}    ${{200 * ${scale}}}    ${angle}
+    # the regions are independent now
+    Open Region Dialog From Region List    2
+    Fill Region Fields    X Coordinate=1000
+    Select Image In List    0
+    Region Should Be    1500    200    400    200    0
+    [Teardown]    Teardown Matching Test
+
+
+Zoom And Pan Of Matched Images
+    [Documentation]    The pixels of the second image are 2.5 times larger. Both panels should show the same part of the sky.
+    [Setup]    Setup Matching Test
+    Load Initial Image    HL_Tau.POLI.fits
+    Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits
+    Open Cursor Info
+    Click Matching Button    1    XY
+    ${fit}=    Get View Of Matched Images
+    FOR    ${panel}    IN    1-0    0-0
+        Mouse Over    css:#image-panel-${panel} .region-stage
+        Click Element    css:#image-panel-${panel} [data-testid="zoom-to-fit-button"]
+        ${before}=    Get View Of Matched Images
+        Click Element    css:#image-panel-${panel} [data-testid="zoom-in-button"]
+        ${zoomed}=    Get View Of Matched Images
+        Should Be Equal As Numbers    ${{($before[2] - $before[0]) / ($zoomed[2] - $zoomed[0])}}    2    precision=2
+        # the image moves from the place where the first step of the mouse starts dragging
+        Perform Mouse Actions    css:#image-panel-${panel} .region-stage    .move_to_element_with_offset($element, -20, 0).click_and_hold().move_by_offset(5, 0).move_by_offset(20, 10).move_by_offset(20, 10).release()
+        Sleep    0.5
+        ${panned}=    Get View Of Matched Images
+        # the image moves by 40 screen pixels to the right and 20 down. 120 screen pixels are between the two places of the view
+        ${pixel}=    Evaluate    ($zoomed[2] - $zoomed[0]) / 120
+        Values Should Match    ${panned}    ${{[$zoomed[0] - 40 * $pixel, $zoomed[1] + 20 * $pixel, $zoomed[2] - 40 * $pixel, $zoomed[3] + 20 * $pixel]}}    ${{2 * $pixel}}
+    END
+    [Teardown]    Teardown Matching Test
+
+
+Raster Scaling Of Matched Images
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    ${first}=    Get Raster Settings    0
+    ${second}=    Get Raster Settings    1
+    Should Not Be Equal    ${first}    ${second}
+    # the matched image gets the settings of the reference
+    Click Matching Button    1    R
+    Matching Should Be    XY=reference,-    Z=reference,-    R=reference,matched
+    ${second}=    Get Raster Settings    1
+    Should Be Equal    ${second}    ${first}
+    # a change of one image is used for both
+    FOR    ${index}    ${percentile}    ${colormap}    IN    0    90    viridis    1    99    tab10
+        ${before}=    Get Raster Settings    0
+        Select Image In List    ${index}
+        Click Element    data:testid:clip-button-${percentile}
+        Change Raster Colormap    ${colormap}
+        ${first}=    Get Raster Settings    0
+        ${second}=    Get Raster Settings    1
+        Should Be Equal    ${first}    ${second}
+        FOR    ${old}    ${new}    IN ZIP    ${before}    ${first}
+            Should Not Be Equal    ${old}    ${new}
+        END
+    END
+    # not after the image is unmatched
+    Click Matching Button    1    R
+    Select Image In List    1
+    Click Element    data:testid:clip-button-95
+    ${unchanged}=    Get Raster Settings    0
+    Should Be Equal    ${unchanged}    ${first}
+    ${second}=    Get Raster Settings    1
+    Should Not Be Equal    ${second}    ${first}
+    [Teardown]    Teardown Matching Test
+
+
+Separate Matching References
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Append Image    ${C18O_IMAGE}
+    Append Image    HD163296_CO_2_1.mom0.fits
+    Matching Should Be    XY=reference,-,-,-    Z=reference,-,-,disabled    R=reference,-,-,-
+    Set Matching Reference    1    Set as spatial reference
+    Set Matching Reference    2    Set as spectral reference
+    Set Matching Reference    3    Set as raster scaling reference
+    Matching Should Be    XY=-,reference,-,-    Z=-,-,reference,disabled    R=-,-,-,reference
+    # a click on the button of the reference matches all, and another one unmatches all
+    Click Matching Button    1    XY
+    Click Matching Button    2    Z
+    Click Matching Button    3    R
+    Matching Should Be    XY=matched,reference,matched,matched    Z=matched,matched,reference,disabled    R=matched,matched,matched,reference
+    @{files}=    Create List    ${CO_IMAGE}    ${13CO_IMAGE}    ${C18O_IMAGE}
+    Click On Channel Slider    2    0
+    Channels Should Be Matched    ${files}    2    Radio velocity
+    # the images stay matched when a matched image is the new reference
+    Set Matching Reference    0    Set as spatial reference
+    Matching Should Be    XY=reference,matched,matched,matched    Z=matched,matched,reference,disabled    R=matched,matched,matched,reference
+    Click Matching Button    0    XY
+    Click Matching Button    2    Z
+    Click Matching Button    3    R
+    Matching Should Be    XY=reference,-,-,-    Z=-,-,reference,disabled    R=-,-,-,reference
+    # an image without channels cannot be a spectral reference
+    Open Context Menu    data:testid:image-list-3-matching-xy
+    Menu Item Should Be Disabled    Set as spectral reference    ${True}
+    Menu Item Should Be Disabled    Set as raster scaling reference    ${True}
+    Menu Item Should Be Disabled    Set as spatial reference    ${False}
+    [Teardown]    Teardown Matching Test
+
+
+Closing Matching Reference
+    [Documentation]    The first one of the other images is the new reference. The images are unmatched, as the message says, except for
+    ...                the raster scaling.
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Append Image    ${C18O_IMAGE}
+    Click Matching Button    0    XY
+    Click Matching Button    0    Z
+    Click Matching Button    0    R
+    Matching Should Be    XY=reference,matched,matched    Z=reference,matched,matched    R=reference,matched,matched
+    Close Image In List    0
+    Wait Until Page Contains    2 images that are matched to this image will be unmatched.
+    Click Element    ${ALERT}//*[normalize-space(text())="Cancel"]
+    Matching Should Be    XY=reference,matched,matched    Z=reference,matched,matched    R=reference,matched,matched
+    Close Image In List    0
+    Click Element    ${ALERT}//*[normalize-space(text())="OK"]
+    Wait Until Page Does Not Contain Element    ${IMAGE_LIST_THIRD_IMAGE_NAME}
+    Element Text Should Be    ${IMAGE_LIST_FIRST_IMAGE_NAME}    ${13CO_IMAGE}
+    Matching Should Be    XY=reference,-    Z=reference,-    R=reference,matched
+    # the new reference can be used
+    Click Matching Button    0    XY
+    Click Matching Button    0    Z
+    Matching Should Be    XY=reference,matched    Z=reference,matched    R=reference,matched
+    # closing an image that is not a reference
+    Close Image In List    1
+    Wait Until Page Does Not Contain Element    ${IMAGE_LIST_SECOND_IMAGE_NAME}
+    Matching Should Be    XY=reference    Z=reference    R=reference
+    [Teardown]    Teardown Matching Test
+
+
+Images That Cannot Be Matched
+    [Setup]    Setup Matching Test
+    Load Initial Image    HL_Tau.POLI.fits
+    # an image without coordinates
+    Append Image    minimal_header.fits
+    Matching Should Be    XY=reference,-    Z=disabled,disabled    R=reference,-
+    Click Matching Button    1    XY
+    Wait Until Page Contains    Could not enable spatial matching of minimal_header.fits to reference image HL_Tau.POLI.fits. No valid transform was found.
+    Matching Should Be    XY=reference,-    Z=disabled,disabled    R=reference,-
+    # the menu of the button in the image viewer
+    Mouse Over    ${VIEWER_10_CANVAS}
+    Click Element    ${VIEWER_10_MATCH_BUTTON}
+    Menu Item Should Be Disabled    Spectral (VRAD) and spatial    ${True}
+    Menu Item Should Be Disabled    Spectral (VRAD) only    ${True}
+    Menu Item Should Be Disabled    Spatial only    ${False}
+    Menu Item Should Be Disabled    None    ${False}
+    Press Keys    None    ESCAPE
+    # the reference cannot be matched to itself
+    Mouse Over    ${VIEWER_00_CANVAS}
+    Click Element    ${VIEWER_00_CANVAS}
+    Mouse Over    ${VIEWER_00_CANVAS}
+    Click Element    css:#image-panel-0-0 [data-testid="match-button"]
+    Menu Item Should Be Disabled    Spatial only    ${True}
+    Menu Item Should Be Disabled    None    ${True}
+    [Teardown]    Teardown Matching Test
+
+
+Automatic Matching Of Appended Images
+    [Documentation]    The preference has a checkbox for each type of matching.
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Matching Should Be    XY=reference,-    Z=reference,-    R=reference,-
+    FOR    ${type}    ${xy}    ${z}    ${r}    IN
+    ...    Spatial    matched    -    -
+    ...    Spectral    -    matched    -
+    ...    Raster    -    -    matched
+        Toggle Matching On Append    ${type}
+        Load Image    ${CO_IMAGE}
+        Append Image    ${13CO_IMAGE}
+        Append Image    HD163296_CO_2_1.mom0.fits
+        Matching Should Be    XY=reference,${xy},${xy}    Z=reference,${z},disabled    R=reference,${r},${r}
+        Toggle Matching On Append    ${type}
+    END
+    # all of them
+    FOR    ${type}    IN    Spatial    Spectral    Raster
+        Toggle Matching On Append    ${type}
+    END
+    Load Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Matching Should Be    XY=reference,matched    Z=reference,matched    R=reference,matched
+    [Teardown]    Teardown Matching Test
+
+
+Members And Order Of Time Series
+    [Documentation]    The numbers in the names of the images are in the order of their dates.
+    [Setup]    Setup Matching Test
+    Load Initial Image    variable_source_09.fits
+    Append Image    variable_source_04.fits
+    # an image without a date
+    Append Image    qa_xyProfiler.fits
+    Append Image    variable_source_10.fits
+    Append Image    variable_source_08.fits
+    # the button of the active image adds all
+    Matching Should Be    T=-,-,disabled,-,-
+    Click Matching Button    4    T
+    Matching Should Be    T=matched,matched,disabled,matched,matched
+    Images Of Time Series Should Be    variable_source_08.fits    variable_source_09.fits    variable_source_10.fits    variable_source_04.fits    variable_source_08.fits
+    # the button of another image removes only this one
+    Click Matching Button    0    T
+    Matching Should Be    T=-,matched,disabled,matched,matched
+    Images Of Time Series Should Be    variable_source_08.fits    variable_source_10.fits    variable_source_04.fits    variable_source_08.fits
+    # the images without a date are the last ones
+    Show Widget    layer-list-0
+    Open Context Menu    data:testid:image-list-0-matching-xy
+    Click Element    data:testid:layer-list-sort-images-by-time
+    FOR    ${index}    ${name}    IN ENUMERATE    variable_source_04.fits    variable_source_08.fits    variable_source_09.fits    variable_source_10.fits    qa_xyProfiler.fits
+        Wait Until Element Contains    data:testid:image-list-${index}-image-name    ${name}
+    END
+    Matching Should Be    T=matched,matched,-,matched,disabled
+    [Teardown]    Teardown Matching Test
+
+
+Matching Restored From Workspace
+    [Setup]    Setup Matching Test
+    Load Initial Image    ${CO_IMAGE}
+    Append Image    ${13CO_IMAGE}
+    Append Image    ${C18O_IMAGE}
+    Set Matching Reference    1    Set as spatial reference
+    Set Matching Reference    2    Set as spectral reference
+    Click Matching Button    1    XY
+    Click Matching Button    2    Z
+    Click Matching Button    0    R
+    # only some of the images
+    Click Matching Button    0    XY
+    Click Matching Button    1    Z
+    Click Matching Button    2    R
+    Set Spectral Matching Type    Channel
+    Click On Channel Slider    2    0
+    @{expected}=    Create List    XY=-,reference,matched    Z=matched,-,reference    R=reference,matched,-
+    Matching Should Be    @{expected}
+    ${channels}=    Get Channels    3
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    tmp_matching
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Save']
+    Dismiss Toast    Workspace saved
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Load Initial Image    ${CO_IMAGE}
+    Load Workspace    matching
+    Wait Until Page Contains Element    ${IMAGE_LIST_THIRD_IMAGE_NAME}
+    Matching Should Be    @{expected}
+    ${restored}=    Get Channels    3
+    Should Be Equal    ${restored}    ${channels}
+    # the type is still "Channel"
+    Click On Channel Slider    2    30
+    ${channels}=    Get Channels    3
+    Should Be Equal    ${channels}[0]    ${channels}[2]
+    Should Not Be Equal    ${channels}[2]    ${restored}[2]
+    [Teardown]    Teardown Matching Test
+
+
+Unmatching Layer Of Color Blending
+    [Documentation]    The layers have to be matched to the first one, so there is a message before a layer is unmatched.
+    [Setup]    Setup Matching Test
+    Load Initial Image    disk_0.fits
+    Append Image    disk_1.fits
+    Append Image    disk_2.fits
+    Click Matching Button    0    XY
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Multi-Color Blending']
+    ${layers}=    Set Variable    //*[@data-testid="render-config-0-content"]//*[text()="disk_1.fits" or text()="disk_2.fits"]
+    Wait Until Page Contains Element    ${layers}    limit=2
+    Click Matching Button    1    XY
+    Wait Until Page Contains    Layers in the color blending images will be removed.
+    Click Element    ${ALERT}//*[normalize-space(text())="Cancel"]
+    Matching Should Be    XY=reference,matched,matched
+    Click Matching Button    1    XY
+    Click Element    ${ALERT}//*[normalize-space(text())="OK"]
+    Matching Should Be    XY=reference,-,matched
+    Wait Until Page Does Not Contain Element    //*[@data-testid="render-config-0-content"]//*[text()="disk_1.fits"]
+    Page Should Contain Element    //*[@data-testid="render-config-0-content"]//*[text()="disk_2.fits"]
+    [Teardown]    Teardown Matching Test
+
+
+View Of Unmatched Image
+    [Documentation]    The image should stay as it is when it is unmatched. CARTA uses the zoom of the reference without the ratio of the
+    ...                pixel sizes, so the image suddenly gets 2.5 times smaller.
+    [Setup]    Setup Matching Test
+    Load Initial Image    HL_Tau.POLI.fits
+    Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits
+    Open Cursor Info
+    Click Matching Button    1    XY
+    ${matched}=    Get View    1    1-0
+    Click Matching Button    1    XY
+    Matching Should Be    XY=reference,-
+    ${unmatched}=    Get View    1    1-0
+    Values Should Match    ${unmatched}    ${matched}    0.05
+    [Teardown]    Teardown Matching Test
+
+
+View After Change Of Spatial Reference
+    [Documentation]    The images should stay as they are when a matched image is the new reference. CARTA uses the zoom of the old
+    ...                reference without the ratio of the pixel sizes.
+    [Setup]    Setup Matching Test
+    Load Initial Image    HL_Tau.POLI.fits
+    Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits
+    Open Cursor Info
+    Click Matching Button    1    XY
+    ${before}=    Get View Of Matched Images
+    Set Matching Reference    1    Set as spatial reference
+    Matching Should Be    XY=matched,reference
+    ${after}=    Get View Of Matched Images
+    Values Should Match    ${after}    ${before}    0.1
+    [Teardown]    Teardown Matching Test
+
+
+Spectral Matching Type Native
+    [Documentation]    The native coordinate of both cubes is the frequency, and the channels are the same. In CARTA the second cube keeps
+    ...                its channel, although the image list shows it as matched.
+    [Setup]    Setup Matching Test
+    Load Initial Image    HD163296_CO_2_1.fits
+    Append Image    ${CO_IMAGE}
+    Click Matching Button    0    Z
+    Set Spectral Matching Type    Native
+    Matching Should Be    Z=reference,matched
+    Click On Channel Slider    0    30
+    @{files}=    Create List    HD163296_CO_2_1.fits    ${CO_IMAGE}
+    Channels Should Be Matched    ${files}    0    Frequency
+    [Teardown]    Teardown Matching Test
+
+
+*** Keywords ***
+Setup Matching Test
+    [Documentation]    The preferences and the workspaces are saved in the home folder, so the tests use their own one for CARTA.
+    Use Private Preferences
+    Setup carta_backend And Open Browser To CARTA
+
+Teardown Matching Test
+    Kill carta_backend And Close Browser
+    Remove Private Preferences
+
+Matching Should Be
+    [Documentation]    Check the buttons in the image list. An argument is the name of the button and the states of all images, such as
+    ...                "XY=reference,matched,-". The states are "reference", "matched", "disabled" and "-".
+    [Arguments]    @{expected}
+    Show Widget    layer-list-0
+    Wait Until Keyword Succeeds    5s    0.2s    Matching Buttons Should Be    @{expected}
+
+Matching Buttons Should Be
+    [Arguments]    @{expected}
+    FOR    ${item}    IN    @{expected}
+        ${button}    ${states}=    Split String    ${item}    =
+        ${states}=    Split String    ${states}    ,
+        ${elements}=    Get WebElements    css:[data-testid^="image-list-"][data-testid$="-matching-${button.lower()}"]
+        @{actual}=    Create List
+        FOR    ${element}    IN    @{elements}
+            ${class}=    Get Element Attribute    ${element}    class
+            # the frame around the button "T" shows the active image, which is no reference
+            ${state}=    Evaluate    'disabled' if 'bp6-disabled' in $class else 'matched' if 'bp6-intent-success' in $class else 'reference' if 'outlined' in $class and $button != 'T' else '-'
+            Append To List    ${actual}    ${state}
+        END
+        Should Be Equal    ${actual}    ${states}    msg=The buttons "${button}" are wrong
+    END
+
+Click Matching Button
+    [Documentation]    Click a button in the image list. The tooltip of another one can cover it, so wait until there is none.
+    [Arguments]    ${index}    ${button}
+    Show Widget    layer-list-0
+    Wait Until Page Does Not Contain Element    css:.bp6-tooltip
+    Click Element    data:testid:image-list-${index}-matching-${button.lower()}
+
+Set Matching Reference
+    [Arguments]    ${index}    ${item}
+    Show Widget    layer-list-0
+    Open Context Menu    data:testid:image-list-${index}-matching-xy
+    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+    # the menu fades out, and it covers the buttons until then
+    Wait Until Page Does Not Contain Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+
+Menu Item Should Be Disabled
+    [Arguments]    ${item}    ${expected}
+    ${class}=    Get Element Attribute    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]    class
+    Should Be Equal    ${{'bp6-disabled' in $class}}    ${expected}    msg=The state of the menu item "${item}" is wrong
+
+Close Image In List
+    [Arguments]    ${index}
+    Show Widget    layer-list-0
+    Open Context Menu    data:testid:image-list-${index}-matching-xy
+    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="Close image"]
+
+Set Spectral Matching Type
+    [Arguments]    ${type}
+    Show Widget    layer-list-0
+    Click Element    data:testid:layer-list-0-header-settings-button
+    Click Element    css:.layer-list-settings-panel [role="tab"]
+    Select From List By Label    css:.layer-list-settings-panel select    ${type}
+    Click Element    data:testid:layer-list-0-floating-settings-0-header-close-button
+
+Toggle Matching On Append
+    [Arguments]    ${type}
+    Click Element    data:testid:preference-dialog-button
+    Click Element    //*[@data-testid="preference-dialog"]//*[@role="tab" and normalize-space()="Global"]
+    Click Element    //*[@data-testid="preference-dialog"]//label[contains(@class, "wcs-matching") and normalize-space()="${type}"]
+    Click Element    data:testid:preference-dialog-header-close-button
+
+Click On Channel Slider
+    [Documentation]    Make an image active, and click on the slider of its channels. The offset is from the center in screen pixels.
+    [Arguments]    ${index}    ${offset}
+    Select Image In List    ${index}
+    Show Widget    animator-0
+    Perform Mouse Actions    ${ANIMATOR_SLIDER}    .move_to_element_with_offset($element, ${offset}, 0).click()
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
+
+Click Animator Button
+    [Arguments]    ${index}    ${button}
+    Select Image In List    ${index}
+    Show Widget    animator-0
+    Click Element    ${ANIMATOR_CHANNEL_RADIO_BUTTON}
+    Click Element    ${button}
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
+
+Get Channels
+    [Documentation]    Return the channels in the image list.
+    [Arguments]    ${n_images}
+    Show Widget    layer-list-0
+    @{channels}=    Create List
+    FOR    ${index}    IN RANGE    ${n_images}
+        ${channel}=    Get Text    css:[data-testid="layer-list-0-content"] .bp6-table-cell-row-${index}.bp6-table-cell-col-3
+        Append To List    ${channels}    ${{int($channel)}}
+    END
+    RETURN    ${channels}
+
+Channels Should Be Matched
+    [Documentation]    Compare the channels of all images with the ones for the channel of one of them.
+    [Arguments]    ${files}    ${index}    ${type}
+    Wait Until Keyword Succeeds    5s    0.3s    Channels Should Be Matched Now    ${files}    ${index}    ${type}
+
+Channels Should Be Matched Now
+    [Arguments]    ${files}    ${index}    ${type}
+    ${channels}=    Get Channels    ${{len($files)}}
+    FOR    ${file}    ${channel}    IN ZIP    ${files}    ${channels}
+        ${expected}=    Get Matched Channel    ${INITIAL_IMAGE_FOLDER}/${files}[${index}]    ${INITIAL_IMAGE_FOLDER}/${file}    ${channels}[${index}]    ${type}
+        Should Be Equal As Integers    ${channel}    ${expected}    msg=The channel of ${file} is wrong for "${type}" and the channel ${channels}[${index}] of ${files}[${index}]
+    END
+
+Open Cursor Info
+    Drag And Drop    ${CURSOR_INFO_WIDGET_BUTTON}    data:testid:render-config-0-header-title
+
+Get Cursor Position
+    [Documentation]    Move the mouse to an offset from the center of a panel. Return the position in the image with the index.
+    [Arguments]    ${index}    ${panel}    ${x}    ${y}
+    # move away first, so that the position is updated
+    Move Mouse Off The Plots
+    Perform Mouse Actions    css:#image-panel-${panel} .region-stage    .move_to_element_with_offset($element, ${{${x} - 5}}, ${y}).move_by_offset(5, 0)
+    Sleep    0.4
+    ${text}=    Get Text    data:testid:simple-table-${index}-4
+    ${position}=    Evaluate    [float(value) for value in $text.split()]
+    RETURN    ${position}
+
+Get View
+    [Documentation]    Return the positions in the image at two places of a panel. They show the zoom and the center of the image.
+    [Arguments]    ${index}    ${panel}
+    ${start}=    Get Cursor Position    ${index}    ${panel}    -60    -40
+    ${end}=    Get Cursor Position    ${index}    ${panel}    60    40
+    RETURN    ${{$start + $end}}
+
+Get View Of Matched Images
+    [Documentation]    Check that both panels show the same part of the sky, and return the view of the first image. The centers of the
+    ...                panels can be at different fractions of a screen pixel, so the places can differ by one screen pixel.
+    ${view}=    Get View    0    0-0
+    ${other}=    Get View    0    1-0
+    Values Should Match    ${other}    ${view}    ${{1.1 * abs($view[2] - $view[0]) / 120}}
+    RETURN    ${view}
+
+Positions Should Be Matched
+    [Documentation]    Match the second image, and compare the positions of the cursor in both images.
+    [Arguments]    ${file}    ${other_file}
+    Click Matching Button    1    XY
+    Matching Should Be    XY=reference,matched
+    FOR    ${panel}    ${x}    ${y}    IN    0-0    -50    30    0-0    70    -60    1-0    30    50    1-0    -80    -70
+        ${other_position}=    Get Cursor Position    1    ${panel}    ${x}    ${y}
+        ${text}=    Get Text    data:testid:simple-table-0-4
+        ${expected}=    Get Matched Position    ${INITIAL_IMAGE_FOLDER}/${file}    ${INITIAL_IMAGE_FOLDER}/${other_file}    @{{$text.split()}}
+        Values Should Match    ${other_position}    ${{$expected[:2]}}    0.003
+    END
+
+Region Should Be
+    [Documentation]    Compare the region of the active image. The length and the angle have a lower precision, since the scale is not
+    ...                the same in the whole image.
+    [Arguments]    ${x}    ${y}    ${width}    ${height}    ${angle}
+    Open Region Dialog From Region List    2
+    ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
+    Click Element    ${dialog}//*[contains(text(), "Image")]
+    ${actual_x}=    Get Value    (${dialog}//input[@placeholder="X Coordinate"])[1]
+    ${actual_y}=    Get Value    (${dialog}//input[@placeholder="Y Coordinate"])[1]
+    ${actual_width}=    Get Value    ${dialog}//input[@placeholder="Width"]
+    ${actual_height}=    Get Value    ${dialog}//input[@placeholder="Height"]
+    ${actual_angle}=    Get Value    ${dialog}//input[@placeholder="P.A."]
+    Click Element    data:testid:region-dialog-header-close-button
+    Values Should Match    ${{[$actual_x, $actual_y]}}    ${{[$x, $y]}}    0.01
+    Values Should Match    ${{[$actual_width, $actual_height, $actual_angle]}}    ${{[$width, $height, $angle]}}    0.1
+
+Get Raster Settings
+    [Documentation]    Return the limits and the colormap of an image.
+    [Arguments]    ${index}
+    Select Image In List    ${index}
+    Sleep    0.3
+    ${min}=    Get Value    data:testid:clip-min-input
+    ${max}=    Get Value    data:testid:clip-max-input
+    ${colormap}=    Get Element Attribute    ${COLORMAP_DROPDOWN}    innerHTML
+    RETURN    ${{[$min, $max, $colormap]}}
+
+Images Of Time Series Should Be
+    [Documentation]    Check the name of the active image in the animator, also after each click on the next button.
+    [Arguments]    @{expected}
+    Show Widget    animator-0
+    Click Element    //*[@data-testid="animator-time-series-slider"]//*[text()="Time series"]
+    FOR    ${index}    ${name}    IN ENUMERATE    @{expected}
+        IF    ${index} > 0    Click Element    ${ANIMATOR_NEXT_BUTTON}
+        Wait Until Element Contains    css:.animator-sliders .slider-info    ${name}    timeout=3
+    END

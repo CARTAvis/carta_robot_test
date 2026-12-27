@@ -2,17 +2,23 @@
 import numpy as np
 
 
+def _read_header(file):
+    """Return the cards of the primary header as text. The file is read up to the end of the header."""
+    header = {}
+    while "END" not in header:
+        block = file.read(2880).decode("ascii")
+        if len(block) < 2880:
+            raise ValueError(f"{file.name} has no complete FITS header")
+        for card in (block[start : start + 80] for start in range(0, 2880, 80)):
+            header.setdefault(card[:8].strip(), card[10:].split("/")[0].strip())
+    return header
+
+
 def _open_fits(path):
     """Return the header and the primary image of a FITS file without reading all of it. The first axis of the array is the last one of
     the file."""
-    header = {}
     with open(path, "rb") as file:
-        while "END" not in header:
-            block = file.read(2880).decode("ascii")
-            if len(block) < 2880:
-                raise ValueError(f"{path} has no complete FITS header")
-            for card in (block[start : start + 80] for start in range(0, 2880, 80)):
-                header.setdefault(card[:8].strip(), card[10:].split("/")[0].strip())
+        header = _read_header(file)
         if header["BITPIX"] != "-32" or float(header.get("BSCALE", 1)) != 1 or float(header.get("BZERO", 0)) != 0:
             raise ValueError(f"{path} does not have 32-bit float pixels")
         shape = [int(header[f"NAXIS{axis}"]) for axis in range(int(header["NAXIS"]), 0, -1)]
@@ -95,3 +101,88 @@ def get_values_in_moment_image(path, moment, x, y, cube="image", channels=None, 
     row = [float(calculate(data[:, y, i], is_used[:, y, i])) for i in range(data.shape[2])]
     column = [float(calculate(data[:, i, x], is_used[:, i, x])) for i in range(data.shape[1])]
     return row, column
+
+
+def get_matched_channel(path, other_path, channel, spectral_type):
+    """Return the channel of the cube ``other_path`` that is matched to the ``channel`` of the cube ``path``. Both have a frequency axis.
+
+    With "Radio velocity" and "Optical velocity" the ratio of the frequency to the rest frequency is the same in both cubes. With
+    "Frequency" and the wavelengths the frequency is the same. The first or the last channel is used outside the cube."""
+    headers = []
+    for name in (path, other_path):
+        with open(name, "rb") as file:
+            headers.append(_read_header(file))
+    header, other = headers
+    if not all("FREQ" in h["CTYPE3"] for h in headers):
+        raise ValueError("both cubes need a frequency axis")
+    last = int(other["NAXIS3"]) - 1
+    if spectral_type == "Channel":
+        return min(int(channel), last)
+    frequency = float(header["CRVAL3"]) + float(header["CDELT3"]) * (int(channel) + 1 - float(header["CRPIX3"]))
+    if spectral_type in ("Radio velocity", "Optical velocity"):
+        frequency *= float(other["RESTFRQ"]) / float(header["RESTFRQ"])
+    elif spectral_type not in ("Frequency", "Vacuum wavelength", "Air wavelength"):
+        raise ValueError(f"unknown spectral type {spectral_type}")
+    matched = (frequency - float(other["CRVAL3"])) / float(other["CDELT3"]) + float(other["CRPIX3"]) - 1
+    if abs(matched % 1 - 0.5) < 0.02:
+        raise ValueError(f"the matched channel {matched} is too close to the middle of two channels for a test")
+    return int(min(max(round(matched), 0), last))
+
+
+# the rotation from FK5 (J2000) to Galactic coordinates
+_POLE_RA, _POLE_DEC, _POLE_LONGITUDE = np.radians([192.85948, 27.12825, 122.93192])
+
+
+def _rotation(axis, angle):
+    cos, sin = np.cos(angle), np.sin(angle)
+    return np.array([[cos, sin, 0], [-sin, cos, 0], [0, 0, 1]] if axis == "z" else [[cos, 0, -sin], [0, 1, 0], [sin, 0, cos]])
+
+
+_TO_GALACTIC = _rotation("z", np.pi - _POLE_LONGITUDE) @ _rotation("y", np.pi / 2 - _POLE_DEC) @ _rotation("z", _POLE_RA)
+
+
+class _SkyImage:
+    """The sky coordinates of an image with a SIN or TAN projection, and without rotation in the header."""
+
+    def __init__(self, path):
+        with open(path, "rb") as file:
+            header = _read_header(file)
+        get = lambda name, default=None: float(header.get(name, default))
+        self.projection = header["CTYPE1"].strip("' ")[-3:]
+        if self.projection not in ("SIN", "TAN") or any(get(name, 0) for name in ("PC1_2", "PC2_1", "PC01_02", "PC02_01", "CROTA2")):
+            raise ValueError(f"the coordinates of {path} are not supported")
+        self.is_galactic = "GLON" in header["CTYPE1"]
+        self.pixel = np.array([get("CRPIX1"), get("CRPIX2")]) - 1
+        self.width = np.radians([get("CDELT1"), get("CDELT2")])
+        longitude, latitude = np.radians([get("CRVAL1"), get("CRVAL2")])
+        # the axes in the tangent plane to the east and the north, and the one to the center
+        self.axes = np.array(
+            [
+                [-np.sin(longitude), np.cos(longitude), 0],
+                [-np.sin(latitude) * np.cos(longitude), -np.sin(latitude) * np.sin(longitude), np.cos(latitude)],
+                [np.cos(latitude) * np.cos(longitude), np.cos(latitude) * np.sin(longitude), np.sin(latitude)],
+            ]
+        )
+
+    def to_sky(self, x, y):
+        east, north = (np.array([x, y]) - self.pixel) * self.width
+        center = 1 if self.projection == "TAN" else np.sqrt(1 - east**2 - north**2)
+        direction = np.array([east, north, center]) @ self.axes
+        direction /= np.linalg.norm(direction)
+        return direction @ _TO_GALACTIC if self.is_galactic else direction
+
+    def to_pixel(self, direction):
+        east, north, center = self.axes @ (_TO_GALACTIC @ direction if self.is_galactic else direction)
+        if self.projection == "TAN":
+            east, north = east / center, north / center
+        return np.array([east, north]) / self.width + self.pixel
+
+
+def get_matched_position(path, other_path, x, y):
+    """Return the position in the image ``other_path`` at the same sky coordinates as the pixel ``x``, ``y`` of the image ``path``,
+    then the length of a pixel of ``path`` in ``other_path``, and the angle of the x axis of ``path`` in degrees."""
+    image, other = _SkyImage(path), _SkyImage(other_path)
+    x, y = float(x), float(y)
+    position = other.to_pixel(image.to_sky(x, y))
+    step = (other.to_pixel(image.to_sky(x + 1, y)) - other.to_pixel(image.to_sky(x - 1, y))) / 2
+    return float(position[0]), float(position[1]), float(np.hypot(*step)), float(np.degrees(np.arctan2(step[1], step[0])))
