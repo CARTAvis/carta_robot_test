@@ -1193,3 +1193,32 @@ Header Of Active Image Should Be
             Should Be Equal    ${header}[${name}]    ${value}    msg=${name} is wrong
         END
     END
+
+Setup Generated Image Test
+    [Documentation]    The images that the test generates are in the private folder TEST_FOLDER.
+    Setup Load Image Test
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+
+Load Generated Image
+    [Documentation]    Load an image from the private folder.
+    [Arguments]    ${name}    ${item}=Open Image    ${button}=Load
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${FILE_LIST}
+    IF    not ${is_open}    Open File Browser    ${item}
+    # the file browser remembers the folder
+    IF    not ${IS_FOLDER_OPEN}    Go To Folder In File Browser    ${TEST_FOLDER}
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${True}
+    Select Files    ${name}    ${name}
+    Click File Browser Button    ${button}
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}
+
+Save Workspace And Reload Page
+    [Arguments]    ${name}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    ${name}
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Save']
+    Dismiss Toast    Workspace saved
+    Reload Page
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+    Wait Until Page Contains    No file selected.    timeout=20
