@@ -123,6 +123,14 @@ ${CATALOG_WIDGET_RENDERING_TYPE_DROPDOWN}    data:testid:catalog-rendering-type-
 ${CATALOG_WIDGET_RENDERING_COLUMN_X_DROPDOWN}    data:testid:catalog-rendering-column-x-dropdown
 ${CATALOG_WIDGET_RENDERING_COLUMN_Y_DROPDOWN}    data:testid:catalog-rendering-column-y-dropdown
 ${CATALOG_WIDGET_FILE_DROPDOWN}    data:testid:catalog-file-dropdown
+# the title of the catalog widget if it is floating or docked
+${CATALOG_TITLE}    data:testid:catalog-overlay-component-0-header-title
+# default colors of the catalog markers and of the selected ones
+${SOURCE_COLOR}    0,163,150
+${SELECTED_SOURCE_COLOR}    172,47,51
+# image of "Load Sky Image": 100 x 80 pixels of 0.001 degrees
+&{SKY_IMAGE_HEADER}    CTYPE1='RA---SIN'    CRVAL1=150.0    CRPIX1=51.0    CDELT1=-0.001    CUNIT1='deg'
+...    CTYPE2='DEC--SIN'    CRVAL2=2.0    CRPIX2=41.0    CDELT2=0.001    CUNIT2='deg'    RADESYS='ICRS'    BUNIT='Jy/beam'
 
 
 ${RENDER_CONFIG_CLIP_MIN_CUBE}    data:testid:clip-min-input
@@ -1282,6 +1290,134 @@ Spectral Profile Should Be Now
     Should Contain    ${labels}[1]    ${y_label}
     IF    $x is not None    Numbers Should Be Close    ${actual_x}    ${x}    ${tolerance}
     IF    $y is not None    Numbers Should Be Close    ${actual_y}    ${y}    ${tolerance}
+
+Load Sky Image
+    [Documentation]    Create and load an empty image, on which "Sources Should Be At" can find the sources of catalogs.
+    [Arguments]    ${name}=sky.fits    ${item}=Open Image    ${button}=Load    &{header}
+    Create FITS File    ${TEST_FOLDER}/${name}    -32    0 * x    100    80    &{SKY_IMAGE_HEADER}    &{header}
+    Load Generated Image    ${name}    ${item}    ${button}
+
+Load Generated Catalog
+    [Documentation]    Load a catalog from the private folder, which the file browser remembers from the image.
+    [Arguments]    ${name}
+    Open File Browser    Import Catalog
+    Select Files    ${name}    ${name}
+    Click File Browser Button    Load catalog
+    Wait Until Element Contains    ${CATALOG_TITLE}    ${name}
+
+Load Sky Catalog
+    [Documentation]    Create and load a catalog with sources at positions of the image, in pixels. The other fields, such as "flux float",
+    ...    are in the columns after ra and dec, and each item of rows has their values.
+    [Arguments]    ${name}    ${positions}    ${fields}=${{[]}}    ${rows}=${{[[]] * len($positions)}}
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${positions}
+    Create VOTable    ${TEST_FOLDER}/${name}    ${{['ra double deg', 'dec double deg', *$fields]}}    ${{[[*a, *b] for a, b in zip($sky, $rows)]}}
+    Load Generated Catalog    ${name}
+
+Dock Catalog Widget
+    [Documentation]    Dock the widget next to the image, so that it does not cover the image. The size of the image can change.
+    Drag And Drop    ${CATALOG_WIDGET_DOCK_BUTTON}    ${X_SPATIAL_PROFILER_TAB}
+    Click Element    ${Y_SPATIAL_PROFILER_CLOSE_BUTTON}
+    Click Element    ${ANIMATOR_CLOSE_BUTTON}
+    Click Element    ${REGION_LIST_CLOSE_BUTTON}
+    Sleep    0.5
+
+Zoom Image To Fit
+    Mouse Over    ${STAGE}
+    Click Element    data:testid:zoom-to-fit-button
+
+Plot Catalog
+    [Documentation]    Click "Plot" or "Update plot".
+    Wait Until Page Contains Element    css:[data-testid="catalog-plot-button"]:not(.bp6-disabled)
+    Click Element    ${CATALOG_WIDGET_PLOT_BUTTON}
+
+Select In Dropdown
+    [Documentation]    The dropdown is a data-testid.
+    [Arguments]    ${dropdown}    ${item}
+    ${entry}=    Set Variable    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+    Click Element    data:testid:${dropdown}
+    Wait Until Element Is Visible    ${entry}
+    Click Element    ${entry}
+    Wait Until Page Does Not Contain Element    ${entry}
+
+Show Catalog Column
+    [Documentation]    Scroll the catalog table to a column, because the table only has the elements of visible columns. Return its index.
+    [Arguments]    ${column}
+    ${index}=    Execute Async Javascript
+    ...    const [column, done] = arguments;
+    ...    (async () => {
+    ...        const find = () => [...document.querySelectorAll('[data-testid^="filterable-table-header-"]')].find(element => element.innerText.trim() === column);
+    ...        const table = document.querySelector('[data-testid^="filterable-table-header-"]').closest('.bp6-table-container');
+    ...        const scroller = table.querySelector('.bp6-table-quadrant-main .bp6-table-quadrant-scroll-container');
+    ...        for (let left = 0; !find() && left < scroller.scrollWidth; left += 100) {
+    ...            scroller.scrollLeft = left;
+    ...            await new Promise(resolve => setTimeout(resolve, 100));
+    ...        }
+    ...        done(find()?.dataset.testid.split('-').pop());
+    ...    })();
+    ...    ARGUMENTS    ${column}
+    IF    $index is None    Fail    The table has no column ${column}
+    RETURN    ${index}
+
+Get Catalog Column
+    [Documentation]    Return the texts of the visible rows of a column in the catalog table.
+    [Arguments]    ${column}
+    ${index}=    Show Catalog Column    ${column}
+    ${texts}=    Execute Javascript
+    ...    const index = arguments[0];
+    ...    const cell = row => document.querySelector(`[data-testid="filterable-table-\${row}-\${index}"]`);
+    ...    const texts = [];
+    ...    while (cell(texts.length)) texts.push(cell(texts.length).innerText);
+    ...    return texts;
+    ...    ARGUMENTS    ${index}
+    RETURN    ${texts}
+
+Catalog Column Should Be
+    [Documentation]    Compare the visible rows of a column with the first values, at least three. Numbers are compared as numbers.
+    [Arguments]    ${column}    @{values}
+    Wait Until Keyword Succeeds    10x    0.5s    Check Catalog Column    ${column}    ${values}
+
+Check Catalog Column
+    [Arguments]    ${column}    ${values}
+    ${texts}=    Get Catalog Column    ${column}
+    ${number}=    Evaluate    max(min(len($texts), len($values)), 3)
+    ${texts}=    Evaluate    $texts[:${number}]
+    ${values}=    Evaluate    $values[:${number}]
+    IF    all(isinstance(value, (int, float)) for value in $values)
+        Numbers Should Be Close    ${texts}    ${values}    1e-6
+    ELSE
+        Lists Should Be Equal    ${texts}    ${values}
+    END
+
+Catalog Info Should Be
+    [Documentation]    Check the text below the catalog table.
+    [Arguments]    ${text}
+    Wait Until Keyword Succeeds    10x    0.5s    Element Text Should Be    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    ${text}
+
+Sources Should Be At
+    [Documentation]    Check the positions of all markers with the color, in pixels of the image of "Load Sky Image". The sizes are the widths
+    ...    and heights in pixels of the screen. A size that is None is not checked.
+    [Arguments]    ${positions}    ${sizes}=${None}    ${color}=${SOURCE_COLOR}    ${stage}=${STAGE}    ${tolerance}=1.5    ${minimum_size}=3
+    Wait Until Keyword Succeeds    6x    0.5s    Check Sources    ${positions}    ${sizes}    ${color}    ${stage}    ${tolerance}    ${minimum_size}
+
+Get Screen Positions
+    [Documentation]    Return the positions in a screenshot of the image for positions in pixels of the image of "Load Sky Image", and the size
+    ...    of an image pixel. The whole image must be visible, as after zooming to fit.
+    [Arguments]    ${positions}    ${stage}=${STAGE}
+    ${width}    ${height}=    Get Element Size    ${stage}
+    ${zoom}=    Evaluate    min(${width} / 100, ${height} / 80)
+    ${positions}=    Evaluate    [(${width} / 2 + (x - 49.5) * ${zoom} - 0.5, ${height} / 2 - (y - 39.5) * ${zoom} - 0.5) for x, y in $positions]
+    RETURN    ${positions}    ${zoom}
+
+Check Sources
+    [Arguments]    ${positions}    ${sizes}    ${color}    ${stage}    ${tolerance}    ${minimum_size}
+    # the toolbar of the image is only visible if the mouse is on the image
+    Mouse Over    data:testid:image-view-header-title
+    ${boxes}    ${zoom}=    Get Screen Positions    ${positions}    ${stage}
+    IF    $sizes
+        ${boxes}=    Evaluate    [box if size is None else (*box, size, size) for box, size in zip($boxes, $sizes)]
+    END
+    Capture Element Screenshot    ${stage}    ${TEST_FOLDER}/sources.png
+    Boxes Of Color Should Be    ${TEST_FOLDER}/sources.png    ${color}    ${boxes}    tolerance=${tolerance}    minimum_size=${minimum_size}
 
 Load Generated Images
     [Documentation]    Load several images from the private folder together.
