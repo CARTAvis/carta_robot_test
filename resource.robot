@@ -287,6 +287,11 @@ ${PRIVATE_HOME}    ${None}
 # folder for "Use Private Download Folder". The default is None for the same reason
 ${PRIVATE_DOWNLOAD_FOLDER}    ${None}
 
+# folder of the images that a test generates, and whether the file browser is in this folder. "Setup Load Image Test" and
+# "Setup Generated Image Test" set them
+${TEST_FOLDER}    ${None}
+${IS_FOLDER_OPEN}    ${False}
+
 # labels of the checkboxes in Preferences > Statistics
 ${QUANTILE_CHECKBOX}    Median, Q1, Q3, Quartile (Q3-Q1)
 ${MAD_CHECKBOX}    MedAbsDevMed
@@ -1026,6 +1031,15 @@ Go To Folder In File Browser
     Wait Until Page Does Not Contain Element    ${input}
     Sleep    0.5
 
+Folder In File Browser Should Be
+    [Arguments]    ${folder}
+    ${breadcrumbs}=    Set Variable    css:.file-browser-dialog .path-breadcrumbs
+    Wait Until Element Contains    ${breadcrumbs}    ${{os.path.basename($folder)}}
+    Click Element    css:.file-browser-dialog .edit-path-button
+    ${path}=    Get Element Attribute    css:.file-browser-dialog .directory-path-input input    value
+    Click Element    css:.file-browser-dialog .edit-path-button
+    Should Be Equal    ${path}    ${folder}
+
 Select Files
     [Documentation]    Filter the file list, and select files. The key is held for all files after the first one: MODIFIER is the command key
     ...                on macOS or the control key.
@@ -1040,9 +1054,16 @@ Select Files
     Sleep    0.5
 
 Filter Files
-    [Arguments]    ${filter}
-    Clear Input Field    ${FILE_FILTER}
-    Input Text    ${FILE_FILTER}    ${filter}
+    [Arguments]    ${filter}    ${input}=${FILE_FILTER}
+    # letters can get lost if the file browser is drawn again at the same time
+    Wait Until Keyword Succeeds    5x    0.2s    Fill File Filter    ${input}    ${filter}
+
+Fill File Filter
+    [Arguments]    ${input}    ${filter}
+    Clear Input Field    ${input}
+    Input Text    ${input}    ${filter}
+    ${value}=    Get Value    ${input}
+    Should Be Equal    ${value}    ${filter}
 
 File Browser Buttons Should Be
     [Documentation]    Check the buttons that load the selected files. "(off)" follows the text of a disabled button.

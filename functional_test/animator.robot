@@ -703,10 +703,8 @@ Appending Image Stops Playback
 
 
 Navigation Buttons Disabled During Playback
-    [Documentation]    SKIPPED: known frontend issue. The First, Prev, Next and Last buttons should be disabled
+    [Documentation]    Fails because of a known frontend issue: the First, Prev, Next and Last buttons should be disabled
     ...                during playback, but the frontend keeps them enabled (AnimatorComponent.tsx).
-    ...                Remove the robot:skip tag once the frontend is fixed.
-    [Tags]    robot:skip
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    M17_SWex.fits
     Click Element    //*[contains(text(), "Animator")]
