@@ -320,18 +320,18 @@ def color_should_have_opacity(image, image_without_color, points, color, opacity
             )
 
 
-def images_should_show_the_same(image, reference, region=None, tolerance=40, maximum=0):
+def images_should_show_the_same(image, reference, region=None, tolerance=40, maximum=0, shift=1):
     """Compare a part of two images. If the image is an integer number of times larger, it is reduced to the size of the
     reference. The sizes can then differ by two pixels. Each pixel must be similar to the same pixel of the reference or to one
-    of its neighbors, so a shift by one pixel is ignored. At most ``maximum`` pixels can be different."""
+    of its neighbors, so a shift by ``shift`` pixels is ignored. At most ``maximum`` pixels can be different."""
     if _is_disabled():
         return
-    count = _count_different_pixels(image, reference, region, tolerance)
+    count = _count_different_pixels(image, reference, region, tolerance, int(shift))
     if count > int(maximum):
         raise AssertionError(f"{count} pixels of {image} are different from {reference}")
 
 
-def _count_different_pixels(image, reference, region, tolerance):
+def _count_different_pixels(image, reference, region, tolerance, shift=1):
     expected = _load(reference)
     with Image.open(image) as opened:
         scale = max(1, round(opened.width / expected.shape[1]))
@@ -340,8 +340,8 @@ def _count_different_pixels(image, reference, region, tolerance):
     if max(actual.shape[0], expected.shape[0]) > height + 2 or max(actual.shape[1], expected.shape[1]) > width + 2:
         raise AssertionError(f"The size of {image} is {actual.shape[1::-1]}, but the size of {reference} is {expected.shape[1::-1]}")
     actual, expected = actual[:height, :width], expected[:height, :width]
-    padded = np.pad(expected, ((1, 1), (1, 1), (0, 0)), mode="edge")
-    shifted = [padded[y : y + height, x : x + width] for y in range(3) for x in range(3)]
+    padded = np.pad(expected, ((shift, shift), (shift, shift), (0, 0)), mode="edge")
+    shifted = [padded[y : y + height, x : x + width] for y in range(2 * shift + 1) for x in range(2 * shift + 1)]
     distance = np.min([np.abs(actual - other).max(axis=2) for other in shifted], axis=0)
     slices, _ = _parse_region(region, distance.shape)
     count = int((distance[slices] > float(tolerance)).sum())
