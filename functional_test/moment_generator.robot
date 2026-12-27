@@ -1199,12 +1199,6 @@ Switch Should Be On
     ${is_on}=    Get Property    ${switch}//input    checked
     Should Be True    ${is_on}    msg=The switch is off
 
-Select Image In List
-    [Documentation]    Make an image active. The index of the first image is 0.
-    [Arguments]    ${index}
-    Show Widget    layer-list-0
-    Click Element    data:testid:image-list-${index}-image-name
-
 Second Image Should Be Matched
     [Documentation]    The button "XY" of a matched image is green.
     [Arguments]    ${expected}

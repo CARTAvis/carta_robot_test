@@ -919,6 +919,12 @@ Select First Image
     Show Widget    layer-list-0
     Click Element    ${IMAGE_LIST_FIRST_IMAGE_NAME}
 
+Select Image In List
+    [Documentation]    Make an image active. The index of the first image is 0.
+    [Arguments]    ${index}
+    Show Widget    layer-list-0
+    Click Element    data:testid:image-list-${index}-image-name
+
 Go To Next Polarization
     [Documentation]    Make the cube active, and click the next button of the animator.
     [Arguments]    ${clicks}
