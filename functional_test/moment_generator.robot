@@ -1,6 +1,26 @@
 *** Settings ***
 Documentation     Test moment map generator functionalities 
+...               The tests from "Values Of All Moments" on compare the moment images with the pixels in the image files.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
+
+
+*** Variables ***
+# 51 x 51 pixels and 31 channels
+${CO_CUBE}    CO_6_5_z20_cube.fits
+# 51 x 51 pixels and 1200 channels, with velocities from -1800 to 800 km/s
+${CO_WIDE_CUBE}    CO_6_5_z0_vrad_-500kms_cube.fits
+${IQUV_CUBE}    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.subimage.fits
+
+${MOMENT_TAB}    //*[@data-testid="moment-generator-tab"]
+${KEEP_SWITCH}    //*[@data-testid="moment-generator-tab"]//label[contains(., "Keep previous moment image(s)")]
+${MOMENT_ITEM}    //*[contains(@class, "bp6-multi-select-popover")]//a[contains(@class, "bp6-menu-item")]
+# the tags in the list of the moments
+&{MOMENT_TAGS}    average=-1    integrated=0    weighted_coord=1    weighted_dispersion_coord=2    median=3    median_coord=4
+...               standard_deviation=5    rms=6    abs_mean_dev=7    maximum=8    maximum_coord=9    minimum=10    minimum_coord=11
+
 
 *** Test Cases ***
 Generate A Moment Image From FITS Cube
@@ -599,3 +619,659 @@ Generate Moment Images With Rest Frame Conversion
 
 
 # TODO: load two images and create a moment image from each
+
+
+Values Of All Moments
+    [Documentation]    The mask is needed for the median coordinate.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_WIDE_CUBE}
+    @{moments}=    Get Dictionary Keys    ${MOMENT_TAGS}    sort_keys=${False}
+    Open Moment Generator
+    Set Mask    Include    0.3    9
+    Select Moments    @{moments}
+    Generate Moments
+    Moment Images Should Be    ${CO_WIDE_CUBE}    ${moments}    20    30    include=${{[0.3, 9]}}
+    # the units
+    FOR    ${moment}    ${unit}    IN
+    ...    average    Jy/beam    integrated    Jy/beam.km/s    weighted_coord    km/s    weighted_dispersion_coord    km/s
+        Select Image In List    ${{list($moments).index($moment) + 1}}
+        Title Should Be Moment Image    ${CO_WIDE_CUBE}    ${moment}
+        Header Of Active Image Should Be    BUNIT=${unit}
+    END
+    [Teardown]    Teardown Moment Test
+
+
+Mask Of Moment Image
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    # pixels without any value in the range are blank
+    Open Moment Generator
+    Set Mask    Include    5    100
+    Select Moments    average    integrated    maximum
+    Generate Moments
+    Moment Images Should Be    ${CO_CUBE}    ${{['average', 'integrated', 'maximum']}}    25    20    include=${{[5, 100]}}
+    # the order does not matter
+    Open Moment Generator
+    Set Mask    Include    100    5
+    Generate Moments
+    Moment Images Should Be    ${CO_CUBE}    ${{['average', 'integrated', 'maximum']}}    25    20    include=${{[5, 100]}}
+    Open Moment Generator
+    Set Mask    Exclude    -3    4
+    Generate Moments
+    Moment Images Should Be    ${CO_CUBE}    ${{['average', 'integrated', 'maximum']}}    25    20    exclude=${{[-3, 4]}}
+    # the range is not used without a mask
+    Open Moment Generator
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-mask-dropdown"]    None
+    Generate Moments
+    Moment Images Should Be    ${CO_CUBE}    ${{['average', 'integrated', 'maximum']}}    25    20
+    [Teardown]    Teardown Moment Test
+
+
+Spectral Range Of Moment Image
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    # the frequencies in GHz of the channels 5, 12 and 7
+    FOR    ${from}    ${to}    ${channels}    IN
+    ...    32.879322    32.914322    ${{[5, 12]}}
+    ...    32.914322    32.879322    ${{[5, 12]}}
+    ...    32.889322    32.889322    ${{[7, 7]}}
+        Open Moment Generator
+        Select Moments    integrated    maximum_coord
+        Set Moment Range    spectral    ${from}    ${to}
+        Generate Moments
+        Moment Images Should Be    ${CO_CUBE}    ${{['integrated', 'maximum_coord']}}    25    25    channels=${channels}
+    END
+    # the same channels in radio velocity
+    Open Moment Generator
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="spectral-profiler-coordinate-dropdown"]    Radio velocity (km/s)
+    ${from}=    Get Radio Velocity    32.879322
+    ${to}=    Get Radio Velocity    32.914322
+    Set Moment Range    spectral    ${from}    ${to}
+    Generate Moments
+    Moment Images Should Be    ${CO_CUBE}    ${{['integrated', 'maximum_coord']}}    25    25    channels=${{[5, 12]}}
+    [Teardown]    Teardown Moment Test
+
+
+Moment Image Of Region
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    # the moment image is not matched, so that it has its own regions
+    Open Moment Generator
+    Click Element    ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}
+    Close Moment Generator
+    # the image has the size of the rectangle
+    Create Rectangle Region    25    25    11    21
+    Generate Moments Of Region    Region 1
+    Moment Images Should Be    ${CO_CUBE}    ${{['integrated']}}    4    8    cube=image[:, 15:36, 20:31]
+    Header Of Active Image Should Be    NAXIS1=11    NAXIS2=21
+    # only the part in the image
+    Select First Image
+    Open Region Dialog From Region List    2
+    Fill Region Fields    X Coordinate=0    Y Coordinate=25    Width=11    Height=21
+    Generate Moments Of Region    Region 1
+    Moment Images Should Be    ${CO_CUBE}    ${{['integrated']}}    2    8    cube=image[:, 15:36, 0:6]
+    # the pixels outside the ellipse are blank
+    Select First Image
+    Click Element    ${ELLIPSE_REGION_SHORTCUT_BUTTON}
+    Click Element    ${VIEWER_DIV}
+    Double Click Element    ${VIEWER_DIV}
+    Fill Region Fields    X Coordinate=25    Y Coordinate=25    Semi-major=8    Semi-minor=5
+    # the point regions in the moment images are 2 and 3
+    Generate Moments Of Region    Region 4
+    # the major axis is vertical
+    Moment Images Should Be    ${CO_CUBE}    ${{['integrated']}}    4    2
+    ...    cube=np.where(((np.arange(51) - 25) / 5) ** 2 + ((np.arange(51)[:, None] - 25) / 8) ** 2 <= 1, image, np.nan)[:, 17:34, 20:31]
+    Header Of Active Image Should Be    NAXIS1=11    NAXIS2=17
+    [Teardown]    Teardown Moment Test
+
+
+Blank Pixels In Moment Image
+    [Documentation]    11 of the 20 pixels in the row are NaN in each channel. The channels have different beams, so CARTA convolves
+    ...                them to one beam first. Only the blank pixels are checked.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    small_perplanebeam.fits
+    Open Moment Generator
+    Select Moments    maximum
+    Generate Moments
+    Title Should Be Moment Image    small_perplanebeam.fits    maximum
+    Create Point Region    8    8
+    ${row}=    Get Profile Of Active Image    X
+    ${expected}=    Get Values In Image    ${INITIAL_IMAGE_FOLDER}/small_perplanebeam.fits    np.isnan(image[0, 8])
+    Should Be Equal    ${{[float(math.isnan(value)) for value in $row]}}    ${expected}
+    Should Be Equal As Integers    ${{sum($expected)}}    11
+    [Teardown]    Teardown Moment Test
+
+
+Moment Images Of Polarizations
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${IQUV_CUBE}
+    # the number of clicks to get to the next polarization, and its value in the header. The order is I, Q, U, V, Ptotal,
+    # Plinear, PFtotal, PFlinear, Pangle. The values of the last ones are the ones that casacore writes
+    FOR    ${clicks}    ${stokes}    ${unit}    ${cube}    IN
+    ...    0    1    Jy/beam    image[0]
+    ...    1    2    Jy/beam    image[1]
+    ...    2    4    Jy/beam    image[3]
+    ...    2    129    Jy/beam    np.hypot(image[1], image[2])
+    ...    3    7    deg    np.degrees(np.arctan2(image[2], image[1]) / 2)
+        Go To Next Polarization    ${clicks}
+        Open Moment Generator
+        Select Moments    integrated    maximum
+        Generate Moments
+        Moment Images Should Be    ${IQUV_CUBE}    ${{['integrated', 'maximum']}}    8    11    cube=${cube}
+        Header Of Active Image Should Be    BUNIT=${unit}.km/s    CRVAL4=${stokes}
+    END
+    [Teardown]    Teardown Moment Test
+
+
+Moment Images With Rest Frequency
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    CO_5_4_z20_cube.fits
+    Open Moment Generator
+    Select Moments    integrated    maximum_coord
+    Fill Input Field    ${MOMENT_TAB}//input[@placeholder="Rest frequency"]    30
+    Generate Moments
+    Moment Images Should Be    CO_5_4_z20_cube.fits    ${{['integrated', 'maximum_coord']}}    25    25    rest_frequency=30e9
+    [Teardown]    Teardown Moment Test
+
+
+Keep Previous Moment Images
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Open Moment Generator
+    Generate Moments
+    Moment Images In Session Should Be    ${CO_CUBE}    integrated
+    # the image is replaced
+    Open Moment Generator
+    Select Moments    maximum
+    Generate Moments
+    Moment Images In Session Should Be    ${CO_CUBE}    maximum
+    Open Moment Generator
+    Click Element    ${KEEP_SWITCH}
+    Generate Moments
+    Moment Images In Session Should Be    ${CO_CUBE}    maximum    maximum1
+    # the images of a request have the same number
+    Open Moment Generator
+    Select Moments    integrated    maximum
+    Generate Moments
+    Moment Images In Session Should Be    ${CO_CUBE}    maximum    maximum1    integrated2    maximum2
+    [Teardown]    Teardown Moment Test
+
+
+Conditions To Generate Moment Image
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Create Point Region    20    20
+    Open Moment Generator
+    Generate Button Should Be Enabled    ${True}
+    # a moment is needed
+    Select Moments
+    Generate Button Should Be Enabled    ${False}
+    Mouse Over    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    Wait Until Page Contains    At least one supported moment is selected.
+    Select Moments    integrated
+    Generate Button Should Be Enabled    ${True}
+    # a point region cannot be used
+    ${dropdown}=    Set Variable    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]
+    Element Should Be Disabled    ${dropdown}/option[.="Region 1"]
+    Select From List By Label    ${dropdown}    Active
+    Generate Button Should Be Enabled    ${False}
+    Select From List By Label    ${dropdown}    Image
+    Generate Button Should Be Enabled    ${True}
+    # not while the animation is playing
+    Close Moment Generator
+    Show Widget    animator-0
+    Click Element    ${ANIMATOR_PLAY_STOP_BUTTON}
+    Open Moment Generator
+    Generate Button Should Be Enabled    ${False}
+    Close Moment Generator
+    Show Widget    animator-0
+    Click Element    ${ANIMATOR_PLAY_STOP_BUTTON}
+    Open Moment Generator
+    Generate Button Should Be Enabled    ${True}
+    Close Moment Generator
+
+    # an image without channels
+    Load Image    qa_xyProfiler.fits
+    Open Moment Generator
+    Generate Button Should Be Enabled    ${False}
+    Close Moment Generator
+    # the wavelength is not linear, so the moments with a coordinate are not available
+    Load Image    manga-7443-12703-LOGCUBE.fits
+    Open Moment Generator
+    Generate Button Should Be Enabled    ${False}
+    Open List Of Moments
+    FOR    ${moment}    ${is_disabled}    IN
+    ...    integrated    ${True}    weighted_coord    ${True}    maximum_coord    ${True}    average    ${False}    maximum    ${False}
+        ${class}=    Get Element Attribute    ${MOMENT_ITEM}\[starts-with(normalize-space(), "${MOMENT_TAGS}[${moment}]: ")]    class
+        Should Be Equal    ${{'bp6-disabled' in $class}}    ${is_disabled}    msg=The state of ${moment} is wrong
+    END
+    [Teardown]    Teardown Moment Test
+
+
+Auto Spatial Matching Of Moment Image
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Open Moment Generator
+    Generate Moments
+    Second Image Should Be Matched    ${True}
+    Open Moment Generator
+    Click Element    ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}
+    Generate Moments
+    Second Image Should Be Matched    ${False}
+    [Teardown]    Teardown Moment Test
+
+
+Cancel Moment Images
+    [Documentation]    The cube has 7 GB, so that there is time to click.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    S255_IR_sci.spw25.cube.I.pbcor.fits
+    Open Moment Generator
+    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    ${cancel}=    Set Variable    //*[contains(@class, "task-progress-dialog")]//a[normalize-space()="Cancel"]
+    Wait Until Element Is Visible    ${cancel}
+    Click Element    ${cancel}
+    Wait Until Page Does Not Contain Element    ${cancel}    timeout=10
+    Generate Button Should Be Enabled    ${True}
+    Close Moment Generator
+    # no image is added later
+    Sleep    2
+    Moment Images In Session Should Be    S255_IR_sci.spw25.cube.I.pbcor.fits
+    [Teardown]    Teardown Moment Test
+
+
+Moment Ranges Selected In Profile
+    [Documentation]    A range that is twice as long on the screen has twice the difference.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Create Rectangle Region    25    25    11    21
+    Show Widget    spectral-profiler-0
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
+    Open Moment Generator
+    ${x1}    ${x2}=    Select Moment Range In Profile    spectral    -60    0    60    0
+    ${x3}    ${x4}=    Select Moment Range In Profile    spectral    -60    0    0    0
+    Should Be True    32.85 < ${x1} < ${x2} < 33.01
+    Should Be Equal As Numbers    ${x1}    ${x3}    precision=6
+    Should Be True    abs((${x2} - ${x1}) / (${x4} - ${x3}) - 2) < 0.02
+    ${y1}    ${y2}=    Select Moment Range In Profile    mask    0    20    0    -20
+    ${y3}    ${y4}=    Select Moment Range In Profile    mask    0    20    0    0
+    Should Be Equal As Numbers    ${y1}    ${y3}    precision=6
+    Should Be True    ${y1} < ${y4} < ${y2}
+    Should Be True    abs((${y2} - ${y1}) / (${y4} - ${y3}) - 2) < 0.02
+    [Teardown]    Teardown Moment Test
+
+
+List Of Moments
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Open Moment Generator
+    Selected Moments Should Be    0
+    Select Moments    maximum    integrated    average
+    Selected Moments Should Be    8    0    -1
+    # a click on a selected moment removes it
+    Open List Of Moments
+    Click Element    ${MOMENT_ITEM}\[starts-with(normalize-space(), "0: ")]
+    Selected Moments Should Be    8    -1
+    # search by the number
+    Press Keys    None    1
+    Wait Until Keyword Succeeds    3s    0.2s    Listed Moments Should Be    1    10    11
+    Click Element    ${MOMENT_ITEM}\[starts-with(normalize-space(), "10: ")]
+    Selected Moments Should Be    8    -1    10
+    Click Element    ${MOMENT_TAB}//*[contains(@class, "bp6-tag ") and normalize-space()="-1"]//button
+    Selected Moments Should Be    8    10
+    Click Element    data:testid:moment-generator-clear-select-button
+    Selected Moments Should Be
+    [Teardown]    Teardown Moment Test
+
+
+Moment Generator Restored From Workspace
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Create Rectangle Region    25    25    11    21
+    Open Moment Generator
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]    Region 1
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="spectral-profiler-coordinate-dropdown"]    Radio velocity (km/s)
+    ${from}=    Get Radio Velocity    32.879322
+    ${to}=    Get Radio Velocity    32.914322
+    Set Moment Range    spectral    ${from}    ${to}
+    Set Mask    Include    2    100
+    Select Moments    integrated    maximum
+    Click Element    ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}
+    Generate Moments
+    @{settings}=    Create List    0: ${CO_CUBE}    Region 1    Radio velocity (km/s)    ${from}    ${to}    Include    ${2}    ${100}    ${{['0', '8']}}    ${False}
+    Moment Generator Should Have Settings    ${settings}
+
+    # the home folder of this test is private, so the workspace is removed with it
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    tmp_moment_generator
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Save']
+    Dismiss Toast    Workspace saved
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Load Initial Image    ${CO_CUBE}
+    Load Workspace    moment_generator
+    Moment Images In Session Should Be    ${CO_CUBE}    integrated    maximum
+    Moment Generator Should Have Settings    ${settings}
+    # the images are not matched, so each one needs its own point region
+    FOR    ${index}    ${moment}    IN    1    integrated    2    maximum
+        Select Image In List    ${index}
+        Moment Images Should Be    ${CO_CUBE}    ${{[$moment]}}    4    8    cube=image[:, 15:36, 20:31]    channels=${{[5, 12]}}    include=${{[2, 100]}}
+    END
+    [Teardown]    Teardown Moment Test
+
+
+Moment Image Of Region That Was Not Active
+    [Documentation]    The region is selected in the moment generator only. CARTA makes no image and shows no message.
+    [Setup]    Setup Moment Test
+    Load Initial Image    ${CO_CUBE}
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Create Rectangle Region    25    25    11    21
+    # make the cursor the active region before the profiler asks for a profile
+    Show Widget    region-list-0
+    Click Element    data:testid:region-list-table-row-1
+    Drag And Drop    id:SpectralProfilerButton    data:testid:region-list-0-header-title
+    Generate Moments Of Region    Region 1
+    Moment Images In Session Should Be    ${CO_CUBE}    integrated
+    Header Of Active Image Should Be    NAXIS1=11    NAXIS2=21
+    [Teardown]    Teardown Moment Test
+
+
+Keep Previous Moment Images Switch
+    [Documentation]    The switch should show whether the images are kept. CARTA shows it as off after the dialog is opened again and
+    ...                after a workspace is loaded, but the images are still kept.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Open Moment Generator
+    Click Element    ${KEEP_SWITCH}
+    Switch Should Be On    ${KEEP_SWITCH}
+    Generate Moments
+    Open Moment Generator
+    Run Keyword And Continue On Failure    Switch Should Be On    ${KEEP_SWITCH}
+    Generate Moments
+    # the images are kept
+    Moment Images In Session Should Be    ${CO_CUBE}    integrated1    integrated2
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    tmp_keep_moments
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Save']
+    Dismiss Toast    Workspace saved
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Load Initial Image    ${CO_CUBE}
+    Load Workspace    keep_moments
+    Open Moment Generator
+    Run Keyword And Continue On Failure    Switch Should Be On    ${KEEP_SWITCH}
+    [Teardown]    Teardown Moment Test
+
+
+Median Coordinate With Excluded Range
+    [Documentation]    The median coordinate is not possible with this mask. CARTA makes none of the images, and shows no message.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Open Moment Generator
+    Set Mask    Exclude    -3    4
+    Select Moments    integrated    median_coord
+    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    Moment Image Or Message Should Appear    integrated
+    [Teardown]    Teardown Moment Test
+
+
+Median Coordinate Without Mask
+    [Documentation]    The median coordinate is not possible without a mask. CARTA leaves it out, and shows no message.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Open Moment Generator
+    Select Moments    integrated    median_coord
+    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    Moment Image Or Message Should Appear    median_coord
+    [Teardown]    Teardown Moment Test
+
+
+Moment Image Of Region Outside Image
+    [Documentation]    There should be a message that the region has no pixels. CARTA shows none.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Create Rectangle Region    -100    -100    11    21
+    Open Moment Generator
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]    Region 1
+    ${is_enabled}=    Run Keyword And Return Status    Generate Button Should Be Enabled    ${True}
+    # a disabled button would be fine too
+    IF    ${is_enabled}
+        Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+        Moment Image Or Message Should Appear    integrated
+    END
+    [Teardown]    Teardown Moment Test
+
+
+Moment Generator After Its Region Is Deleted
+    [Documentation]    The generator should use the region in the dropdown. CARTA shows "Active" after the chosen region is deleted, but
+    ...                still uses the deleted one, so the button "Generate" is disabled.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    Create Rectangle Region    25    25    11    21
+    Open Moment Generator
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]    Region 1
+    Generate Button Should Be Enabled    ${True}
+    Close Moment Generator
+    Open Region Dialog From Region List    2
+    Click Element    data:testid:region-dialog-delete-button
+    Wait Until Page Does Not Contain Element    data:testid:region-list-table-row-2
+    # the cursor is active now, so the whole image is used
+    Open Moment Generator
+    Generate Button Should Be Enabled    ${True}
+    Generate Moments
+    Moment Images Should Be    ${CO_CUBE}    ${{['integrated']}}    25    25
+    [Teardown]    Teardown Moment Test
+
+
+Moment Images Of Cube In Optical Velocity
+    [Documentation]    The coordinates should be the optical velocities of the cube. CARTA uses the radio velocities instead.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    M100_combine_CO_cube_optical_velo.fits
+    Open Moment Generator
+    Set Mask    Include    0.03    10
+    Select Moments    weighted_coord    maximum_coord
+    Generate Moments
+    Moment Images Should Be    M100_combine_CO_cube_optical_velo.fits    ${{['weighted_coord', 'maximum_coord']}}    400    400    cube=image[0]    include=${{[0.03, 10]}}
+    [Teardown]    Teardown Moment Test
+
+
+*** Keywords ***
+Setup Moment Test
+    [Documentation]    The workspaces are saved in the home folder, so the tests use their own one for CARTA.
+    Use Private Preferences
+    Setup carta_backend And Open Browser To CARTA
+
+Teardown Moment Test
+    Kill carta_backend And Close Browser
+    Remove Private Preferences
+
+Open Image With Profiler
+    [Documentation]    Load an image and show one image at a time. Dock the spectral profiler next to the region list, so that it does
+    ...                not cover the image and the spatial profiles.
+    [Arguments]    ${image}
+    Load Initial Image    ${image}
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Drag And Drop    id:SpectralProfilerButton    data:testid:region-list-0-header-title
+    Wait Until Page Contains Element    ${SPECTRAL_PROFILER_PLOT}
+
+Open Moment Generator
+    [Documentation]    Open the dialog for the first image. The active image is another one after an image is generated.
+    Show Widget    spectral-profiler-0
+    Click Element    ${MOMENT_GENERATOR_BUTTON}
+    Wait Until Page Contains Element    ${MOMENT_TAB}
+    # the dialog is opened at a lower position each time. Move it up, so that the button "Generate" is in the window
+    ${title}=    Set Variable    data:testid:spectral-profiler-0-floating-settings-0-header-title
+    ${y}=    Get Vertical Position    ${title}
+    Drag And Drop By Offset    ${title}    0    ${{60 - $y}}
+    Select From List By Index    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]    1
+
+Close Moment Generator
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Wait Until Page Does Not Contain Element    ${MOMENT_TAB}
+    Move Mouse Off The Plots
+
+Generate Moments
+    [Documentation]    Generate the images with the settings in the dialog, and close it.
+    Wait Until Keyword Succeeds    5s    0.2s    Generate Button Should Be Enabled    ${True}
+    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    Wait Until Page Does Not Contain    Generating moments    timeout=60
+    Close Moment Generator
+
+Generate Moments Of Region
+    [Arguments]    ${region}
+    Open Moment Generator
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]    ${region}
+    Generate Moments
+
+Generate Button Should Be Enabled
+    [Arguments]    ${expected}
+    Wait Until Keyword Succeeds    3s    0.2s    Generate Button Should Have State    ${expected}
+
+Generate Button Should Have State
+    [Arguments]    ${expected}
+    ${is_disabled}=    Get Element Attribute    ${MOMENT_GENERATOR_GENERATE_BUTTON}    aria-disabled
+    Should Be Equal    ${{$is_disabled != 'true'}}    ${expected}    msg=The state of the button "Generate" is wrong
+
+Set Mask
+    [Arguments]    ${mask}    ${from}    ${to}
+    Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-mask-dropdown"]    ${mask}
+    Set Moment Range    mask    ${from}    ${to}
+
+Set Moment Range
+    [Documentation]    Fill in the range. The type is "spectral" or "mask".
+    [Arguments]    ${type}    ${from}    ${to}
+    Fill Input Field    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-from-input"]    ${from}
+    Fill Input Field    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-to-input"]    ${to}
+
+Get Moment Range
+    [Arguments]    ${type}
+    ${from}=    Get Value    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-from-input"]
+    ${to}=    Get Value    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-to-input"]
+    RETURN    ${{float($from)}}    ${{float($to)}}
+
+Select Moment Range In Profile
+    [Documentation]    Click the button for the selection, and drag from one offset to the other one. They are from the center of the plot
+    ...                in screen pixels. Return the range in the dialog.
+    [Arguments]    ${type}    ${x1}    ${y1}    ${x2}    ${y2}
+    Click Element    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-from-input"]/ancestor::div[contains(@class, "range-select")]//div[contains(@class, "cursor-select")]//a
+    Perform Mouse Actions    ${SPECTRAL_PROFILER_PLOT}    .move_to_element_with_offset($element, ${x1}, ${y1}).click_and_hold().move_to_element_with_offset($element, ${{(${x1} + ${x2}) // 2}}, ${{(${y1} + ${y2}) // 2}}).move_to_element_with_offset($element, ${x2}, ${y2}).release()
+    ${from}    ${to}=    Get Moment Range    ${type}
+    RETURN    ${from}    ${to}
+
+Open List Of Moments
+    Click Element    ${MOMENT_TAB}//input[contains(@class, "bp6-input-ghost")]
+    Wait Until Element Is Visible    ${MOMENT_ITEM}
+
+Select Moments
+    [Documentation]    Select the moments by their names in the file names, instead of the ones that are selected.
+    [Arguments]    @{moments}
+    # a tooltip can cover the button while an input or a button above it has the focus
+    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-title
+    Click Element    data:testid:moment-generator-clear-select-button
+    IF    $moments
+        Open List Of Moments
+        FOR    ${moment}    IN    @{moments}
+            Click Element    ${MOMENT_ITEM}\[starts-with(normalize-space(), "${MOMENT_TAGS}[${moment}]: ")]
+        END
+    END
+    # close the list
+    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-title
+
+Selected Moments Should Be
+    [Arguments]    @{expected}
+    ${tags}=    Get Selected Moments
+    Lists Should Be Equal    ${tags}    ${expected}
+
+Get Selected Moments
+    ${elements}=    Get WebElements    ${MOMENT_TAB}//*[contains(@class, "bp6-tag ")]
+    RETURN    ${{[element.text.strip() for element in $elements]}}
+
+Listed Moments Should Be
+    [Arguments]    @{expected}
+    ${elements}=    Get WebElements    ${MOMENT_ITEM}
+    Should Be Equal    ${{[element.text.split(':')[0].strip() for element in $elements]}}    ${expected}
+
+Switch Should Be On
+    [Arguments]    ${switch}
+    ${is_on}=    Get Property    ${switch}//input    checked
+    Should Be True    ${is_on}    msg=The switch is off
+
+Select Image In List
+    [Documentation]    Make an image active. The index of the first image is 0.
+    [Arguments]    ${index}
+    Show Widget    layer-list-0
+    Click Element    data:testid:image-list-${index}-image-name
+
+Second Image Should Be Matched
+    [Documentation]    The button "XY" of a matched image is green.
+    [Arguments]    ${expected}
+    Show Widget    layer-list-0
+    ${class}=    Get Element Attribute    ${IMAGE_LIST_SECOND_MATCHING_XY}    class
+    Should Be Equal    ${{'bp6-intent-success' in $class}}    ${expected}
+
+Get Radio Velocity
+    [Documentation]    Return the radio velocity in km/s of a frequency in GHz. The rest frequency is the one of CO 6-5.
+    [Arguments]    ${frequency}
+    ${velocity}=    Evaluate    round(299792.458 * (1 - ${frequency} / 691.4730763), 3)
+    RETURN    ${velocity}
+
+Title Should Be Moment Image
+    [Arguments]    ${file}    ${moment}
+    Wait Until Keyword Succeeds    5s    0.2s    Element Text Should Be    ${VIEWER_TAB_TITLE}    ${file}.moment.${moment}
+
+Moment Images Should Be
+    [Documentation]    Compare one row and one column of the moment images with the ones that are calculated from the pixels in the file.
+    ...                The last one of the images has to be active. The images are checked from the last one to the first one, which is
+    ...                active at the end. The options are the ones of "Get Values In Moment Image".
+    [Arguments]    ${file}    ${moments}    ${x}    ${y}    &{options}
+    Create Point Region    ${x}    ${y}
+    Show Widget    animator-0
+    FOR    ${index}    ${moment}    IN ENUMERATE    @{{list(reversed($moments))}}
+        IF    ${index} > 0
+            Click Element    ${ANIMATOR_IMAGE_RADIO_BUTTON}
+            Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
+        END
+        Title Should Be Moment Image    ${file}    ${moment}
+        ${row}    ${column}=    Get Values In Moment Image    ${INITIAL_IMAGE_FOLDER}/${file}    ${moment}    ${x}    ${y}    &{options}
+        # the pixels are 32-bit numbers
+        ${tolerance}=    Evaluate    1e-6 * max(abs(value) for value in $row + $column if value == value)
+        Run Keyword And Continue On Failure    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    X    ${row}    ${tolerance}
+        Run Keyword And Continue On Failure    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    Y    ${column}    ${tolerance}
+    END
+
+Moment Images In Session Should Be
+    [Documentation]    Check the names of all images. The first one is the cube.
+    [Arguments]    ${file}    @{expected}
+    ${images}=    Evaluate    ['Active', '0: ' + $file] + [f'{i}: {$file}.moment.{name}' for i, name in enumerate($expected, start=1)]
+    Show Widget    spectral-profiler-0
+    Click Element    ${MOMENT_GENERATOR_BUTTON}
+    ${options}=    Get List Items    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]
+    Lists Should Be Equal    ${options}    ${images}
+    Close Moment Generator
+
+Moment Image Or Message Should Appear
+    [Documentation]    CARTA should not ignore a request without telling the user.
+    [Arguments]    ${moment}
+    Wait Until Page Contains Element    //*[contains(concat(" ", @class, " "), " bp6-toast ")] | //*[@data-testid="moment-generator-image-dropdown"]/option[contains(., ".moment.${moment}")]
+    ...    timeout=10    error=There is neither the image "${moment}" nor a message
+
+Moment Generator Should Have Settings
+    [Documentation]    The settings are the image, the region, the coordinate, the spectral range, the mask and its range, the moments and
+    ...                whether the images are matched automatically.
+    [Arguments]    ${expected}
+    Show Widget    spectral-profiler-0
+    Click Element    ${MOMENT_GENERATOR_BUTTON}
+    ${image}=    Get Selected List Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]
+    ${region}=    Get Selected List Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]
+    ${coordinate}=    Get Selected List Label    ${MOMENT_TAB}//*[@data-testid="spectral-profiler-coordinate-dropdown"]
+    ${from}    ${to}=    Get Moment Range    spectral
+    ${mask}=    Get Selected List Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-mask-dropdown"]
+    ${mask_from}    ${mask_to}=    Get Moment Range    mask
+    ${moments}=    Get Selected Moments
+    ${is_matched}=    Get Property    ${MOMENT_TAB}//label[contains(., "Auto spatial matching")]//input    checked
+    ${settings}=    Evaluate    [$image, $region, $coordinate, round($from, 3), round($to, 3), $mask, round($mask_from, 6), round($mask_to, 6), $moments, $is_matched]
+    Should Be Equal    ${settings}    ${expected}
+    Close Moment Generator

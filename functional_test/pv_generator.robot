@@ -963,15 +963,9 @@ Open Image With PV Generator
     Drag And Drop    id:PVGeneratorButton    data:testid:region-list-0-header-title
     Wait Until Page Contains Element    ${PV_WIDGET}
 
-Show Widget
-    [Arguments]    ${id}
-    Click Element    data:testid:${id}-header-title
-
 Fill PV Input
     [Arguments]    ${input}    ${value}
-    Scroll Element Into View    ${input}
-    Clear Input Field    ${input}
-    Press Keys    None    ${value}    TAB
+    Fill Input Field    ${input}    ${value}
 
 Select Image Of PV Cut
     [Arguments]    ${label}    ${widget}=0
@@ -1013,19 +1007,6 @@ Get Velocity
     ${velocity}=    Evaluate    round(299792.458 * (1 - ${frequency} / 691.4730763), 3)
     RETURN    ${velocity}
 
-Create Rectangle Region
-    [Arguments]    ${x}    ${y}    ${width}    ${height}
-    Click Element    ${RECTANGLE_REGION_SHORTCUT_BUTTON}
-    # away from the lines, which would be selected instead
-    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, -150, -160).click_and_hold().move_by_offset(30, 20).move_by_offset(30, 20).release()
-    Double Click Element At Offset    ${VIEWER_DIV}    -120    -140
-    Fill Region Fields    X Coordinate=${x}    Y Coordinate=${y}    Width=${width}    Height=${height}
-
-Fill Region Fields
-    [Arguments]    @{fields}
-    Set Region Properties In Image Coordinate    @{fields}
-    Move Mouse Off The Plots
-
 Create Polyline Region With Points
     [Documentation]    Create the first region as a polyline with three points in pixels of the image.
     [Arguments]    @{coordinates}
@@ -1060,20 +1041,6 @@ Generate PV Image
     Wait Until Page Does Not Contain    Generating PV    timeout=30
     Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${expected_name}    timeout=10
 
-Select First Image
-    [Documentation]    Make the first image active. The preview is the active image after it is shown.
-    Show Widget    layer-list-0
-    Click Element    ${IMAGE_LIST_FIRST_IMAGE_NAME}
-
-Go To Next Polarization
-    [Documentation]    Make the cube active, and click the next button of the animator.
-    [Arguments]    ${clicks}
-    Select First Image
-    Show Widget    animator-0
-    Click Element    ${ANIMATOR_POLARIZATION_RADIO_BUTTON}
-    Repeat Keyword    ${clicks}    Click Element    ${ANIMATOR_NEXT_BUTTON}
-    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
-
 PV Buttons Should Be
     [Arguments]    ${generate}    ${preview}
     Show Widget    pv-generator-0
@@ -1096,19 +1063,10 @@ Images Should Be
     ${options}=    Evaluate    ['Active'] + [f'{i}: {name}' for i, name in enumerate($expected)]
     Options In PV Generator Should Be    ${PV_WIDGET}//*[@data-testid="pv-generator-image-dropdown"]    @{options}
 
-Get Expected Values
-    [Arguments]    ${file}    ${expression}
-    ${values}=    Get Values In Image    ${INITIAL_IMAGE_FOLDER}/${file}    ${expression}
-    RETURN    ${values}
-
 Get PV Profile
-    [Documentation]    Export the "X" or "Y" profile of the selected point region, and return the values.
     [Arguments]    ${axis}
-    ${name}=    Get Text    ${VIEWER_TAB_TITLE}
-    ${profiles}=    Export Spatial Profiles    widget=${{{'X': 0, 'Y': 1}[$axis]}}
-    ${data}=    Get Exported Data    ${profiles}    ${name} ${axis} profile
-    Should Be Equal    ${{[x for x, y in $data]}}    ${{[float(i) for i in range(len($data))]}}
-    RETURN    ${{[y for x, y in $data]}}
+    ${values}=    Get Profile Of Active Image    ${axis}
+    RETURN    ${values}
 
 PV Image Should Be
     [Documentation]    Compare one row and one column of the active PV image with the ones in "expression". It gives the expected PV
@@ -1117,13 +1075,8 @@ PV Image Should Be
     Create Point Region    ${x}    ${y}
     ${row}=    Get Expected Values    ${file}    (${expression})[${y}]
     ${column}=    Get Expected Values    ${file}    (${expression})[:, ${x}]
-    Wait Until Keyword Succeeds    8s    0.5s    PV Profile Should Be    X    ${row}    ${tolerance}
-    Wait Until Keyword Succeeds    8s    0.5s    PV Profile Should Be    Y    ${column}    ${tolerance}
-
-PV Profile Should Be
-    [Arguments]    ${axis}    ${expected}    ${tolerance}
-    ${values}=    Get PV Profile    ${axis}
-    Values Should Match    ${values}    ${expected}    ${tolerance}
+    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    X    ${row}    ${tolerance}
+    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    Y    ${column}    ${tolerance}
 
 PV Image Should Have Channels 5 To 12
     Generate PV Image    CO_6_5_z20_cube_pv.fits
@@ -1131,35 +1084,12 @@ PV Image Should Have Channels 5 To 12
     PV Header Should Be    NAXIS1=31    NAXIS2=8    CRPIX2=1    CRVAL2=${{(${CO_FREQUENCY} + 5 * ${CO_CHANNEL_WIDTH}) * 1e9}}
 
 Get PV Header
-    [Documentation]    Return the header of the active image as a dictionary.
-    Click Element    ${FILE_HEADER_DIALOG_BUTTON}
-    Wait Until Element Contains    ${FILE_INFO_TEXT}    NAXIS1
-    # only the visible part of the list is in the page
-    ${list}=    Get WebElement    ${FILE_INFO_TEXT}
-    &{header}=    Create Dictionary
-    FOR    ${page}    IN RANGE    5
-        Execute Javascript    arguments[0].scrollTop = ${page} * 0.8 * arguments[0].clientHeight    ARGUMENTS    ${list}
-        Sleep    0.2
-        ${text}=    Get Text    ${list}
-        ${entries}=    Evaluate    {line.split(' = ')[0].strip(): line.split(' = ')[1].split(' / ')[0].strip() for line in $text.splitlines() if ' = ' in line}
-        Set To Dictionary    ${header}    &{entries}
-    END
-    Click Element    ${FILE_HEADER_DIALOG_CLOSE_BUTTON}
+    ${header}=    Get Header Of Active Image
     RETURN    ${header}
 
 PV Header Should Be
-    [Documentation]    Check the entries that are given as "name=value".
     [Arguments]    &{expected}
-    ${header}=    Get PV Header
-    FOR    ${name}    ${value}    IN    &{expected}
-        Dictionary Should Contain Key    ${header}    ${name}
-        ${is_number}=    Evaluate    str($value).lstrip('-')[:1].isdigit()
-        IF    ${is_number}
-            Should Be True    math.isclose(float($header[$name]), float($value), rel_tol=1e-6, abs_tol=1e-9)    msg=${name} is ${header}[${name}] instead of ${value}
-        ELSE
-            Should Be Equal    ${header}[${name}]    ${value}    msg=${name} is wrong
-        END
-    END
+    Header Of Active Image Should Be    &{expected}
 
 Start PV Preview
     [Documentation]    Start the preview, or update it. A new preview is moved to the render configuration.
