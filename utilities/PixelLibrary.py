@@ -194,3 +194,172 @@ def get_scaled_color_indexes(values, clip_min, clip_max, formula, number_of_colo
         raise ValueError(f"More than one value is too close to the edge between two colors: {formula}")
     logger.info(f"{formula}: {indexes}")
     return indexes
+
+
+def _parse_region(region, shape):
+    """Return the slices of ``region``, which is "left,top,right,bottom" in pixels, and the position of its top left corner."""
+    left, top, right, bottom = _color(region) if region else (0, 0, shape[1], shape[0])
+    return (slice(top, bottom), slice(left, right)), (left, top)
+
+
+def _segments(flags, offset=0):
+    """Return the center and the length of each group of neighboring True values."""
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], np.asarray(flags, dtype=int), [0]))))
+    return [((first + last - 1) / 2 + offset, int(last - first)) for first, last in zip(edges[::2], edges[1::2])]
+
+
+def color_should_cross_line_at(
+    image, line, color, centers, start, end, width=None, position_tolerance=1.5, width_tolerance=1.5, color_tolerance=40
+):
+    """Check where a part of a row or a column has the color. ``line`` is "row 10" or "column 10", and the part is from
+    ``start`` to ``end``. If ``width`` is given, the color must have this width at each of the ``centers``."""
+    if _is_disabled():
+        return
+    direction, position = line.split()
+    start, end = round(float(start)), round(float(end))
+    mask = _mask(image, color, color_tolerance)
+    flags = (mask if direction == "row" else mask.T)[int(position)][start:end]
+    actual = _segments(flags, start)
+    expected = sorted(float(center) for center in centers)
+    is_correct = len(actual) == len(expected) and all(
+        abs(center - other) <= float(position_tolerance) and (width is None or abs(length - float(width)) <= float(width_tolerance))
+        for (center, length), other in zip(actual, expected)
+    )
+    logger.info(f"{line} of {image}: expected {expected}, got {actual}")
+    if not is_correct:
+        raise AssertionError(
+            f"The color {color} should cross the {line} of {image} at {np.round(expected, 1).tolist()} with a width of {width}, "
+            f"but the centers and the widths are {actual}"
+        )
+
+
+def get_ellipse_path(x, y, radius_x, radius_y, angle=0):
+    """Return the outline of an ellipse. The angle is counterclockwise in degrees, if the y axis points up."""
+    x, y, radius_x, radius_y, angle = (float(value) for value in (x, y, radius_x, radius_y, angle))
+    steps = np.linspace(0, 2 * np.pi, 361)
+    return _rotate(np.stack([radius_x * np.cos(steps), radius_y * np.sin(steps)], axis=1), angle) + (x, y)
+
+
+def get_rectangle_path(x, y, width, height, angle=0):
+    """Return the outline of a rectangle with the center ``x``, ``y``. The angle is as in "Get Ellipse Path"."""
+    x, y, width, height, angle = (float(value) for value in (x, y, width, height, angle))
+    corners = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]) * (width / 2, height / 2)
+    return _rotate(corners, angle) + (x, y)
+
+
+def _rotate(points, angle):
+    cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    return points @ np.array([(cos, sin), (-sin, cos)])
+
+
+def color_should_follow_paths(image, color, paths, region=None, tolerance=2, color_tolerance=60):
+    """Check that the pixels with the color are on the paths, and that all parts of the paths have the color.
+
+    Each path is a list of points in pixels of the screenshot, which are connected by straight lines. Only the pixels in the
+    ``region`` are checked. The ``tolerance`` is the largest distance, so it must include half of the line width.
+    """
+    if _is_disabled():
+        return
+    mask = _mask(image, color, color_tolerance)
+    slices, corner = _parse_region(region, mask.shape)
+    actual = np.argwhere(mask[slices])[:, ::-1] + corner
+    if actual.size == 0:
+        raise AssertionError(f"There are no pixels with the color {color} in {image}")
+    points = []
+    for path in paths:
+        path = np.array(path, dtype=float)
+        for first, last in zip(path, path[1:]):
+            steps = np.linspace(0, 1, max(2, 2 * int(np.hypot(*(last - first))) + 1))
+            points.append(first + steps[:, None] * (last - first))
+    expected = np.concatenate(points)
+    stray, missing = _largest_distance(actual, expected), _largest_distance(expected, actual)
+    logger.info(f"The largest distances are {stray:.2f} from a pixel to the paths, and {missing:.2f} from the paths to a pixel")
+    if max(stray, missing) > float(tolerance):
+        raise AssertionError(
+            f"The color {color} in {image} does not follow the paths: a pixel is {stray:.2f} pixels away from the paths, "
+            f"and a part of the paths is {missing:.2f} pixels away from a pixel with the color"
+        )
+
+
+def get_bounds_of_color(image, color, region=None, color_tolerance=60):
+    """Return the left, top, right and bottom positions of the pixels with the color. Return None if the pixel testing is
+    disabled."""
+    if _is_disabled():
+        return None
+    mask = _mask(image, color, color_tolerance)
+    slices, (left, top) = _parse_region(region, mask.shape)
+    y, x = np.nonzero(mask[slices])
+    if x.size == 0:
+        raise AssertionError(f"There are no pixels with the color {color} in {image}")
+    bounds = [int(x.min()) + left, int(y.min()) + top, int(x.max()) + left, int(y.max()) + top]
+    logger.info(f"The color {color} is between {bounds[:2]} and {bounds[2:]} of {image}")
+    return bounds
+
+
+def color_should_have_bounds(image, color, bounds, region=None, tolerance=1.5, color_tolerance=60):
+    """Check the left, top, right and bottom positions of the pixels with the color. A bound that is None is not checked."""
+    if _is_disabled():
+        return
+    actual = get_bounds_of_color(image, color, region, color_tolerance)
+    if any(b is not None and abs(a - float(b)) > float(tolerance) for a, b in zip(actual, bounds, strict=True)):
+        raise AssertionError(f"The bounds of the color {color} in {image} should be {bounds}, but are {actual}")
+
+
+def color_should_have_opacity(image, image_without_color, points, color, opacity, tolerance=3):
+    """Check that the color is blended with the opacity over the pixels of a screenshot without the color."""
+    if _is_disabled():
+        return
+    actual, background = _load(image), _load(image_without_color)
+    for x, y in points:
+        x, y = round(float(x)), round(float(y))
+        expected = float(opacity) * np.array(_color(color)) + (1 - float(opacity)) * background[y, x]
+        if np.abs(actual[y, x] - expected).max() > float(tolerance):
+            raise AssertionError(
+                f"The pixel {x},{y} of {image} should be {expected.round().tolist()}, but is {actual[y, x].tolist()}. "
+                f"The background is {background[y, x].tolist()}"
+            )
+
+
+def images_should_show_the_same(image, reference, region=None, tolerance=40, maximum=0):
+    """Compare a part of two images. If the image is an integer number of times larger, it is reduced to the size of the
+    reference. The sizes can then differ by two pixels. Each pixel must be similar to the same pixel of the reference or to one
+    of its neighbors, so a shift by one pixel is ignored. At most ``maximum`` pixels can be different."""
+    if _is_disabled():
+        return
+    count = _count_different_pixels(image, reference, region, tolerance)
+    if count > int(maximum):
+        raise AssertionError(f"{count} pixels of {image} are different from {reference}")
+
+
+def _count_different_pixels(image, reference, region, tolerance):
+    expected = _load(reference)
+    with Image.open(image) as opened:
+        scale = max(1, round(opened.width / expected.shape[1]))
+        actual = np.asarray(opened.convert("RGB").reduce(scale)).astype(int)
+    height, width = np.minimum(actual.shape[:2], expected.shape[:2])
+    if max(actual.shape[0], expected.shape[0]) > height + 2 or max(actual.shape[1], expected.shape[1]) > width + 2:
+        raise AssertionError(f"The size of {image} is {actual.shape[1::-1]}, but the size of {reference} is {expected.shape[1::-1]}")
+    actual, expected = actual[:height, :width], expected[:height, :width]
+    padded = np.pad(expected, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    shifted = [padded[y : y + height, x : x + width] for y in range(3) for x in range(3)]
+    distance = np.min([np.abs(actual - other).max(axis=2) for other in shifted], axis=0)
+    slices, _ = _parse_region(region, distance.shape)
+    count = int((distance[slices] > float(tolerance)).sum())
+    logger.info(f"{count} pixels of {image} are different from {reference}")
+    return count
+
+
+def get_image_size(image):
+    """Return the width and the height."""
+    with Image.open(image) as opened:
+        return list(opened.size)
+
+
+def pixel_should_have_rgba(image, x, y, rgba, tolerance=0):
+    """Check the red, green, blue and alpha values of a pixel. The other keywords ignore the alpha value."""
+    if _is_disabled():
+        return
+    with Image.open(image) as opened:
+        actual = opened.convert("RGBA").getpixel((int(x), int(y)))
+    if max(abs(a - b) for a, b in zip(actual, _color(rgba), strict=True)) > int(tolerance):
+        raise AssertionError(f"The pixel {x},{y} of {image} should be {rgba}, but is {actual}")
