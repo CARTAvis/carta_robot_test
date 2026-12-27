@@ -305,6 +305,37 @@ def color_should_have_bounds(image, color, bounds, region=None, tolerance=1.5, c
         raise AssertionError(f"The bounds of the color {color} in {image} should be {bounds}, but are {actual}")
 
 
+def boxes_of_color_should_be(image, color, boxes, region=None, tolerance=1.5, color_tolerance=60, minimum_size=3):
+    """Check the boxes around all shapes that have the color. Each box is "x, y" of its center, or "x, y, width, height". Parts of a shape
+    that are at most 2 pixels away from each other belong together. Shapes that are smaller than ``minimum_size`` are ignored, such as pixels of a text."""
+    if _is_disabled():
+        return
+    mask = _mask(image, color, int(color_tolerance))
+    part, (left, top) = _parse_region(region, mask.shape)
+    remaining = {(int(x) + left, int(y) + top) for y, x in np.argwhere(mask[part])}
+    actual = []
+    while remaining:
+        shape = [remaining.pop()]
+        for x, y in shape:
+            near = {(x + dx, y + dy) for dx in range(-2, 3) for dy in range(-2, 3)} & remaining
+            remaining -= near
+            shape += near
+        (x_min, y_min), (x_max, y_max) = np.min(shape, axis=0), np.max(shape, axis=0)
+        if max(x_max - x_min, y_max - y_min) + 1 >= int(minimum_size):
+            actual.append(((x_min + x_max) / 2, (y_min + y_max) / 2, x_max - x_min + 1, y_max - y_min + 1))
+    logger.info(f"The boxes in {image} are {[tuple(map(float, box)) for box in actual]}")
+    missing = []
+    others = list(actual)
+    for box in boxes:
+        match = [other for other in others if all(abs(a - b) <= float(tolerance) for a, b in zip(other, box))]
+        if match:
+            others.remove(match[0])
+        else:
+            missing.append(tuple(round(float(value), 1) for value in box))
+    if missing or others:
+        raise AssertionError(f"{image} has no {color} at {missing}, but has it at {[tuple(map(float, box)) for box in others]}")
+
+
 def color_should_have_opacity(image, image_without_color, points, color, opacity, tolerance=3):
     """Check that the color is blended with the opacity over the pixels of a screenshot without the color."""
     if _is_disabled():

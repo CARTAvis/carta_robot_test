@@ -2,10 +2,24 @@
 Documentation     Catalog file loading, sorting, filtering, and rendering tests
 Resource          ../resource.robot
 #Library    XML
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/CatalogLibrary.py
 
 *** Variables ***
 ${MAGIC_INDEX}    17
 ${MAGIC_INDEX2}    18
+# 40 positions in the image of "Load Sky Image", from the lower left to the upper right
+${GRID}    ${{[(8 + 12 * (index % 8), 10 + 14 * (index // 8)) for index in range(40)]}}
+# positions with space for large markers
+${WIDE_GRID}    ${{[(20, 20), (50, 20), (80, 20), (20, 54), (50, 54), (80, 54)]}}
+${SETTINGS_PANEL}    //*[contains(@class, "catalog-settings")]
+${SCATTER_PLOT}    data:testid:catalog-scatter-plot
+${SCATTER_PLOT_EXPORT_BUTTON}    //*[@data-testid="catalog-scatter-plot"]//a[.//*[@data-icon="th"]]
+${HISTOGRAM_PLOT}    data:testid:catalog-histogram-plot
+# colors of the points and the bars
+${POINT_COLOR}    33,93,176
+${BAR_COLOR}    33,93,176
 
 *** Test Cases ***
 Catalog Filtering And Sorting
@@ -334,12 +348,16 @@ Catalog Rendering As Histogram Plot
     Element Should Contain    data:testid:catalog-plot-0-content    No catalog file loaded
 
     Set Selenium Speed    0
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    289,123,365,59
-    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    289,123,364,56
-    PNG Two Pixels Should Have Matched RGBA    check2_${key}.png    89,93,232,41
-    PNG Two Pixels Should Not Have Matched RGBA    check2_${key}.png    89,93,232,39
-    PNG Two Pixels Should Have Matched RGBA    check3_${key}.png    89,69,232,35
-    PNG Two Pixels Should Not Have Matched RGBA    check3_${key}.png    89,69,232,33
+    # the heights of two bars in each plot. The pixels are a few pixels below and above the tops, because the size of the plot area can change
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    326,140,402,72
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    326,140,326,118
+    PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    402,72,402,46
+    PNG Two Pixels Should Have Matched RGBA    check2_${key}.png    89,106,232,50
+    PNG Two Pixels Should Not Have Matched RGBA    check2_${key}.png    89,106,89,86
+    PNG Two Pixels Should Not Have Matched RGBA    check2_${key}.png    232,50,232,30
+    PNG Two Pixels Should Have Matched RGBA    check3_${key}.png    89,78,232,43
+    PNG Two Pixels Should Not Have Matched RGBA    check3_${key}.png    89,78,89,58
+    PNG Two Pixels Should Not Have Matched RGBA    check3_${key}.png    232,43,232,23
     PNG Images Should Be Different    check_${key}.png    check2_${key}.png
     PNG Images Should Be Different    check_${key}.png    check2_${key}.png
     PNG Images Should Be Different    check_${key}.png    check3_${key}.png
@@ -593,3 +611,592 @@ Catalog Rendering As Image Overlay With Custom Size
     Test Workspace Snapshot    99.555
     [Teardown]    Kill carta_backend And Close Browser
 
+Number Filters
+    [Documentation]    Check the rows for all comparison operators. A range with two dots excludes its limits, and one with three dots includes them.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [((7 * index) % 40 - 20) / 10 for index in range(40)]
+    Load Sky Catalog    values.vot    ${GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    FOR    ${filter}    ${condition}    IN
+    ...    ==0.5    x == 0.5
+    ...    !=0.5    x != 0.5
+    ...    <-0.5    x < -0.5
+    ...    <=-0.5    x <= -0.5
+    ...    >1.2    x > 1.2
+    ...    >=1.2    x >= 1.2
+    ...    0.5..1    0.5 < x < 1
+    ...    0.5...1    0.5 <= x <= 1
+    ...    1..0.5    0.5 < x < 1
+    ...    -1.5...-1    -1.5 <= x <= -1
+        ${expected}=    Evaluate    [x for x in $values if eval($condition, {'x': x})]
+        Enter Column Filter    value    ${filter}
+        Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+        Filtered Column Should Be    value    ${expected}    40
+    END
+    # only the filtered sources are plotted
+    Dock Catalog Widget
+    Enter Column Filter    value    >=1.2
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Filtered Column Should Be    value    ${{[x for x in $values if x >= 1.2]}}    40
+    Plot Catalog
+    Sources Should Be At    ${{[position for position, value in zip($GRID, $values) if value >= 1.2]}}
+    Click Element    ${CATALOG_WIDGET_RESET_BUTTON}
+    Catalog Info Should Be    Showing 1 to 40 of total 40 entries
+    Catalog Column Should Be    value    @{values}[:8]
+    [Teardown]    Teardown Load Image Test
+
+Text And Boolean Filters
+    [Documentation]    A text filter finds a part of the text, and distinguishes capital letters. The filters of several columns are combined.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${rows}=    Evaluate    [[('Star', 'star', 'Galaxy')[index % 3] + f'_{index:02d}', 'TF'[index % 4 == 0]] for index in range(40)]
+    Load Sky Catalog    texts.vot    ${GRID}    ${{['name char', 'flag boolean']}}    ${rows}
+    FOR    ${name}    ${flag}    ${condition}    IN
+    ...    Star    ${EMPTY}    'Star' in name
+    ...    star    ${EMPTY}    'star' in name
+    ...    tar_1    ${EMPTY}    'tar_1' in name
+    ...    ${EMPTY}    true    flag == 'T'
+    ...    ${EMPTY}    F    flag == 'F'
+    ...    Galaxy    false    'Galaxy' in name and flag == 'F'
+        ${expected}=    Evaluate    [name for name, flag in $rows if eval($condition, {'name': name, 'flag': flag})]
+        IF    $name    Enter Column Filter    name    ${name}
+        IF    $flag    Enter Column Filter    flag    ${flag}
+        Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+        Filtered Column Should Be    name    ${expected}    40
+        Click Element    ${CATALOG_WIDGET_RESET_BUTTON}
+        Catalog Info Should Be    Showing 1 to 40 of total 40 entries
+    END
+    [Teardown]    Teardown Load Image Test
+
+Sorting Of Catalog Table
+    [Documentation]    A click on the name of a column sorts the rows in ascending order, the next one in descending order.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [((7 * index) % 40 - 20) / 10 for index in range(40)]
+    ${names}=    Evaluate    [f'Source {(11 * index) % 40:02d}' for index in range(40)]
+    Load Sky Catalog    values.vot    ${GRID}    ${{['value double', 'name char']}}    ${{list(zip($values, $names))}}
+    FOR    ${column}    ${data}    IN    value    ${values}    name    ${names}
+        Click Column Header    ${column}
+        Catalog Column Should Be    ${column}    @{{sorted($data)[:8]}}
+        Click Column Header    ${column}
+        Catalog Column Should Be    ${column}    @{{sorted($data, reverse=True)[:8]}}
+    END
+    # the rows of the other columns are sorted together
+    Click Column Header    value
+    Catalog Column Should Be    name    @{{[name for value, name in sorted(zip($values, $names))][:8]}}
+    # a filter keeps the order
+    Enter Column Filter    value    >0
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Filtered Column Should Be    value    ${{sorted(value for value in $values if value > 0)}}    40
+    [Teardown]    Teardown Load Image Test
+
+Order Of Rows After Sorting
+    [Documentation]    This test fails because of an issue of CARTA: after the third click on the name of a column, the icon shows that the
+    ...    table is not sorted, but the rows are in ascending order instead of the order of the file.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [((7 * index) % 40 - 20) / 10 for index in range(40)]
+    Load Sky Catalog    values.vot    ${GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    Catalog Column Should Be    value    @{values}[:8]
+    Click Column Header    value
+    Catalog Column Should Be    value    @{{sorted($values)[:8]}}
+    Click Column Header    value
+    Catalog Column Should Be    value    @{{sorted($values, reverse=True)[:8]}}
+    Click Column Header    value
+    ${index}=    Show Catalog Column    value
+    Wait Until Page Contains Element    css:[data-testid="filterable-table-header-${index}"] .sort-icon.inactive
+    Catalog Column Should Be    value    @{values}[:8]
+    [Teardown]    Teardown Load Image Test
+
+
+Maximum Number Of Catalog Rows
+    [Documentation]    Only the first rows are plotted.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Load Sky Catalog    grid.vot    ${GRID}
+    Dock Catalog Widget
+    Plot Catalog
+    Sources Should Be At    ${GRID}
+    FOR    ${number}    IN    15    40
+        Fill Input Field    css:.catalog-max-rows input    ${number}
+        Plot Catalog
+        Sources Should Be At    ${{$GRID[:${number}]}}
+    END
+    [Teardown]    Teardown Load Image Test
+
+Selection Of Sources
+    [Documentation]    Select sources in the table, also several with the modifier keys, and on the image. The selected sources have another color.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Load Sky Catalog    grid.vot    ${GRID}    ${{['number int']}}    ${{[[index] for index in range(40)]}}
+    Dock Catalog Widget
+    Plot Catalog
+    ${modifier}=    Evaluate    '\\ue03d' if sys.platform == 'darwin' else '\\ue009'    modules=sys
+    Click Catalog Row    3
+    # the image is moved, so that the source is in the center
+    Sources Should Be At    ${{[(49.5, 39.5)]}}    color=${SELECTED_SOURCE_COLOR}
+    Zoom Image To Fit
+    Selected Sources Should Be    3
+    Click Catalog Row    2
+    Zoom Image To Fit
+    Selected Sources Should Be    2
+    # add single rows, and all rows up to another one
+    Click Catalog Row    5    ${modifier}
+    Zoom Image To Fit
+    Selected Sources Should Be    2    5
+    Click Catalog Row    7    \\ue008
+    Zoom Image To Fit
+    Selected Sources Should Be    2    5    6    7
+    # select the closest source on the image
+    Mouse Over    ${STAGE}
+    Click Element    data:testid:toolbar-catalog-selection-button
+    FOR    ${index}    IN    12    33
+        Click On Image    ${{($GRID[${index}][0] + 1, $GRID[${index}][1] - 1)}}
+        Selected Sources Should Be    ${index}
+    END
+    # a double click removes the selection
+    Double Click Element    ${STAGE}
+    Selected Sources Should Be
+    [Teardown]    Teardown Load Image Test
+
+Shape And Size Of Markers
+    [Documentation]    The size of a circle, a rhombus and a cross is the width in pixels of the screen, and the one of a box and an X is the diagonal.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Load Sky Catalog    grid.vot    ${WIDE_GRID}
+    Dock Catalog Widget
+    Plot Catalog
+    Sources Should Be At    ${WIDE_GRID}    ${{[10] * 6}}
+    # shape and size of the marker, and its width
+    FOR    ${shape}    ${size}    ${width}    IN
+    ...    circle-lined    30    30
+    ...    circle-filled    18    18
+    ...    box-lined    40    40 / math.sqrt(2)
+    ...    rhomb-lined    36    36
+    ...    cross-filled    30    30
+    ...    x-filled    40    40 / math.sqrt(2)
+        Open Marker Settings    size
+        Click Element    data:testid:catalog-settings-shape-dropdown
+        Click Element    data:testid:catalog-settings-shape-${shape}
+        Fill Input Field    data:testid:catalog-settings-size-input    ${size}
+        Close Marker Settings
+        ${width}=    Evaluate    ${width}    modules=math
+        Sources Should Be At    ${WIDE_GRID}    ${{[${width}] * 6}}    tolerance=3
+    END
+    # thickness of the line
+    Open Marker Settings    size
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-circle-lined
+    FOR    ${thickness}    IN    2    8
+        Fill Input Field    data:testid:catalog-settings-thickness-input    ${thickness}
+        Wait Until Keyword Succeeds    6x    0.5s    Check Marker Shape    ${WIDE_GRID}[3]    circle-lined    40    ${thickness}
+    END
+    [Teardown]    Teardown Load Image Test
+
+Marker Size From Column
+    [Documentation]    The diameter depends linearly, or on the square root, on the values of a column between the clip values. The area is checked at both ends of the range. A source without a value has the default size.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Create List    ${0}    ${2}    ${4}    ${6}    ${10}    ${{float('nan')}}
+    Load Sky Catalog    sizes.vot    ${WIDE_GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    Dock Catalog Widget
+    Plot Catalog
+    Open Marker Settings    size
+    Select In Dropdown    catalog-settings-major-size-column-dropdown    value
+    Fill Setting    Size min    10
+    Fill Setting    Size max    50
+    Close Marker Settings
+    ${sizes}=    Get Linear Scale    ${values}[:5]    0    10    10    50
+    Sources Should Be At    ${WIDE_GRID}    ${{[*$sizes, 10]}}    tolerance=2
+    # values outside of the clip values have the smallest or the largest size
+    Open Marker Settings    size
+    Fill Setting    Clip min    2
+    Fill Setting    Clip max    6
+    Close Marker Settings
+    ${sizes}=    Get Linear Scale    ${values}[:5]    2    6    10    50
+    Sources Should Be At    ${WIDE_GRID}    ${{[*$sizes, 10]}}    tolerance=2
+    Open Marker Settings    size
+    Fill Setting    Clip min    0
+    Fill Setting    Clip max    10
+    Select Setting    Scaling    Square root
+    Close Marker Settings
+    ${sizes}=    Get Linear Scale    ${{[math.sqrt(value / 10) for value in $values[:5]]}}    0    1    10    50
+    Sources Should Be At    ${WIDE_GRID}    ${{[*$sizes, 10]}}    tolerance=2
+    # the smallest and the largest area in square pixels
+    Open Marker Settings    size
+    Click Element    ${SETTINGS_PANEL}//a[normalize-space()="Area"]
+    Fill Setting    Size max    2000
+    Fill Setting    Size min    400
+    Fill Setting    Clip min    4
+    Fill Setting    Clip max    6
+    Close Marker Settings
+    ${small}    ${large}=    Evaluate    [2 * math.sqrt(area / math.pi) for area in (400, 2000)]    modules=math
+    Sources Should Be At    ${WIDE_GRID}    ${{[$small, $small, $small, $large, $large, None]}}    tolerance=2
+    [Teardown]    Teardown Load Image Test
+
+Marker Color From Column
+    [Documentation]    The colors depend linearly on the values of a column between the clip values. The color map is gray, so the brightness is the fraction of the range.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Create List    ${1}    ${2}    ${3}    ${4}    ${5}    ${6}
+    Load Sky Catalog    colors.vot    ${WIDE_GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    Dock Catalog Widget
+    Plot Catalog
+    Open Marker Settings    size
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-circle-filled
+    Fill Input Field    data:testid:catalog-settings-size-input    30
+    Click Element    data:testid:catalog-settings-color-tab-title
+    Select In Dropdown    catalog-settings-color-column-dropdown    value
+    ${colormap}=    Set Variable    css:[data-testid="catalog-settings-color-tab"] [data-testid="colormap-dropdown"]
+    Click Element    ${colormap}
+    Scroll Element Into View    //*[normalize-space(text())="gray"]
+    Click Element    //*[normalize-space(text())="gray"]
+    Close Marker Settings
+    Brightness Of Markers Should Be    ${values}    1    6
+    Open Marker Settings    color
+    Fill Setting    Clip min    2
+    Fill Setting    Clip max    4
+    Close Marker Settings
+    Brightness Of Markers Should Be    ${values}    2    4
+    Open Marker Settings    color
+    Click Element    css:[data-testid="catalog-settings-invert-colormap-toggle"] + *
+    Close Marker Settings
+    Brightness Of Markers Should Be    ${values}    4    2
+    [Teardown]    Teardown Load Image Test
+
+Angular Size And Orientation Of Markers
+    [Documentation]    The axes of the ellipses are in arcsec, and a pixel of the image has 3.6 arcsec. The position angle is from the north to the east, which is on the left.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    # major axis, minor axis and position angle
+    ${ellipses}=    Create List    ${{(48, 48, 0)}}    ${{(60, 30, 0)}}    ${{(60, 30, 90)}}    ${{(60, 24, 30)}}    ${{(54, 27, 120)}}    ${{(36, 18, 45)}}
+    Load Sky Catalog    ellipses.vot    ${WIDE_GRID}    ${{['major double arcsec', 'minor double arcsec', 'pa double deg']}}    ${ellipses}
+    Dock Catalog Widget
+    Plot Catalog
+    Open Marker Settings    size
+    Click Element    ${SETTINGS_PANEL}//a[normalize-space()="Angular size"]
+    Fill Input Field    data:testid:catalog-settings-thickness-input    4
+    Select In Dropdown    catalog-settings-major-size-column-dropdown    major
+    Close Marker Settings
+    # circles with the diameter of the major axis
+    Markers Should Be Ellipses    ${{[(major, major, 0) for major, minor, angle in $ellipses]}}
+    # the column has the radius of the axis
+    Open Marker Settings    size
+    Click Element    data:testid:catalog-settings-axis-type-radius-button
+    Close Marker Settings
+    Markers Should Be Ellipses    ${{[(2 * major, 2 * major, 0) for major, minor, angle in $ellipses]}}
+    Open Marker Settings    size
+    Click Element    data:testid:catalog-settings-axis-type-diameter-button
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-ellipse-lined
+    Select Setting    Minor    minor
+    Click Element    data:testid:catalog-settings-orientation-tab-title
+    Select In Dropdown    catalog-settings-orientation-column-dropdown    pa
+    Close Marker Settings
+    Markers Should Be Ellipses    ${ellipses}
+    [Teardown]    Teardown Load Image Test
+
+Scatter Plot Of Catalog Columns
+    [Documentation]    Check the statistics, the exported data with the linear fit, and the selection of sources in a box.
+    [Setup]    Run Keywords    Use Private Download Folder    AND    Setup Generated Image Test
+    Load Sky Image
+    ${x}=    Evaluate    [float(index) for index in range(40)]
+    ${y}=    Evaluate    [2 * x + 3 + 5 * math.sin(x) for x in $x]    modules=math
+    # the rectangle of the test needs the first and the last source in the corners of the plot
+    ${y}=    Evaluate    [-10.0, *$y[1:-1], 100.0]
+    Load Sky Catalog    plot.vot    ${GRID}    ${{['x double', 'y double']}}    ${{list(zip($x, $y))}}
+    Dock Catalog Widget
+    Plot Catalog
+    Select In Dropdown    catalog-rendering-type-dropdown    2D scatter
+    Select In Dropdown    catalog-rendering-column-x-dropdown    x
+    Select In Dropdown    catalog-rendering-column-y-dropdown    y
+    Plot Catalog
+    Wait Until Page Contains Element    ${SCATTER_PLOT}
+    Select In Dropdown    catalog-plot-widget-stat-dropdown    y
+    ${statistics}=    Get Column Statistics    ${y}
+    Wait Until Element Contains    data:testid:catalog-plot-info    y - ${statistics}
+    Click Element    data:testid:catalog-plot-widget-fit-button
+    Exported Scatter Plot Should Be    ${x}    ${y}
+    # the area of the plot is found by the points of the sources in its corners
+    Mouse Over    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Capture Element Screenshot    ${SCATTER_PLOT}    ${TEST_FOLDER}/plot.png
+    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${POINT_COLOR}
+    IF    $bounds
+        Drag In Plot    ${bounds}    ${{(9.5 / 39, 0)}}    ${{(20.5 / 39, 0.9)}}
+        ${selected}=    Evaluate    [index for index in range(10, 21) if $y[index] < -10 + 0.9 * 110]
+        Close Catalog Plot
+        Selected Sources Should Be    @{selected}
+        # hide the other sources on the image and in the table
+        Plot Catalog
+        Click Element    css:[data-testid="catalog-plot-selected-only-switch"] + *
+        Catalog Info Should Be    Showing 1 to ${{len($selected)}} of total 40 entries
+        Close Catalog Plot
+        Sources Should Be At    ${{[]}}    minimum_size=7
+        Sources Should Be At    ${{[$GRID[index] for index in $selected]}}    color=${SELECTED_SOURCE_COLOR}
+    END
+    [Teardown]    Run Keywords    Teardown Load Image Test    AND    Remove Private Download Folder
+
+Histogram Of Catalog Column
+    [Documentation]    Check the number of sources in each bin, the statistics, and the selection of the sources of a bar.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [(index % 7) ** 2 + index / 10 for index in range(40)]
+    Load Sky Catalog    plot.vot    ${GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    Dock Catalog Widget
+    Plot Catalog
+    Select In Dropdown    catalog-rendering-type-dropdown    Histogram
+    Select In Dropdown    catalog-rendering-column-x-dropdown    value
+    Plot Catalog
+    Wait Until Page Contains Element    ${HISTOGRAM_PLOT}
+    Select In Dropdown    catalog-plot-widget-stat-dropdown    value
+    ${statistics}=    Get Column Statistics    ${values}
+    Wait Until Element Contains    data:testid:catalog-plot-info    value - ${statistics}
+    # the default number of bins is the square root of the number of sources
+    Textfield Value Should Be    data:testid:catalog-plot-widget-bin-input    7
+    Bins Of Histogram Should Be    ${values}    7
+    Fill Input Field    data:testid:catalog-plot-widget-bin-input    4
+    Bins Of Histogram Should Be    ${values}    4
+    # select the sources of the third bar
+    ${counts}    ${edges}=    Evaluate    numpy.histogram($values, bins=4)    modules=numpy
+    Hover Over Bin    2    4
+    Click Element At Mouse
+    Close Catalog Plot
+    Selected Sources Should Be    @{{[index for index, value in enumerate($values) if $edges[2] <= value < $edges[3]]}}
+    [Teardown]    Teardown Load Image Test
+
+Workspace With Catalog
+    [Documentation]    The filter, the order of the rows and the markers are the same after loading a workspace.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [((7 * index) % 40 - 20) / 10 for index in range(40)]
+    Load Sky Catalog    values.vot    ${GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    Dock Catalog Widget
+    Enter Column Filter    value    >=1.2
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    ${expected}=    Evaluate    [x for x in $values if x >= 1.2]
+    Filtered Column Should Be    value    ${expected}    40
+    Click Column Header    value
+    Catalog Column Should Be    value    @{{sorted($expected)}}
+    Plot Catalog
+    Open Marker Settings    size
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-circle-filled
+    Fill Input Field    data:testid:catalog-settings-size-input    24
+    Close Marker Settings
+    ${positions}=    Evaluate    [position for position, value in zip($GRID, $values) if value >= 1.2]
+    Sources Should Be At    ${positions}    ${{[24] * len($positions)}}
+    Save Workspace And Reload Page    tmp_catalog
+    Load Workspace    catalog
+    Wait Until Page Contains    Catalog : values.vot
+    Filtered Column Should Be    value    ${{sorted($expected)}}    40
+    Sources Should Be At    ${positions}    ${{[24] * len($positions)}}
+    [Teardown]    Teardown Load Image Test
+
+Filters In Scientific Notation
+    [Documentation]    This test fails because of an issue of CARTA: the letter "e" is removed from the number after an operator, so "<1e0" is used as "<10", and ">1.5e1" as ">1.51".
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [index / 2 for index in range(40)]
+    Load Sky Catalog    values.vot    ${GRID}    ${{['value double']}}    ${{[[value] for value in $values]}}
+    # this notation works in a range
+    FOR    ${filter}    ${condition}    IN
+    ...    1e0...2.5e0    1 <= x <= 2.5
+    ...    >1.5e1    x > 15
+    ...    <1e0    x < 1
+        ${expected}=    Evaluate    [x for x in $values if eval($condition, {'x': x})]
+        Enter Column Filter    value    ${filter}
+        Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+        Filtered Column Should Be    value    ${expected}    40
+    END
+    [Teardown]    Teardown Load Image Test
+
+Text Filter After Filter Without Matches
+    [Documentation]    This test fails because of an issue of CARTA: the second filter is not used, and the table stays empty until the filters are reset.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${names}=    Evaluate    [f'Source {index:02d}' for index in range(40)]
+    Load Sky Catalog    names.vot    ${GRID}    ${{['name char']}}    ${{[[name] for name in $names]}}
+    Enter Column Filter    name    Star
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Wait Until Element Contains    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 0 to 0
+    Enter Column Filter    name    Source 1
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Filtered Column Should Be    name    ${{$names[10:20]}}    40
+    [Teardown]    Teardown Load Image Test
+
+*** Keywords ***
+Enter Column Filter
+    [Documentation]    Type a filter for a column. It is used after a click on "Apply filter".
+    [Arguments]    ${column}    ${filter}
+    ${index}=    Show Catalog Column    ${column}
+    Clear Input Field    data:testid:filterable-table-filter-input-${index}
+    Press Keys    None    ${filter}
+    Textfield Value Should Be    data:testid:filterable-table-filter-input-${index}    ${filter}
+
+Filtered Column Should Be
+    [Documentation]    Check the number of filtered rows, and the first values of a column.
+    [Arguments]    ${column}    ${values}    ${total}
+    ${number}=    Get Length    ${values}
+    Catalog Info Should Be    Showing 1 to ${number} of ${number} filtered entries. Total ${total} entries
+    Catalog Column Should Be    ${column}    @{values}[:8]
+
+Click Column Header
+    [Arguments]    ${column}
+    ${index}=    Show Catalog Column    ${column}
+    Click Element    (//*[@data-testid="filterable-table-header-${index}"])[last()]
+
+Click Catalog Row
+    [Documentation]    The key is held during the click.
+    [Arguments]    ${row}    ${key}=${EMPTY}
+    ${press}=    Set Variable If    $key    .key_down('${key}')    ${EMPTY}
+    ${release}=    Set Variable If    $key    .key_up('${key}')    ${EMPTY}
+    Perform Mouse Actions    (//*[@data-testid="filterable-table-${row}-0"])[last()]    ${press}.move_to_element($element).click()${release}
+
+Selected Sources Should Be
+    [Documentation]    Check the colors of all sources of GRID on the image.
+    [Arguments]    @{indices}
+    ${indices}=    Evaluate    [int(index) for index in $indices]
+    Sources Should Be At    ${{[$GRID[index] for index in $indices]}}    color=${SELECTED_SOURCE_COLOR}
+    ${others}=    Evaluate    [position for index, position in enumerate($GRID) if index not in $indices]
+    # the inner part of a selected marker, which has 5 pixels, keeps its color
+    Sources Should Be At    ${others}    minimum_size=7
+
+Click On Image
+    [Arguments]    ${position}
+    ${positions}    ${zoom}=    Get Screen Positions    ${{[$position]}}
+    ${width}    ${height}=    Get Element Size    ${STAGE}
+    Hover Over Image    ${{round($positions[0][0] - ${width} / 2)}}    ${{round($positions[0][1] - ${height} / 2)}}
+    Click Element At Mouse
+
+Click Element At Mouse
+    Perform Mouse Actions    css:body    .click()
+
+Close Catalog Plot
+    [Documentation]    The floating plot covers the image. The image can be moved after a selection.
+    # a click on a bar is used after a delay, because it could be a double click
+    Sleep    1
+    Click Element    data:testid:catalog-plot-0-header-close-button
+    Zoom Image To Fit
+
+Open Marker Settings
+    [Documentation]    The tab is size, color or orientation.
+    [Arguments]    ${tab}
+    Click Element    data:testid:catalog-${tab}-button
+    Wait Until Page Contains Element    ${SETTINGS_PANEL}
+
+Close Marker Settings
+    Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
+    Wait Until Page Does Not Contain Element    ${SETTINGS_PANEL}
+
+Fill Setting
+    [Documentation]    Fill in the visible number field with the label.
+    [Arguments]    ${label}    ${value}
+    Fill Input Field    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="${label}"]]//input    ${value}
+
+Select Setting
+    [Arguments]    ${label}    ${item}
+    ${group}=    Set Variable    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="${label}"]]
+    Click Element    ${group}//button
+    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+    Wait Until Element Contains    ${group}//button    ${item}
+
+Capture Image
+    [Documentation]    Capture the image without its toolbar.
+    Mouse Over    data:testid:image-view-header-title
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/image.png
+
+Check Marker Shape
+    [Arguments]    ${position}    ${shape}    ${size}    ${thickness}
+    ${positions}    ${zoom}=    Get Screen Positions    ${{[$position]}}
+    Capture Image
+    Marker Should Have Shape    ${TEST_FOLDER}/image.png    ${{round($positions[0][0])}}    ${{round($positions[0][1])}}    ${SOURCE_COLOR}    ${shape}    ${size}    ${thickness}
+
+Brightness Of Markers Should Be
+    [Documentation]    Black is the minimum and white the maximum. The clip values are exchanged if the color map is inverted.
+    [Arguments]    ${values}    ${minimum}    ${maximum}
+    Wait Until Keyword Succeeds    6x    0.5s    Check Brightness Of Markers    ${values}    ${minimum}    ${maximum}
+
+Check Brightness Of Markers
+    [Arguments]    ${values}    ${minimum}    ${maximum}
+    ${positions}    ${zoom}=    Get Screen Positions    ${WIDE_GRID}
+    ${levels}=    Get Linear Scale    ${values}    ${${minimum}}    ${${maximum}}    0    255
+    Capture Image
+    FOR    ${position}    ${level}    IN ZIP    ${positions}    ${levels}
+        ${level}=    Evaluate    round($level)
+        Pixel Should Have RGBA    ${TEST_FOLDER}/image.png    ${{round($position[0])}}    ${{round($position[1])}}    ${level},${level},${level},255    tolerance=2
+    END
+
+Markers Should Be Ellipses
+    [Documentation]    Each ellipse has a major axis, a minor axis and a position angle.
+    [Arguments]    ${ellipses}
+    Wait Until Keyword Succeeds    6x    0.5s    Check Ellipses    ${ellipses}
+
+Check Ellipses
+    [Arguments]    ${ellipses}
+    ${positions}    ${zoom}=    Get Screen Positions    ${WIDE_GRID}
+    ${paths}=    Create List
+    FOR    ${position}    ${ellipse}    IN ZIP    ${positions}    ${ellipses}
+        ${major}    ${minor}=    Evaluate    [axis / 2 / 3.6 * ${zoom} - 2 for axis in $ellipse[:2]]
+        # the angle of the keyword is from the right, and the y axis of the screenshot points down
+        ${path}=    Get Ellipse Path    @{position}    ${major}    ${minor}    ${{-90 - $ellipse[2]}}
+        Append To List    ${paths}    ${path}
+    END
+    Capture Image
+    Color Should Follow Paths    ${TEST_FOLDER}/image.png    ${SOURCE_COLOR}    ${paths}    region=85,25,590,408    tolerance=4    color_tolerance=100
+
+Exported Scatter Plot Should Be
+    [Documentation]    Compare the exported text file with the data and their linear fit.
+    [Arguments]    ${x}    ${y}
+    Mouse Over    ${SCATTER_PLOT}
+    Click Element    ${SCATTER_PLOT_EXPORT_BUTTON}
+    Wait Until Keyword Succeeds    20x    0.5s    Number Of Downloads Should Be    1    *.tsv
+    @{files}=    List Files In Directory    ${DOWNLOAD_FOLDER}    pattern=*.tsv    absolute=True
+    ${text}=    Get File    ${files}[0]
+    ${rows}=    Evaluate    [[float(number) for number in line.split()] for line in $text.splitlines() if line and not line.startswith('#')]
+    Numbers Should Be Close    ${{[row[0] for row in $rows]}}    ${x}    1e-9
+    Numbers Should Be Close    ${{[row[1] for row in $rows]}}    ${y}    1e-9
+    ${slope}    ${intercept}=    Evaluate    numpy.polyfit($x, $y, 1).tolist()    modules=numpy
+    ${fit}=    Evaluate    [float(number) for number in re.search(r'# y = (\\S+) \\+ (\\S+) x', $text).groups()]    modules=re
+    Numbers Should Be Close    ${fit}    ${{[$intercept, $slope]}}    1e-4
+
+Drag In Plot
+    [Documentation]    Drag the mouse between two points of the plot. Their coordinates are fractions of the plot area, from the lower left.
+    [Arguments]    ${bounds}    ${start}    ${end}
+    ${left}    ${top}    ${right}    ${bottom}=    Set Variable    ${bounds}
+    ${width}    ${height}=    Get Element Size    ${SCATTER_PLOT}
+    ${x1}    ${x2}=    Evaluate    [round(${left} + point[0] * (${right} - ${left}) - ${width} / 2) for point in ($start, $end)]
+    ${y1}    ${y2}=    Evaluate    [round(${bottom} - point[1] * (${bottom} - ${top}) - ${height} / 2) for point in ($start, $end)]
+    Perform Mouse Actions    ${SCATTER_PLOT}
+    ...    .move_to_element_with_offset($element, ${x1}, ${y1}).click_and_hold().move_by_offset(5, -5).move_by_offset(${{${x2} - ${x1} - 5}}, ${{${y2} - ${y1} + 5}}).release()
+
+Hover Over Bin
+    [Documentation]    The bars fill the whole width of the plot area.
+    [Arguments]    ${bin}    ${number_of_bins}
+    Mouse Over    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Capture Element Screenshot    ${HISTOGRAM_PLOT}    ${TEST_FOLDER}/plot.png
+    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${BAR_COLOR}
+    Skip If    $bounds is None    The position of the bars is unknown without pixel testing.
+    ${width}    ${height}=    Get Element Size    ${HISTOGRAM_PLOT}
+    ${x}=    Evaluate    round($bounds[0] + (${bin} + 0.5) / ${number_of_bins} * ($bounds[2] - $bounds[0]) - ${width} / 2)
+    Perform Mouse Actions    ${HISTOGRAM_PLOT}    .move_to_element_with_offset($element, ${{${x} - 3}}, ${{$bounds[3] - 5 - round(${height} / 2)}}).move_by_offset(3, 0)
+
+Bins Of Histogram Should Be
+    [Documentation]    Move the mouse over each bar, and check the center and the number of sources.
+    [Arguments]    ${values}    ${number_of_bins}
+    ${counts}    ${edges}=    Evaluate    numpy.histogram($values, bins=${number_of_bins})    modules=numpy
+    FOR    ${bin}    IN RANGE    ${number_of_bins}
+        # an empty bin has no bar
+        IF    $counts[$bin] == 0    CONTINUE
+        Hover Over Bin    ${bin}    ${number_of_bins}
+        ${center}=    Evaluate    float($edges[$bin] + $edges[$bin + 1]) / 2
+        Wait Until Keyword Succeeds    6x    0.3s    Check Bin    ${center}    ${counts}[${bin}]    ${{float($edges[1] - $edges[0])}}
+    END
+
+Check Bin
+    [Arguments]    ${center}    ${count}    ${width}
+    ${text}=    Get Text    data:testid:catalog-plot-info
+    ${numbers}=    Evaluate    re.search(r'value: (\\S+), Count: (\\d+)', $text).groups()    modules=re
+    Should Be Equal As Integers    ${numbers}[1]    ${count}
+    ${offset}=    Evaluate    abs(float($numbers[0]) - ${center}) / ${width}
+    Should Be True    ${offset} < 0.05

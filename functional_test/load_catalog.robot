@@ -2,10 +2,16 @@
 Documentation     Catalog file loading, sorting, filtering, and rendering tests
 Resource          ../resource.robot
 #Library    XML
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/CatalogLibrary.py
 
 *** Variables ***
 ${MAGIC_INDEX}    17
 ${MAGIC_INDEX2}    18
+# positions in the image of "Load Sky Image". No two of them have the same x or y, so an exchange or a reflection is found
+@{POSITIONS}    ${{(20, 25)}}    ${{(50, 40)}}    ${{(80, 60)}}    ${{(35, 65)}}    ${{(60, 12)}}
+${QUERY_DIALOG}    //*[contains(@class, "bp6-dialog") and .//*[@data-testid="catalog-query-search-radius-input"]]
 
 *** Test Cases ***
 Load Catalog File In VOTable Format
@@ -646,3 +652,334 @@ Load Catalogs With Various Spatial Column Formats
     Remove Files    check_no_overlay_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 
+Catalog Data In VOTable Format
+    [Documentation]    Check the columns, the units, the data types, the descriptions and the values of all data types.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    @{fields}=    Create List    ra double deg    dec double deg    flux float mJy    name char    count int    delta short    flag boolean    byte unsignedByte
+    @{rows}=    Evaluate    [[150.01, 1.99, 2.5, 'NGC 1068', 123456789, -32000, 'T', 255], [149.99, 2.02, 'NaN', 'a < b & "c"', -7, 5, 'F', 0], [150, 2, -1.25e-7, 'Å α', 0, 0, 'T', 7]]
+    Create VOTable    ${TEST_FOLDER}/data.vot    ${fields}    ${rows}
+    Load Generated Catalog    data.vot
+    Element Text Should Be    data:testid:catalog-system-dropdown    ICRS
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    ra
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    dec
+    Catalog Info Should Be    Showing 1 to 3 of total 3 entries
+    Header Table Should Be    ra|deg|double    dec|deg|double    flux|mJy|float    name||string    count||int    delta||short    flag||bool    byte||unsigned byte
+    Catalog Column Should Be    ra    ${{150.01}}    ${{149.99}}    ${{150}}
+    Catalog Column Should Be    dec    ${{1.99}}    ${{2.02}}    ${{2}}
+    Catalog Column Should Be    flux    ${{2.5}}    ${{float('nan')}}    ${{-1.25e-7}}
+    Catalog Column Should Be    name    NGC 1068    a < b & "c"    Å α
+    Catalog Column Should Be    count    ${{123456789}}    ${{-7}}    ${{0}}
+    Catalog Column Should Be    delta    ${{-32000}}    ${{5}}    ${{0}}
+    Catalog Column Should Be    flag    true    false    true
+    Catalog Column Should Be    byte    ${{255}}    ${{0}}    ${{7}}
+    [Teardown]    Teardown Load Image Test
+
+Catalog Data In FITS Format
+    [Documentation]    Check the columns, the units, the data types and the values of a binary table, and that its sources are plotted.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    @{sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${POSITIONS}
+    @{fields}=    Create List    RA double deg    DEC double deg    FLUX float mJy    NAME char    COUNT int    DELTA short
+    ${rows}=    Evaluate    [[*position, flux, f'source {index}', -7 * 10**index, index - 2] for index, (position, flux) in enumerate(zip($sky, [2.5, float('nan'), -1.25e-7, 0, 3e10]))]
+    Create FITS Table    ${TEST_FOLDER}/data.fits    ${fields}    ${rows}
+    Load Generated Catalog    data.fits
+    Element Text Should Be    data:testid:catalog-system-dropdown    ICRS
+    Catalog Info Should Be    Showing 1 to 5 of total 5 entries
+    Header Table Should Be    RA|deg|double    DEC|deg|double    FLUX|mJy|float    NAME||string    COUNT||int    DELTA||short
+    Catalog Column Should Be    RA    @{{[position[0] for position in $sky]}}
+    Catalog Column Should Be    DEC    @{{[position[1] for position in $sky]}}
+    Catalog Column Should Be    FLUX    ${{2.5}}    ${{float('nan')}}    ${{-1.25e-7}}    ${{0}}    ${{3e10}}
+    Catalog Column Should Be    NAME    @{{[row[3] for row in $rows]}}
+    Catalog Column Should Be    COUNT    ${{-7}}    ${{-70}}    ${{-700}}    ${{-7000}}    ${{-70000}}
+    Catalog Column Should Be    DELTA    ${{-2}}    ${{-1}}    ${{0}}    ${{1}}    ${{2}}
+    Dock Catalog Widget
+    Plot Catalog
+    Sources Should Be At    ${POSITIONS}
+    [Teardown]    Teardown Load Image Test
+
+Catalogs In Coordinate Systems
+    [Documentation]    The system in the file is used, and the sources are at the right positions of an ICRS image. The coordinates are
+    ...    converted by the test.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${is_docked}=    Set Variable    ${False}
+    # name in the file, name in CARTA, name of the test keyword, and columns
+    FOR    ${system}    ${label}    ${name}    ${x}    ${y}    IN
+    ...    ICRS    ICRS    ICRS    ra    dec
+    ...    eq_FK5    FK5    FK5    ra    dec
+    ...    eq_FK4    FK4    FK4    ra    dec
+    ...    galactic    GALACTIC    Galactic    glon    glat
+    ...    ecl_FK5    ECLIPTIC    Ecliptic    elon    elat
+        ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${POSITIONS}    ${name}
+        Create VOTable    ${TEST_FOLDER}/${label}.vot    ${{[$x + ' double deg', $y + ' double deg']}}    ${sky}    ${system}
+        Load Generated Catalog    ${label}.vot
+        IF    not ${is_docked}    Dock Catalog Widget
+        ${is_docked}=    Set Variable    ${True}
+        Element Text Should Be    data:testid:catalog-system-dropdown    ${label}
+        Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    ${x}
+        Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    ${y}
+        Plot Catalog
+        Sources Should Be At    ${POSITIONS}
+        Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
+        Sources Should Be At    ${{[]}}
+        # the empty widget is still there
+        Element Should Contain    ${CATALOG_TITLE}    Catalog
+    END
+    [Teardown]    Teardown Load Image Test
+
+Catalogs In Pixel Coordinates
+    [Documentation]    The first pixel is 0 in the system PIX0, and 1 in PIX1. The system is selected in the widget, because the file has none.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Create VOTable    ${TEST_FOLDER}/pixels.vot    ${{['x double', 'y double', 'x_image double', 'y_image double']}}
+    ...    ${{[[x, y, x + 1, y + 1] for x, y in $POSITIONS]}}    ${EMPTY}
+    Load Generated Catalog    pixels.vot
+    Dock Catalog Widget
+    Page Should Contain Element    css:[data-testid="catalog-plot-button"].bp6-disabled
+    # the columns are selected by their names
+    Select In Dropdown    catalog-system-dropdown    PIX0
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    x
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    y
+    Plot Catalog
+    Sources Should Be At    ${POSITIONS}
+    Select In Dropdown    catalog-system-dropdown    PIX1
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    x_image
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    y_image
+    Element Text Should Be    ${CATALOG_WIDGET_PLOT_BUTTON}    Update plot
+    Plot Catalog
+    Sources Should Be At    ${POSITIONS}
+    # the same numbers are one pixel further to the lower left
+    Select In Dropdown    catalog-rendering-column-x-dropdown    x
+    Select In Dropdown    catalog-rendering-column-y-dropdown    y
+    Plot Catalog
+    Sources Should Be At    ${{[(x - 1, y - 1) for x, y in $POSITIONS]}}
+    [Teardown]    Teardown Load Image Test
+
+Positions In Coordinate Formats
+    [Documentation]    The sources are at the right positions for all formats of the coordinates.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${POSITIONS}
+    ${is_docked}=    Set Variable    ${False}
+    # name, data type, units, and expressions for the longitude and the latitude in degrees, or styles of "Format Angle"
+    FOR    ${name}    ${type}    ${x_unit}    ${y_unit}    ${x_format}    ${y_format}    IN
+    ...    degrees    double    deg    deg    {}    {}
+    ...    arcseconds    double    arcsec    arcmin    {} * 3600    {} * 60
+    ...    hours    double    h    deg    {} / 15    {}
+    ...    radians    double    rad    rad    math.radians({})    math.radians({})
+    ...    colons    char    h:m:s    d:m:s    h:m:s    d:m:s
+    ...    letters    char    ${EMPTY}    ${EMPTY}    hms    dms
+    ...    spaces    char    h:m:s    d:m:s    h m s    d m s
+        IF    '${type}' == 'char'
+            ${rows}=    Create List
+            FOR    ${position}    IN    @{sky}
+                ${x}=    Format Angle    ${position}[0]    ${x_format}
+                ${y}=    Format Angle    ${position}[1]    ${y_format}
+                Append To List    ${rows}    ${{[$x, $y]}}
+            END
+        ELSE
+            ${rows}=    Evaluate    [[eval($x_format.format(x), {'math': math}), eval($y_format.format(y), {'math': math})] for x, y in $sky]
+        END
+        Create VOTable    ${TEST_FOLDER}/${name}.vot    ${{[f'ra {$type} {$x_unit}'.strip(), f'dec {$type} {$y_unit}'.strip()]}}    ${rows}
+        Load Generated Catalog    ${name}.vot
+        IF    not ${is_docked}    Dock Catalog Widget
+        ${is_docked}=    Set Variable    ${True}
+        Plot Catalog
+        Sources Should Be At    ${POSITIONS}
+        Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
+        Sources Should Be At    ${{[]}}
+    END
+    [Teardown]    Teardown Load Image Test
+
+Broken And Empty Catalog Files
+    [Documentation]    A broken file cannot be loaded, and there is an error message for a file without rows. The loaded catalog is kept.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Load Sky Catalog    good.vot    ${POSITIONS}
+    Dock Catalog Widget
+    Plot Catalog
+    ${load_button}=    Set Variable    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="Load catalog"]
+    # the file ends in the middle of a tag
+    Create File    ${TEST_FOLDER}/broken.vot    <?xml version="1.0"?><VOTABLE version="1.3"><RESOURCE><TABLE><FIELD name="ra"
+    Open File Browser    Import Catalog
+    Select Files    good.vot    good.vot
+    Wait Until Page Contains Element    ${load_button}\[not(contains(@class, "bp6-disabled"))]
+    Select Files    broken.vot    broken.vot
+    Wait Until Page Contains Element    ${load_button}\[contains(@class, "bp6-disabled")]
+    Create VOTable    ${TEST_FOLDER}/empty.vot    ${{['ra double deg', 'dec double deg']}}    ${{[]}}
+    Click Element    css:.file-browser-dialog [aria-label="Close"]
+    Wait Until File Browser Is Closed
+    Open File Browser    Import Catalog
+    Select Files    empty.vot    empty.vot
+    Click Element    ${load_button}
+    Wait Until Page Contains Element    css:.bp6-alert
+    Element Should Contain    css:.bp6-alert    Error loading catalogs
+    Click Element    //*[contains(@class, "bp6-alert")]//button[normalize-space()="OK"]
+    Wait Until Page Does Not Contain Element    css:.bp6-alert
+    Run Keyword And Ignore Error    Click Element    css:.file-browser-dialog [aria-label="Close"]
+    Wait Until File Browser Is Closed
+    Element Should Contain    ${CATALOG_TITLE}    good.vot
+    Catalog Info Should Be    Showing 1 to 5 of total 5 entries
+    Sources Should Be At    ${POSITIONS}
+    [Teardown]    Teardown Load Image Test
+
+Catalogs Of Several Images
+    [Documentation]    A catalog belongs to the image that was active. A matched image shows it, too. It is closed together with its image.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Load Sky Catalog    first.vot    ${POSITIONS}
+    Dock Catalog Widget
+    Plot Catalog
+    Load Sky Image    shifted.fits    Append Image    Append    CRPIX1=61.0
+    # the second image has no catalog
+    Element Should Contain    css:.catalog-overlay    No catalog file loaded
+    ${panels}=    Create List    css:[id="image-panel-0-0"] .region-stage    css:[id="image-panel-1-0"] .region-stage
+    Select Image In List    0
+    Catalog Info Should Be    Showing 1 to 5 of total 5 entries
+    Mouse Over    ${panels}[0]
+    Click Element    css:[id="image-panel-0-0"] [data-testid="zoom-to-fit-button"]
+    Sources Should Be At    ${POSITIONS}    stage=${panels}[0]
+    Sources Should Be At    ${{[]}}    stage=${panels}[1]
+    # in the view of the first image, the sources of a matched image are at the same positions
+    Click Matching Button    1    XY
+    Sources Should Be At    ${POSITIONS}    stage=${panels}[0]
+    Sources Should Be At    ${POSITIONS}    stage=${panels}[1]
+    # close the image with the catalog
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Close Image']
+    ${is_asked}=    Run Keyword And Return Status    Wait Until Page Contains Element    css:.bp6-alert    timeout=2
+    IF    ${is_asked}    Click Element    //*[contains(@class, "bp6-alert")]//button[normalize-space()="OK"]
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    shifted.fits
+    Element Should Contain    css:.catalog-overlay    No catalog file loaded
+    Sources Should Be At    ${{[]}}
+    [Teardown]    Teardown Load Image Test
+
+SIMBAD Query With Simulated Server
+    [Documentation]    The answer comes from the test, so the test needs no internet. Check the request, the table and the sources.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${POSITIONS}
+    ${metadata}=    Evaluate    [{'name': name, 'datatype': kind, 'unit': unit, 'description': name} for name, kind, unit in [('main_id', 'char', None), ('ra', 'double', 'deg'), ('dec', 'double', 'deg')]]
+    ${reply}=    Evaluate    json.dumps({'metadata': $metadata, 'data': [[f'Object {index}', *position] for index, position in enumerate($sky)]})    modules=json
+    Simulate Online Servers    ${reply}
+    Open Query Dialog
+    Fill Input Field    data:testid:catalog-query-center-x-input    10:00:02
+    Fill Input Field    data:testid:catalog-query-center-y-input    2:01:30
+    Fill Input Field    data:testid:catalog-query-search-radius-input    0.05
+    Fill Input Field    data:testid:catalog-query-max-objects-input    25
+    Click Element    ${QUERY_DIALOG}//a[normalize-space()="Query"]
+    Wait Until Page Does Not Contain Element    ${QUERY_DIALOG}
+    ${request}=    Get Last Online Request
+    Should Contain    ${request}    simbad
+    Should Contain    ${request}    Top 25
+    ${circle}=    Evaluate    [float(number) for number in re.search(r"CIRCLE\\('ICRS',([^)]*)\\)", $request).group(1).split(',')]    modules=re
+    Numbers Should Be Close    ${circle}    ${{[150 + 2 / 240, 2.025, 0.05]}}    1e-7
+    Element Should Contain    ${CATALOG_TITLE}    SIMBAD_ICRS
+    Catalog Info Should Be    Showing 1 to 5 of total 5 entries
+    Catalog Column Should Be    main_id    Object 0    Object 1    Object 2    Object 3    Object 4
+    Catalog Column Should Be    ra    @{{[position[0] for position in $sky]}}
+    Dock Catalog Widget
+    Plot Catalog
+    Sources Should Be At    ${POSITIONS}
+    # an empty answer
+    ${reply}=    Evaluate    json.dumps({'metadata': $metadata, 'data': []})    modules=json
+    Simulate Online Servers    ${reply}
+    Open Query Dialog
+    Click Element    ${QUERY_DIALOG}//a[normalize-space()="Query"]
+    Wait Until Element Contains    ${QUERY_DIALOG}    No objects found
+    [Teardown]    Teardown Load Image Test
+
+VizieR Query With Simulated Server
+    [Documentation]    The answer comes from the test, so the test needs no internet. The first request gives the names of the tables, and the
+    ...    second one the data of the selected table.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${POSITIONS}
+    ${fields}=    Create List    _RAJ2000 double deg    _DEJ2000 double deg    Name char    Vmag float mag
+    ${reply}=    Get VOTable    ${fields}    ${{[[*position, f'Star {index}', index + 0.5] for index, position in enumerate($sky)]}}    ${EMPTY}    J/test/table1
+    Simulate Online Servers    ${reply}
+    Open Query Dialog
+    Select In Dropdown    catalog-query-database-select-button    VizieR
+    Fill Input Field    data:testid:catalog-query-center-x-input    10:00:02
+    Fill Input Field    data:testid:catalog-query-center-y-input    2:01:30
+    Fill Input Field    data:testid:catalog-query-search-radius-input    0.05
+    Fill Input Field    data:testid:catalog-query-max-objects-input    25
+    Click Element    ${QUERY_DIALOG}//a[normalize-space()="Query"]
+    ${table_input}=    Set Variable    ${QUERY_DIALOG}//input[@placeholder="Please select catalog tables"]
+    Wait Until Page Contains Element    ${table_input}
+    # the coordinates are FK5 (J2000), which is within 0.03 arcsec of ICRS
+    Request Should Have VizieR Parameters    ${{[150 + 2 / 240, 2.025]}}    0.05
+    Click Element    ${table_input}
+    Click Element    //a[contains(@class, "bp6-menu-item") and contains(., "Description of J/test/table1")]
+    Press Keys    None    ESCAPE
+    Click Element    ${QUERY_DIALOG}//a[normalize-space()="Load selected"]
+    Wait Until Page Does Not Contain Element    ${QUERY_DIALOG}
+    ${request}=    Request Should Have VizieR Parameters    ${{[150 + 2 / 240, 2.025]}}    0.05
+    Should Be Equal    ${request}[-source]    J/test/table1,
+    Should Be Equal    ${request}[-out.max]    25
+    Element Should Contain    ${CATALOG_TITLE}    J/test/table1
+    Element Text Should Be    data:testid:catalog-system-dropdown    FK5
+    Catalog Info Should Be    Showing 1 to 5 of total 5 entries
+    Catalog Column Should Be    Name    Star 0    Star 1    Star 2    Star 3    Star 4
+    Dock Catalog Widget
+    Plot Catalog
+    Sources Should Be At    ${POSITIONS}
+    [Teardown]    Teardown Load Image Test
+
+*** Keywords ***
+Header Table Should Be
+    [Documentation]    Each row is "name|unit|type". The description is always "Description of name" in a VOTable.
+    [Arguments]    @{rows}
+    # the table only has the elements of the visible rows
+    ${actual}=    Execute Async Javascript
+    ...    const done = arguments[0];
+    ...    (async () => {
+    ...        const cell = (row, column) => document.querySelector(`[data-testid="catalog-header-table-\${row}-\${column}"]`);
+    ...        const table = cell(0, 0).closest('.bp6-table-container');
+    ...        const scroller = table.querySelector('.bp6-table-quadrant-main .bp6-table-quadrant-scroll-container');
+    ...        const rows = [];
+    ...        for (let top = 0; top < scroller.scrollHeight; top += 60) {
+    ...            scroller.scrollTop = top;
+    ...            await new Promise(resolve => setTimeout(resolve, 100));
+    ...            while (cell(rows.length, 0)) rows.push([0, 1, 2].map(column => cell(rows.length, column).innerText).join('|'));
+    ...        }
+    ...        done(rows);
+    ...    })();
+    Lists Should Be Equal    ${actual}    ${rows}
+
+Open Query Dialog
+    Click Element    data:testid:online-data-query-dialog-button
+    Wait Until Page Contains Element    ${QUERY_DIALOG}
+
+Simulate Online Servers
+    [Documentation]    Answer all requests to SIMBAD and VizieR with a text, instead of sending them.
+    [Arguments]    ${reply}
+    Execute Javascript
+    ...    window.onlineReply = arguments[0];
+    ...    if (!window.onlineRequests) {
+    ...        window.onlineRequests = [];
+    ...        const open = XMLHttpRequest.prototype.open;
+    ...        XMLHttpRequest.prototype.open = function (method, url, ...others) {
+    ...            if (/simbad|vizier/i.test(url)) {
+    ...                window.onlineRequests.push(String(url));
+    ...                url = URL.createObjectURL(new Blob([window.onlineReply]));
+    ...            }
+    ...            return open.call(this, method, url, ...others);
+    ...        };
+    ...    }
+    ...    ARGUMENTS    ${reply}
+
+Get Last Online Request
+    ${url}=    Execute Javascript    return window.onlineRequests.at(-1);
+    ${url}=    Evaluate    urllib.parse.unquote_plus($url)    modules=urllib.parse
+    RETURN    ${url}
+
+Request Should Have VizieR Parameters
+    [Arguments]    ${center}    ${radius}
+    ${url}=    Get Last Online Request
+    Should Contain    ${url}    vizier    ignore_case=True
+    ${parameters}=    Evaluate    dict(part.split('=', 1) for part in $url.split('?', 1)[1].split('&') if '=' in part)
+    Numbers Should Be Close    ${{$parameters['-c'].split()}}    ${center}    1e-5
+    Numbers Should Be Close    ${{[$parameters['-c.rd']]}}    ${{[${radius}]}}    1e-9
+    RETURN    ${parameters}
