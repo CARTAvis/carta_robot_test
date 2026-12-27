@@ -896,3 +896,90 @@ Get Exported Data
     Dictionary Should Contain Key    ${profiles}    ${title}
     ${data}=    Evaluate    [tuple(float(value) for value in line.split('\\t')) for line in $profiles[$title] if not line.startswith('#')]
     RETURN    ${data}
+
+Show Widget
+    [Arguments]    ${id}
+    Click Element    data:testid:${id}-header-title
+
+Create Rectangle Region
+    [Arguments]    ${x}    ${y}    ${width}    ${height}
+    Click Element    ${RECTANGLE_REGION_SHORTCUT_BUTTON}
+    # not at the center, where another region would be selected instead
+    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, -150, -160).click_and_hold().move_by_offset(30, 20).move_by_offset(30, 20).release()
+    Double Click Element At Offset    ${VIEWER_DIV}    -120    -140
+    Fill Region Fields    X Coordinate=${x}    Y Coordinate=${y}    Width=${width}    Height=${height}
+
+Fill Region Fields
+    [Arguments]    @{fields}
+    Set Region Properties In Image Coordinate    @{fields}
+    Move Mouse Off The Plots
+
+Select First Image
+    [Documentation]    Make the first image active, since a generated image is the active one after it is made.
+    Show Widget    layer-list-0
+    Click Element    ${IMAGE_LIST_FIRST_IMAGE_NAME}
+
+Go To Next Polarization
+    [Documentation]    Make the cube active, and click the next button of the animator.
+    [Arguments]    ${clicks}
+    Select First Image
+    Show Widget    animator-0
+    Click Element    ${ANIMATOR_POLARIZATION_RADIO_BUTTON}
+    Repeat Keyword    ${clicks}    Click Element    ${ANIMATOR_NEXT_BUTTON}
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
+
+Get Expected Values
+    [Arguments]    ${file}    ${expression}
+    ${values}=    Get Values In Image    ${INITIAL_IMAGE_FOLDER}/${file}    ${expression}
+    RETURN    ${values}
+
+Fill Input Field
+    [Arguments]    ${input}    ${value}
+    Scroll Element Into View    ${input}
+    Clear Input Field    ${input}
+    Press Keys    None    ${value}    TAB
+
+Get Profile Of Active Image
+    [Documentation]    Export the "X" or "Y" profile of the selected point region, and return the values.
+    [Arguments]    ${axis}
+    ${name}=    Get Text    ${VIEWER_TAB_TITLE}
+    ${profiles}=    Export Spatial Profiles    widget=${{{'X': 0, 'Y': 1}[$axis]}}
+    ${data}=    Get Exported Data    ${profiles}    ${name} ${axis} profile
+    Should Be Equal    ${{[x for x, y in $data]}}    ${{[float(i) for i in range(len($data))]}}
+    RETURN    ${{[y for x, y in $data]}}
+
+Profile Of Active Image Should Be
+    [Arguments]    ${axis}    ${expected}    ${tolerance}
+    ${values}=    Get Profile Of Active Image    ${axis}
+    Values Should Match    ${values}    ${expected}    ${tolerance}
+
+Get Header Of Active Image
+    [Documentation]    Return the header of the active image as a dictionary.
+    Click Element    ${FILE_HEADER_DIALOG_BUTTON}
+    Wait Until Element Contains    ${FILE_INFO_TEXT}    NAXIS1
+    # only the visible part of the list is in the page
+    ${list}=    Get WebElement    ${FILE_INFO_TEXT}
+    &{header}=    Create Dictionary
+    FOR    ${page}    IN RANGE    5
+        Execute Javascript    arguments[0].scrollTop = ${page} * 0.8 * arguments[0].clientHeight    ARGUMENTS    ${list}
+        Sleep    0.2
+        ${text}=    Get Text    ${list}
+        ${entries}=    Evaluate    {line.split(' = ')[0].strip(): line.split(' = ')[1].split(' / ')[0].strip() for line in $text.splitlines() if ' = ' in line}
+        Set To Dictionary    ${header}    &{entries}
+    END
+    Click Element    ${FILE_HEADER_DIALOG_CLOSE_BUTTON}
+    RETURN    ${header}
+
+Header Of Active Image Should Be
+    [Documentation]    Check the entries that are given as "name=value".
+    [Arguments]    &{expected}
+    ${header}=    Get Header Of Active Image
+    FOR    ${name}    ${value}    IN    &{expected}
+        Dictionary Should Contain Key    ${header}    ${name}
+        ${is_number}=    Evaluate    str($value).lstrip('-')[:1].isdigit()
+        IF    ${is_number}
+            Should Be True    math.isclose(float($header[$name]), float($value), rel_tol=1e-6, abs_tol=1e-9)    msg=${name} is ${header}[${name}] instead of ${value}
+        ELSE
+            Should Be Equal    ${header}[${name}]    ${value}    msg=${name} is wrong
+        END
+    END
