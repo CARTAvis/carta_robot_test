@@ -1,6 +1,9 @@
 *** Settings ***
 Documentation     Test region of interest support in CARTA 
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/RegionLibrary.py
 
 
 *** Test Cases ***
@@ -399,3 +402,111 @@ Import Image Coordinate CASA Region Made In CARTA
     Remove Files    check_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 
+Shapes, Units And Coordinate Systems Of CASA Region File
+    [Documentation]    Import files with regions at known positions. The pixels start at 0. The angle of an ellipse is the one of its major axis
+    ...    from the y axis.
+    [Setup]    Setup Region Test
+    Import Regions    pixels.crtf
+    ...    box [[10pix, 20pix], [30pix, 50pix]]
+    ...    centerbox [[50pix, 40pix], [20pix, 10pix]]
+    ...    rotbox [[50pix, 40pix], [20pix, 10pix], 30deg]
+    ...    ellipse [[50pix, 40pix], [20pix, 10pix], 30deg]
+    ...    circle [[50pix, 40pix], 5pix]
+    ...    poly [[60pix, 60pix], [80pix, 60pix], [80pix, 70pix]]
+    ...    line [[10pix, 10pix], [30pix, 20pix]]
+    ...    symbol [[20pix, 30pix], .]
+    Regions Should Be
+    ...    Rectangle 20 35 20 30 0
+    ...    Rectangle 50 40 20 10 0
+    ...    Rectangle 50 40 20 10 30
+    ...    Ellipse 50 40 20 10 30
+    ...    Ellipse 50 40 5 5 0
+    ...    Polygon 70 65 20 10 0
+    ...    Line 20 15 22.3607 116.6
+    ...    Point 20 30 0
+    # units of positions and sizes
+    Import Regions    units.crtf
+    ...    circle [[<30,20>], 18arcsec]
+    ...    circle [[<30,30 hms>], 0.3arcmin]
+    ...    ellipse [[<30,40>], [0.01deg, 0.005deg], 0deg]
+    ...    rotbox [[<30,50>], [72arcsec, 36arcsec], 0.5rad]
+    Regions Should Be
+    ...    Ellipse 30 20 5 5 0
+    ...    Ellipse 30 30 5 5 0
+    ...    Ellipse 30 40 10 5 0
+    ...    Rectangle 30 50 20 10 28.65
+    # coordinate systems, whose conversions differ by up to 0.6 arcsec
+    Import Regions    systems.crtf
+    ...    global coord=B1950
+    ...    circle [[<60,20 FK4>], 18arcsec]
+    ...    circle [[<60,30 Galactic>], 18arcsec], coord=GALACTIC
+    ...    circle [[<60,40 FK5>], 18arcsec], coord=J2000
+    ...    circle [[<60,50>], 18arcsec], coord=ICRS
+    Regions Should Be
+    ...    Ellipse 60 20 5 5 0
+    ...    Ellipse 60 30 5 5 0
+    ...    Ellipse 60 40 5 5 0
+    ...    Ellipse 60 50 5 5 0
+    ...    tolerance=0.17
+    # global properties are used, if a region does not have its own ones
+    Import Regions    global.crtf
+    ...    global color=red, linewidth=3
+    ...    circle [[30pix, 40pix], 5pix]
+    ...    circle [[60pix, 40pix], 5pix], color=00ff00, linewidth=5, label="own properties"
+    Region Names Should Be    Region 1    own properties
+    Region Fields Should Be    1    Color=rgb(255, 0, 0)    Line width=3
+    Region Fields Should Be    2    Color=rgb(0, 255, 0)    Line width=5
+    [Teardown]    Teardown Load Image Test
+
+Color Names In CASA Region File
+    [Documentation]    This test fails because of an issue of CARTA: color names that start with a letter from a to f, such as blue, are used as
+    ...    hexadecimal numbers like "#blue", which are no colors.
+    [Setup]    Setup Region Test
+    ${colors}=    Create Dictionary    red=255, 0, 0    magenta=255, 0, 255    yellow=255, 255, 0    white=255, 255, 255    blue=0, 0, 255    cyan=0, 255, 255    brown=165, 42, 42    aqua=0, 255, 255
+    Import Regions    colors.crtf    @{{[f'circle [[{10 * index + 10}pix, 40pix], 3pix], color={name}' for index, name in enumerate($colors)]}}
+    Number Of Regions Should Be    8
+    FOR    ${index}    ${name}    IN ENUMERATE    @{colors}    start=1
+        Run Keyword And Continue On Failure    Region Fields Should Be    ${index}    Color=rgb(${colors}[${name}])
+    END
+    [Teardown]    Teardown Load Image Test
+
+CASA Box With Corners At High Declination
+    [Documentation]    This test fails because of an issue of CARTA: a box with two corners is twice as wide as it should be at the declination 60, since the
+    ...    difference of the right ascensions is not multiplied by the cosine of the declination.
+    [Setup]    Setup Region Test    CRVAL2=60.0
+    Import Regions    centerbox.crtf    centerbox [[<50,40>], [72arcsec, 36arcsec]]
+    Regions Should Be    Rectangle 50 40 20 10 0
+    Import Regions    box.crtf    box [[<40,35>], [<60,45>]]
+    Regions Should Be    Rectangle 50 40 20 10 0    tolerance=0.1
+    [Teardown]    Teardown Load Image Test
+
+Special Characters In Names Of CASA Regions
+    [Documentation]    This test fails because of an issue of CARTA: the character ; is lost, and names with = or " or [ ] are changed.
+    [Setup]    Setup Region Test
+    ${names}=    Create List    it's    core, north    A#1    50% (max)    global peak    flux = 3 mJy    A;B    5" beam    [C II]
+    # labels in a file, which are in quotation marks
+    Import Regions    names.crtf    @{{[f'''circle [[{10 * index + 10}pix, 40pix], 3pix], label="{name}"''' for index, name in enumerate($names[:7])]}}
+    Run Keyword And Continue On Failure    Region Names Should Be    @{names}[:7]
+    # names that are entered in CARTA, then exported and imported
+    Import Regions    circles.crtf    @{{[f'circle [[{10 * index + 10}pix, 40pix], 3pix]' for index in range(9)]}}
+    FOR    ${index}    ${name}    IN ENUMERATE    @{names}    start=1
+        Open Region Dialog    ${index}
+        Fill Region Field    Enter a region name    ${name}
+        Close Region Dialog
+    END
+    Region Names Should Be    @{names}
+    Export Region File    exported.crtf    World
+    Delete All Regions
+    Import Region File    exported.crtf
+    Region Names Should Be    @{names}
+    [Teardown]    Teardown Load Image Test
+
+Invalid Regions In CASA Region File
+    [Documentation]    CARTA imports the valid regions, and shows a message if there are none.
+    [Setup]    Setup Region Test
+    Import Regions    mixed.crtf    annulus [[50pix, 40pix], [5pix, 10pix]]    circle [[50pix, abc], 5pix]    circle [[30pix, 40pix], 5pix]    centerbox [[60pix, 40pix], [10pix, 20pix]]
+    Regions Should Be    Ellipse 30 40 5 5 0    Rectangle 60 40 10 20 0
+    Delete All Regions
+    Import Of Regions Should Fail    annulus.crtf    annulus not supported.    annulus [[50pix, 40pix], [5pix, 10pix]]
+    Number Of Regions Should Be    0
+    [Teardown]    Teardown Load Image Test
