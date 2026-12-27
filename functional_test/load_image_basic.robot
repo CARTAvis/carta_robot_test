@@ -731,12 +731,3 @@ File Should Not Be Accepted
     Wait Until Element Contains    data:testid:file-info    ${message}
     Element Should Contain    data:testid:file-info    Cannot open file!
     File Browser Buttons Should Be    Append (off)
-
-Folder In File Browser Should Be
-    [Arguments]    ${folder}
-    ${breadcrumbs}=    Set Variable    css:.file-browser-dialog .path-breadcrumbs
-    Wait Until Element Contains    ${breadcrumbs}    ${{os.path.basename($folder)}}
-    Click Element    css:.file-browser-dialog .edit-path-button
-    ${path}=    Get Element Attribute    css:.file-browser-dialog .directory-path-input input    value
-    Click Element    css:.file-browser-dialog .edit-path-button
-    Should Be Equal    ${path}    ${folder}
