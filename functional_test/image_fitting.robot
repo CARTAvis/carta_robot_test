@@ -1,6 +1,21 @@
 *** Settings ***
 Documentation     Fit single or multiple 2D Gaussian functions to an image
+...               The tests from "Fit Known Gaussians" on use generated images, and compare the results with the known parameters.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/FittingLibrary.py
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
+
+
+*** Variables ***
+# x and y of the center, amplitude, FWHM of the major and the minor axis, and the position angle
+@{GAUSSIAN}    ${{[50.3, 60.7, 2, 20, 10, 30]}}
+# a row of the dialog. Replace LABEL with the start of its label
+${FITTING_ROW}    //*[contains(@class, "fitting-dialog")]//*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "LABEL")]]
+${FITTING_REGION}    ${{$FITTING_ROW.replace('LABEL', 'Region')}}//select
+${BACKGROUND_LOCK}    ${{$FITTING_ROW.replace('LABEL', 'Background')}}//a[contains(@class, "lock-button")]
+${DELETE_COMPONENT}    ${{$FITTING_ROW.replace('LABEL', 'Components')}}//*[@data-icon="trash"]/..
 
 
 *** Test Cases ***
@@ -753,3 +768,592 @@ Automatic Triple Gaussian Fitting
     Test Workspace Snapshot
 
     [Teardown]    Kill carta_backend And Close Browser
+
+Fit Known Gaussians
+    [Documentation]    The images are generated, so the parameters of the Gaussian components are known.
+    [Setup]    Setup Image Fitting Test
+    @{two}=    Evaluate    [[40, 60, 2, 14, 8, 30], [85, 40, 1.5, 10, 10, 0]]
+    @{negative}=    Evaluate    [[50.3, 60.7, -2, 20, 10, -40]]
+    Create Gaussian Image    ${TEST_FOLDER}/one.fits    ${GAUSSIAN}
+    Create Gaussian Image    ${TEST_FOLDER}/two.fits    ${two}    BUNIT='Jy/pixel'    BMAJ=${None}    BMIN=${None}
+    Create Gaussian Image    ${TEST_FOLDER}/negative.fits    ${negative}    BUNIT='K'    CTYPE1=${None}    CTYPE2=${None}
+    Load Generated Image    one.fits
+    Open Image Fitting
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/one.fits    ${GAUSSIAN}
+    # start values that are not generated
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    47    63    1    15    8    10
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/one.fits    ${GAUSSIAN}
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    # without sky coordinates and a flux
+    Load Generated Image    negative.fits
+    ${result}=    Fit Image
+    Should Contain    ${result}    (px)
+    Should Not Contain    ${result}    Integrated flux
+    Fit Should Be    ${result}    ${None}    ${negative}    x_size=1    y_size=1    beam=${None}
+    Load Generated Image    two.fits
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}    beam=0
+    [Teardown]    Teardown Image Fitting Test
+
+Fit With Background
+    [Setup]    Setup Image Fitting Test
+    Create Gaussian Image    ${TEST_FOLDER}/background.fits    ${GAUSSIAN}    0.5
+    Load Generated Image    background.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    50    61    2.1    19    11    28
+    Fill Fitting Field    Offset    0.5
+    ${result}=    Fit Image
+    Should Contain    ${result}    0.500000 (Jy/beam) (fixed)
+    Fit Should Be    ${result}    ${TEST_FOLDER}/background.fits    ${GAUSSIAN}    background=0.5
+    Fill Fitting Field    Offset    0.45
+    ${result}=    Fit Image
+    Should Contain    ${result}    0.450000 (Jy/beam) (fixed)
+    # the background is one of the free parameters
+    Click Element    ${BACKGROUND_LOCK}
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/background.fits    ${GAUSSIAN}    background=0.5
+    Should Not Contain    ${result}    (fixed)
+    [Teardown]    Teardown Image Fitting Test
+
+Fit Free Background From Default Value
+    [Documentation]    A least squares fit of the same image with scipy finds the right values from the same start values.
+    [Setup]    Setup Image Fitting Test
+    Create Gaussian Image    ${TEST_FOLDER}/background.fits    ${GAUSSIAN}    0.5
+    Load Generated Image    background.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    50    61    2.1    19    11    28
+    Click Element    ${BACKGROUND_LOCK}
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/background.fits    ${GAUSSIAN}    background=0.5
+    [Teardown]    Teardown Image Fitting Test
+
+Fit With Each Solver
+    [Setup]    Setup Image Fitting Test
+    @{two}=    Evaluate    [[40, 60, 2, 14, 8, 30], [85, 40, 1.5, 12, 7, 80]]
+    Create Gaussian Image    ${TEST_FOLDER}/two.fits    ${two}
+    Load Generated Image    two.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    FOR    ${solver}    ${type}    IN    QR    0    SVD    3    Cholesky    1
+        Select From List By Label    ${{$FITTING_ROW.replace('LABEL', 'Solver')}}//select    ${solver}
+        ${value}=    Get Selected List Value    ${{$FITTING_ROW.replace('LABEL', 'Solver')}}//select
+        Should Be Equal As Integers    ${value}    ${type}
+        ${result}=    Fit Image
+        Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}
+    END
+    [Teardown]    Teardown Image Fitting Test
+
+Fit Image With Rectangular Pixels
+    [Documentation]    The size of a pixel is 1 x 0.5 arcsec. The angular size of an axis depends on its direction.
+    [Setup]    Setup Image Fitting Test
+    FOR    ${angle}    IN    90    0
+        @{component}=    Evaluate    [[60, 50, 2, 20, 10, ${angle}]]
+        Create Gaussian Image    ${TEST_FOLDER}/angle_${angle}.fits    ${component}    CDELT1=${{-1 / 3600}}
+        Load Generated Image    angle_${angle}.fits
+        IF    ${angle} == 90    Open Image Fitting
+        ${result}=    Fit Image
+        Fit Should Be    ${result}    ${TEST_FOLDER}/angle_${angle}.fits    ${component}    x_size=1    beam=16
+    END
+    [Teardown]    Teardown Image Fitting Test
+
+Model And Residual Images Of Fit
+    [Documentation]    The residual image is the difference between the image and the model.
+    [Setup]    Setup Image Fitting Test
+    @{component}=    Evaluate    [[61, 48, 2, 50, 30, 30]]
+    Create Gaussian Image    ${TEST_FOLDER}/image.fits    ${component}    0.3
+    Load Generated Image    image.fits
+    # all images have the same zoom level if they are not in panels
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Open Image Fitting    images=${True}
+    Fill Fitting Field    Offset    0.3
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/image.fits    ${component}    background=0.3
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Images Should Be    image.fits    image_model.fits    image_residual.fits    active=image.fits
+    ${model}=    Gaussian    ${component}    0.3
+    ${positions}    ${data}=    Get Cursor Values
+    ${in_file}=    Get Values At Positions    ${positions}    a    a=${TEST_FOLDER}/image.fits
+    Numbers Should Be Close    ${data}    ${in_file}
+    Select Image In List    1
+    ${model_positions}    ${values}=    Get Cursor Values
+    Should Be Equal    ${model_positions}    ${positions}
+    ${expected}=    Evaluate    [eval($model, {'np': numpy, 'x': x, 'y': y}) for x, y in $positions]    modules=numpy
+    Values Should Match    ${values}    ${expected}    0.004
+    Select Image In List    2
+    ${residual_positions}    ${residuals}=    Get Cursor Values
+    Should Be Equal    ${residual_positions}    ${positions}
+    Values Should Match    ${residuals}    ${{[a - b for a, b in zip($data, $values)]}}    1e-4
+    [Teardown]    Teardown Image Fitting Test
+
+Fit Region Field Of View And Whole Image
+    [Setup]    Setup Image Fitting Test
+    @{two}=    Evaluate    [[40, 60, 2, 14, 8, 30], [85, 40, 1.5, 12, 7, 80]]
+    Create Gaussian Image    ${TEST_FOLDER}/two.fits    ${two}
+    Load Generated Image    two.fits
+    Create Ellipse Region    85    40    15    12
+    Open Image Fitting    images=${True}
+    Select From List By Label    ${FITTING_REGION}    Region 1
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}[1:]
+    Fitting Log Should Contain    Region: Region 1    ellipse[[85.000000pix, 40.000000pix], [15.000000pix, 12.000000pix], 0.000000deg]
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Size Of Images Should Be    two.fits=120 x 100    two_model.fits=25 x 31    two_residual.fits=25 x 31
+    # the region has only one of the components, and the whole image both
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Select From List By Label    ${FITTING_REGION}    Image
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}
+    Fitting Log Should Contain    Region: entire image
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Size Of Images Should Be    two.fits=120 x 100    two_model.fits=120 x 100    two_residual.fits=120 x 100
+    # the field of view without the first component. A deleted region is replaced by the field of view
+    Select Image In List    0
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Select From List By Label    ${FITTING_REGION}    Region 1
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Open Region Dialog From Region List    2
+    Click Element    data:testid:region-dialog-delete-button
+    Show Single Image Around    90    40    60
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    List Selection Should Be    ${FITTING_REGION}    Field of view
+    Click Element    data:testid:image-fitting-component-input-decrement-button
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}[1:]
+    Fitting Log Should Contain    Region: field of view    rotbox[[90.000000pix, 40.000000pix], [60.000000pix,
+    [Teardown]    Teardown Image Fitting Test
+
+Fit Channel And Polarization Of Cube
+    [Documentation]    The amplitude depends on the channel, and the center depends on the channel and the polarization.
+    [Setup]    Setup Image Fitting Test
+    @{component}=    Evaluate    [['30 + 20 * channel + 7 * polarization', 40, '1 + channel', 12, 6, 20]]
+    Create Gaussian Cube    ${TEST_FOLDER}/cube.fits    ${component}    4    2
+    Load Generated Image    cube.fits
+    Open Image Fitting
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/cube.fits    ${{[[30, 40, 1, 12, 6, 20]]}}
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Go To Next Polarization    1
+    Click Element    ${ANIMATOR_CHANNEL_RADIO_BUTTON}
+    Repeat Keyword    2    Click Element    ${ANIMATOR_NEXT_BUTTON}
+    Sleep    1
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/cube.fits    ${{[[77, 40, 3, 12, 6, 20]]}}
+    [Teardown]    Teardown Image Fitting Test
+
+Fit Image That Is Not Active
+    [Setup]    Setup Image Fitting Test
+    @{other}=    Evaluate    [[70, 45, 1, 16, 9, 100]]
+    Create Gaussian Image    ${TEST_FOLDER}/first.fits    ${GAUSSIAN}
+    Create Gaussian Image    ${TEST_FOLDER}/second.fits    ${other}
+    Load Generated Image    first.fits
+    Load Generated Image    second.fits    item=Append Image    button=Append
+    Open Image Fitting
+    ${source}=    Set Variable    ${{$FITTING_ROW.replace('LABEL', 'Data source')}}//select
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/second.fits    ${other}
+    Select From List By Label    ${source}    0: first.fits
+    Element Text Should Be    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    ${EMPTY}
+    Element Text Should Be    ${VIEWER_TAB_TITLE}    second.fits
+    ${first}=    Fit Image
+    Fit Should Be    ${first}    ${TEST_FOLDER}/first.fits    ${GAUSSIAN}
+    # the fitted image becomes the active one
+    Element Text Should Be    ${VIEWER_TAB_TITLE}    first.fits
+    # each image keeps its result
+    Select From List By Label    ${source}    1: second.fits
+    Element Text Should Be    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    ${result}
+    Select From List By Label    ${source}    0: first.fits
+    Element Text Should Be    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    ${first}
+    [Teardown]    Teardown Image Fitting Test
+
+Start Values In World Coordinates
+    [Setup]    Setup Image Fitting Test
+    Create Gaussian Image    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    Load Generated Image    image.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Click Element    ${{$FITTING_ROW.replace('LABEL', 'Coordinate')}}//*[normalize-space(text())="World"]
+    Fill Fitting Field    Center X    10:00:00.3
+    Fill Fitting Field    Center Y    40:00:04.5
+    Fill Fitting Field    Major axis    8"
+    Fill Fitting Field    Minor axis    0.1'
+    Fill Fitting Field    Amplitude    1
+    Fill Fitting Field    Position angle    20
+    ${x}    ${y}=    Get Position At Coordinates    ${TEST_FOLDER}/image.fits    10:00:00.3    40:00:04.5
+    Start Values In Pixels Should Be    ${x}    ${y}    16    12
+    # invalid values are replaced by the previous ones
+    FOR    ${name}    ${value}    IN    Center X    abc    Center X    150.0    Major axis    xx    Minor axis    -2"
+        Fill Fitting Field    ${name}    ${value}
+    END
+    Start Values In Pixels Should Be    ${x}    ${y}    16    12
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    # degrees
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Click Element    ${VIEWER_SETTINGS_DIALOG}
+    Click Element    //*[@role="tab" and normalize-space()="Numbers"]
+    Click Element    //*[contains(@id, "tab-panel_imageViewSettingsTabs") and contains(@id, "Numbers")]//label[normalize-space()="Custom format"]/following-sibling::div//label
+    FOR    ${axis}    IN    X    Y
+        Select From List By Label    //*[contains(@id, "tab-panel_imageViewSettingsTabs")]//*[label[starts-with(normalize-space(), "Format (${axis})")]]//select    Degrees
+    END
+    Click Element    ${VIEWER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Fill Fitting Field    Center X    150.002
+    Fill Fitting Field    Center Y    40.001
+    ${x}    ${y}=    Get Position At Coordinates    ${TEST_FOLDER}/image.fits    150.002    40.001
+    Start Values In Pixels Should Be    ${x}    ${y}    16    12
+    ${result}=    Fit Image
+    Should Match Regexp    ${result}    Center X\\s+= 150\\.\\d+ \\(deg\\)
+    Fit Should Be    ${result}    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    [Teardown]    Teardown Image Fitting Test
+
+Components And Invalid Start Values
+    [Setup]    Setup Image Fitting Test
+    Create Gaussian Image    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    Load Generated Image    image.fits
+    Open Image Fitting
+    Fit Button Should Be    enabled
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fit Button Should Be    disabled
+    Fill Start Values    50    60    1    15    8    20
+    Fit Button Should Be    enabled
+    # invalid values are replaced by the previous ones
+    FOR    ${name}    ${value}    IN    Center X    abc    Amplitude    x    Major axis    -3    Minor axis    0
+        Fill Fitting Field    ${name}    ${value}
+    END
+    Start Values Should Be    50    60    1    15    8    20
+    # the new component is selected, and all its values are needed
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    Start Values Should Be    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}
+    Fit Button Should Be    disabled
+    Fill Start Values    20    30    3    4    5    6
+    Fit Button Should Be    enabled
+    Select Component    1
+    Start Values Should Be    50    60    1    15    8    20
+    Click Element    ${DELETE_COMPONENT}
+    Start Values Should Be    20    30    3    4    5    6
+    Page Should Not Contain Element    ${DELETE_COMPONENT}
+    # clear the start values, the background and the solver
+    Fill Fitting Field    Offset    0.7
+    Select From List By Label    ${{$FITTING_ROW.replace('LABEL', 'Solver')}}//select    SVD
+    Click Element    //*[contains(@class, "fitting-dialog")]//a[normalize-space()="Clear"]
+    Start Values Should Be    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}    ${EMPTY}
+    Fitting Field Should Be    Offset    0
+    List Selection Should Be    ${{$FITTING_ROW.replace('LABEL', 'Solver')}}//select    Cholesky
+    Fit Button Should Be    disabled
+    [Teardown]    Teardown Image Fitting Test
+
+Locks With Automatic Start Values
+    [Documentation]    The locks are not used with automatic start values, so they must not disable the button.
+    [Setup]    Setup Image Fitting Test
+    Create Gaussian Image    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    Load Generated Image    image.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    50    60    1    15    8    20
+    @{locks}=    Create List    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
+    ...    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
+    FOR    ${lock}    IN    @{locks}
+        Click Element    ${lock}
+    END
+    Fit Button Should Be    enabled
+    # one lock does not change the result with automatic start values
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
+    Fit Button Should Be    disabled
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fit Button Should Be    enabled
+    [Teardown]    Teardown Image Fitting Test
+
+Messages Of Failed Fits
+    [Setup]    Setup Image Fitting Test
+    Create FITS File    ${TEST_FOLDER}/empty.fits    -32    np.nan    60    40
+    Create FITS File    ${TEST_FOLDER}/four_pixels.fits    -32    np.where((abs(x - 30.5) < 1) & (abs(y - 20.5) < 1), 1 + x % 2, np.nan)    60    40
+    Create Gaussian Image    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    ${is_open}=    Set Variable    ${False}
+    FOR    ${name}    ${message}    IN
+    ...    empty    failed to set initial values
+    ...    four_pixels    insufficient data points
+    ...    image    fit did not converge
+        Load Generated Image    ${name}.fits
+        IF    not ${is_open}    Open Image Fitting    images=${True}
+        ${is_open}=    Set Variable    ${True}
+        IF    $name == 'image'
+            # the component is far from the image
+            Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+            Fill Start Values    500    500    1    5    5    0
+        END
+        Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
+        Dismiss Toast    Image fitting failed: ${message}.
+        Element Text Should Be    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    ${EMPTY}
+        Page Should Contain Element    //*[contains(@data-testid, "-image-name")]    limit=1
+        Fit Button Should Be    enabled
+    END
+    [Teardown]    Teardown Image Fitting Test
+
+Regions And Text Files Of Fit
+    [Setup]    Setup Image Fitting Test
+    @{two}=    Evaluate    [[40, 60, 2, 14, 8, 30], [85, 40, 1.5, 12, 7, 80]]
+    Create Gaussian Image    ${TEST_FOLDER}/two.fits    ${two}
+    Load Generated Image    two.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    41    59    1    12    9    20
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    Fill Start Values    84    41    1    11    8    70
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}
+    Click Output Button    th
+    Exported Text Should Be    two.fits-2D_Fitting_Result    ${result}
+    Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
+    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+    ${log}=    Get Text    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+    Click Output Button    th
+    Exported Text Should Be    two.fits-2D_Fitting_Full_Log    ${log}
+    # the semi-axes of the ellipses are a half of the FWHM
+    Click Output Button    circle
+    Dismiss Toast    Created 2 ellipse regions.
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    FOR    ${index}    ${component}    IN ENUMERATE    @{two}
+        Open Region Dialog From Region List    ${{${index} + 2}}
+        ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
+        Click Element    ${dialog}//*[contains(text(), "Image")]
+        ${values}=    Create List
+        FOR    ${field}    IN    X Coordinate    Y Coordinate    Semi-major    Semi-minor    P.A.
+            ${value}=    Get Value    ${dialog}//input[@placeholder="${field}"]
+            Append To List    ${values}    ${value}
+        END
+        ${name}=    Get Value    ${dialog}//input[@placeholder="Enter a region name"]
+        Should Be Equal    ${name}    Fitting result: Component #${{${index} + 1}}
+        Click Element    data:testid:region-dialog-header-close-button
+        ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}=    Set Variable    ${component}
+        Values Should Match    ${values}[:4]    ${{[$x, $y, $major / 2, $minor / 2]}}    0.2
+        Values Should Match    ${values}[4:]    ${{[$angle]}}    2
+    END
+    [Teardown]    Teardown Image Fitting Test
+
+Restore Fitting Settings From Workspace
+    [Setup]    Setup Image Fitting Test
+    Create Gaussian Image    ${TEST_FOLDER}/image.fits    ${GAUSSIAN}
+    Load Generated Image    image.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    50    60    1    15    8    20
+    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
+    Fill Fitting Field    Offset    0.01
+    Select From List By Label    ${{$FITTING_ROW.replace('LABEL', 'Solver')}}//select    QR
+    ${result}=    Fit Image
+    Should Contain    ${result}    20.000000 (deg) (fixed)
+    Should Contain    ${result}    0.010000 (Jy/beam) (fixed)
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    Fill Start Values    20    30    3    4    5    6
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Click Element    //*[normalize-space(text())='File']
+    Click Element    //*[normalize-space(text())='Save Workspace']
+    Input Text    //input[@placeholder="Enter workspace name"]    tmp_image_fitting
+    Sleep    0.2
+    Click Element    //*[normalize-space(text())='Save']
+    Dismiss Toast    Workspace saved
+    Reload Page
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+    Wait Until Page Contains    No file selected.    timeout=20
+    Load Generated Image    image.fits
+    Load Workspace    image_fitting
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Start Values Should Be    20    30    3    4    5    6
+    Page Should Not Contain Element    ${IMAGE_FITTING_DIALOG_PA_LOCK.replace('data:testid:', 'css:[data-testid=')}] [data-icon="lock"]
+    Select Component    1
+    Start Values Should Be    50    60    1    15    8    20
+    Page Should Contain Element    ${IMAGE_FITTING_DIALOG_PA_LOCK.replace('data:testid:', 'css:[data-testid=')}] [data-icon="lock"]
+    Fitting Field Should Be    Offset    0.01
+    List Selection Should Be    ${{$FITTING_ROW.replace('LABEL', 'Solver')}}//select    QR
+    List Selection Should Be    ${FITTING_REGION}    Image
+    FOR    ${label}    IN    Model    Residual
+        Checkbox Should Not Be Selected    //*[contains(@class, "fitting-dialog")]//label[normalize-space()="${label}"]/input
+    END
+    # the result is calculated again
+    Wait Until Element Contains    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background
+    ${restored}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    Should Be Equal    ${restored}    ${result}
+    [Teardown]    Teardown Image Fitting Test
+
+Uncertainty Of Fitted Center
+    [Documentation]    The uncertainty is in seconds of right ascension. Such a second is 15 arcsec * cos(declination).
+    [Setup]    Setup Image Fitting Test
+    FOR    ${declination}    IN    0    40
+        Create Gaussian Image    ${TEST_FOLDER}/dec_${declination}.fits    ${GAUSSIAN}    CRVAL2=${{float(${declination})}}
+        Load Generated Image    dec_${declination}.fits
+        IF    ${declination} == 0    Open Image Fitting
+        ${result}=    Fit Image
+        Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
+        Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+        ${log}=    Get Text    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+        Click Element    //*[@role="tab" and normalize-space()="Fitting Result"]
+        ${seconds}    ${pixels}=    Evaluate    [float(value) for value in re.search(r'Center X .* ± (\\S+) \\(s\\)\\n.* ± (\\S+) \\(px\\)', $log).groups()]    modules=re
+        ${expected}=    Evaluate    ${pixels} * 0.5 / 15 / math.cos(math.radians(${declination}))    modules=math
+        Numbers Should Be Close    ${{[$seconds]}}    ${{[$expected]}}    0.001
+    END
+    [Teardown]    Teardown Image Fitting Test
+
+
+*** Keywords ***
+Setup Image Fitting Test
+    [Documentation]    The generated images are in a private folder.
+    Setup Load Image Test
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+
+Teardown Image Fitting Test
+    Teardown Load Image Test
+
+Load Generated Image
+    [Arguments]    ${name}    ${item}=Open Image    ${button}=Load
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${FILE_LIST}
+    IF    not ${is_open}    Open File Browser    ${item}
+    # the file browser remembers the folder
+    IF    not ${IS_FOLDER_OPEN}    Go To Folder In File Browser    ${TEST_FOLDER}
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${True}
+    Select Files    ${name}    ${name}
+    Click File Browser Button    ${button}
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}
+
+Open Image Fitting
+    [Documentation]    Open the dialog to fit the whole image. Turn off the images of the model and the residual if they are not needed.
+    [Arguments]    ${images}=${False}
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
+    Select From List By Label    ${FITTING_REGION}    Image
+    IF    not ${images}
+        FOR    ${label}    IN    Model    Residual
+            Click Element    //*[contains(@class, "fitting-dialog")]//label[normalize-space()="${label}"]
+        END
+    END
+
+Fill Fitting Field
+    [Arguments]    ${name}    ${value}
+    Fill Input Field    //*[contains(@class, "fitting-dialog")]//input[@placeholder="${name}"]    ${value}
+    Sleep    0.2
+
+Fill Start Values
+    [Documentation]    Enter the values of the selected component.
+    [Arguments]    ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}
+    FOR    ${name}    ${value}    IN    Center X    ${x}    Center Y    ${y}    Amplitude    ${amplitude}    Major axis    ${major}    Minor axis    ${minor}    Position angle    ${angle}
+        Fill Fitting Field    ${name}    ${value}
+    END
+
+Fitting Field Should Be
+    [Arguments]    ${name}    ${expected}
+    ${value}=    Get Value    //*[contains(@class, "fitting-dialog")]//input[@placeholder="${name}"]
+    Should Be Equal As Strings    ${value}    ${expected}    msg=${name}
+
+Start Values Should Be
+    [Arguments]    ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}
+    Sleep    0.2
+    FOR    ${name}    ${value}    IN    Center X    ${x}    Center Y    ${y}    Amplitude    ${amplitude}    Major axis    ${major}    Minor axis    ${minor}    Position angle    ${angle}
+        Fitting Field Should Be    ${name}    ${value}
+    END
+
+Start Values In Pixels Should Be
+    [Documentation]    Compare the center and the size in pixels, which are next to the fields with the world coordinates.
+    [Arguments]    ${x}    ${y}    ${major}    ${minor}
+    ${center}=    Get Text    ${{$FITTING_ROW.replace('LABEL', 'Center')}}//*[contains(@class, "info-string")]
+    ${size}=    Get Text    ${{$FITTING_ROW.replace('LABEL', 'FWHM')}}//*[contains(@class, "info-string")]
+    ${values}=    Evaluate    re.findall(r'(-?[0-9.]+) px', $center + $size)    modules=re
+    Values Should Match    ${values}    ${{[$x, $y, $major, $minor]}}    0.01
+
+Select Component
+    [Documentation]    Move the slider to the component with the arrow keys.
+    [Arguments]    ${number}
+    ${slider}=    Set Variable    css:.fitting-dialog .components-slider [role="slider"]
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    Click Element    ${slider}
+    ${steps}=    Evaluate    ${number} - ${current}
+    Repeat Keyword    ${{abs(${steps})}}    Press Keys    None    ${{'ARROW_RIGHT' if ${steps} > 0 else 'ARROW_LEFT'}}
+    Sleep    0.3
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    Should Be Equal As Integers    ${current}    ${number}
+
+Fit Button Should Be
+    [Arguments]    ${state}
+    Sleep    0.2
+    ${classes}=    Get Element Attribute    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}    class
+    Should Be Equal    ${{'disabled' if 'bp6-disabled' in $classes else 'enabled'}}    ${state}    msg=Fit button
+
+Fit Image
+    [Documentation]    Fit the image, and return the text of the result.
+    Fit Button Should Be    enabled
+    ${previous}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
+    # CARTA removes the previous result when the fit starts
+    IF    $previous    Run Keyword And Ignore Error    Wait Until Element Does Not Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background    timeout=0.5
+    Wait Until Element Contains    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background    timeout=20
+    Wait Until Page Does Not Contain    Image fitting processing    timeout=20
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
+    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    RETURN    ${result}
+
+Fitting Log Should Contain
+    [Documentation]    Check the text in the tab with the full log, and go back to the result.
+    [Arguments]    @{texts}
+    Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
+    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+    FOR    ${text}    IN    @{texts}
+        Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    ${text}
+    END
+    Click Element    //*[@role="tab" and normalize-space()="Fitting Result"]
+
+Click Output Button
+    [Documentation]    Click a button that is only visible when the mouse is over the result.
+    [Arguments]    ${icon}
+    ${panel}=    Set Variable    //*[contains(@class, "fitting-result-panel")]//*[@role="tabpanel" and not(@aria-hidden="true")]
+    Mouse Over    ${panel}//pre
+    Sleep    0.4
+    Click Element    ${panel}//*[contains(@class, "output-button")]//*[@data-icon="${icon}"]/..
+
+Exported Text Should Be
+    [Documentation]    Compare the exported file with the text in the dialog.
+    [Arguments]    ${name}    ${expected}
+    ${files}=    Wait Until Keyword Succeeds    10s    0.5s    Number Of Downloads Should Be    1    ${name}*.txt
+    ${text}=    Get File    ${DOWNLOAD_FOLDER}/${files}[0]
+    Remove File    ${DOWNLOAD_FOLDER}/${files}[0]
+    Should Be Equal    ${{$text.split()}}    ${{$expected.split()}}
+
+Create Ellipse Region
+    [Arguments]    ${x}    ${y}    ${semi_major}    ${semi_minor}
+    Click Element    ${ELLIPSE_REGION_SHORTCUT_BUTTON}
+    Perform Mouse Actions    ${VIEWER_DIV}    .move_to_element_with_offset($element, -100, -100).click_and_hold().move_by_offset(20, 20).move_by_offset(20, 20).release()
+    Open Region Dialog From Region List    2
+    Set Region Properties In Image Coordinate    X Coordinate=${x}    Y Coordinate=${y}    Semi-major=${semi_major}    Semi-minor=${semi_minor}
+
+Size Of Images Should Be
+    [Documentation]    Compare the names, and the width and the height in the headers.
+    [Arguments]    &{sizes}
+    Images Should Be    @{{list($sizes)}}    active=${{list($sizes)[0]}}
+    FOR    ${name}    ${size}    IN    &{sizes}
+        Select Image In List    ${{list($sizes).index($name)}}
+        ${width}    ${height}=    Split String    ${size}    ${SPACE}x${SPACE}
+        Header Of Active Image Should Be    NAXIS1=${width}    NAXIS2=${height}
+    END
+    Select Image In List    0
+
+Show Single Image Around
+    [Documentation]    Show only the active image, with a center and a width in pixels of the image.
+    [Arguments]    ${x}    ${y}    ${width}
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Click Element    ${VIEWER_SETTINGS_DIALOG}
+    Click Element    //*[@role="tab" and normalize-space()="Pan and Zoom"]
+    ${row}=    Set Variable    //*[contains(@class, "panel-pan-and-zoom")]//*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "LABEL")]]
+    Click Element    ${{$row.replace('LABEL', 'Coordinate')}}//*[normalize-space(text())="Image"]
+    FOR    ${label}    ${value}    IN    Center (X)    ${x}    Center (Y)    ${y}    Size (X)    ${width}
+        Fill Input Field    ${{$row.replace('LABEL', $label)}}//input    ${value}
+    END
+    Click Element    ${VIEWER_SETTINGS_DIALOG_CLOSE_BUTTON}
