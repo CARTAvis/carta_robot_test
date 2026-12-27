@@ -15,7 +15,6 @@ ${IMAGE_WIDTH}    324
 ${IMAGE_HEIGHT}    273
 @{IMAGE_CENTER}    ${161.5}    ${136}
 ${OTHER_IMAGE}    HD163296_13CO_2-1_subimage.fits
-${STAGE}    css:.region-stage
 ${LAYOUT_DIALOG}    //*[contains(@class, "layout-dialog")]
 # drag the image by 40 screen pixels to the right and 20 down. It moves from the place where the first step starts dragging
 ${PAN}    .move_to_element_with_offset($element, -20, 0).click_and_hold().move_by_offset(5, 0).move_by_offset(20, 10).move_by_offset(20, 10).release()
@@ -922,24 +921,6 @@ Number Of Windows Should Be Now
     [Arguments]    ${expected}
     ${windows}=    Get Window Handles
     Length Should Be    ${windows}    ${expected}
-
-Get Modifier Key
-    ${key}=    Evaluate    selenium.webdriver.Keys.COMMAND if sys.platform == 'darwin' else selenium.webdriver.Keys.CONTROL    modules=sys,selenium.webdriver
-    RETURN    ${key}
-
-Hover Over Image
-    [Documentation]    Move the mouse to an offset from the center of the image in screen pixels.
-    [Arguments]    ${x}    ${y}    ${stage}=${STAGE}
-    # the last step is short, so that the position is updated
-    Perform Mouse Actions    ${stage}    .move_to_element_with_offset($element, ${{${x} - 5}}, ${y}).move_by_offset(5, 0)
-    Sleep    0.4
-
-Click Toolbar Button
-    [Documentation]    The toolbar is visible when the mouse is over the image.
-    [Arguments]    ${id}
-    Hover Over Image    0    0
-    Click Element    data:testid:${id}
-    Sleep    0.3
 
 Get Cursor Position In Popout
     [Documentation]    Return the position in the image with the index. It is in the cursor information widget of the main window.

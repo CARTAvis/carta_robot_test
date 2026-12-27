@@ -75,6 +75,8 @@ ${VIEWER_11_CANVAS}    css:#image-panel-1-1 .region-stage
 ${VIEWER_00_ZOOM_TO_FIT_BUTTON}    css:#image-panel-0-0 [data-testid="zoom-to-fit-button"]
 ${VIEWER_10_ZOOM_TO_FIT_BUTTON}    css:#image-panel-1-0 [data-testid="zoom-to-fit-button"]
 ${VIEWER_01_ZOOM_TO_FIT_BUTTON}    css:#image-panel-0-1 [data-testid="zoom-to-fit-button"]
+# the image in a single panel
+${STAGE}    css:.region-stage
 ${VIEWER_SETTINGS_DIALOG}    data:testid:image-view-header-settings-button
 ${VIEWER_SETTINGS_DIALOG_CLOSE_BUTTON}    data:testid:image-view-floating-settings-0-header-close-button
 
@@ -816,6 +818,24 @@ Perform Mouse Actions
     ${element}=    Get WebElement    ${locator}
     ${driver}=    Evaluate    $element.parent
     Evaluate    selenium.webdriver.ActionChains($driver)${actions}.perform()    modules=selenium.webdriver
+
+Get Modifier Key
+    ${key}=    Evaluate    selenium.webdriver.Keys.COMMAND if sys.platform == 'darwin' else selenium.webdriver.Keys.CONTROL    modules=sys,selenium.webdriver
+    RETURN    ${key}
+
+Hover Over Image
+    [Documentation]    Move the mouse to an offset from the center of the image in screen pixels.
+    [Arguments]    ${x}    ${y}    ${stage}=${STAGE}
+    # the last step is short, so that the position is updated
+    Perform Mouse Actions    ${stage}    .move_to_element_with_offset($element, ${{${x} - 5}}, ${y}).move_by_offset(5, 0)
+    Sleep    0.4
+
+Click Toolbar Button
+    [Documentation]    The toolbar is visible when the mouse is over the image.
+    [Arguments]    ${id}
+    Hover Over Image    0    0
+    Click Element    data:testid:${id}
+    Sleep    0.3
 
 Create Point Region
     [Arguments]    ${x}    ${y}
