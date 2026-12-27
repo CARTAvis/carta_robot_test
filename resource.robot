@@ -925,6 +925,55 @@ Select Image In List
     Show Widget    layer-list-0
     Click Element    data:testid:image-list-${index}-image-name
 
+Matching Should Be
+    [Documentation]    Check the buttons in the image list. An argument is the name of the button and the states of all images, such as
+    ...                "XY=reference,matched,-". The states are "reference", "matched", "disabled" and "-".
+    [Arguments]    @{expected}
+    Show Widget    layer-list-0
+    Wait Until Keyword Succeeds    5s    0.2s    Matching Buttons Should Be    @{expected}
+
+Matching Buttons Should Be
+    [Arguments]    @{expected}
+    FOR    ${item}    IN    @{expected}
+        ${button}    ${states}=    Split String    ${item}    =
+        ${states}=    Split String    ${states}    ,
+        ${elements}=    Get WebElements    css:[data-testid^="image-list-"][data-testid$="-matching-${button.lower()}"]
+        @{actual}=    Create List
+        FOR    ${element}    IN    @{elements}
+            ${class}=    Get Element Attribute    ${element}    class
+            # the frame around the button "T" shows the active image, which is no reference
+            ${state}=    Evaluate    'disabled' if 'bp6-disabled' in $class else 'matched' if 'bp6-intent-success' in $class else 'reference' if 'outlined' in $class and $button != 'T' else '-'
+            Append To List    ${actual}    ${state}
+        END
+        Should Be Equal    ${actual}    ${states}    msg=The buttons "${button}" are wrong
+    END
+
+Click Matching Button
+    [Documentation]    Click a button in the image list. The tooltip of another one can cover it, so wait until there is none.
+    [Arguments]    ${index}    ${button}
+    Show Widget    layer-list-0
+    Wait Until Page Does Not Contain Element    css:.bp6-tooltip
+    Click Element    data:testid:image-list-${index}-matching-${button.lower()}
+
+Open Cursor Info
+    Drag And Drop    ${CURSOR_INFO_WIDGET_BUTTON}    data:testid:render-config-0-header-title
+
+Region Should Be
+    [Documentation]    Compare the region of the active image. The length and the angle have a lower precision, since the scale is not
+    ...                the same in the whole image.
+    [Arguments]    ${x}    ${y}    ${width}    ${height}    ${angle}
+    Open Region Dialog From Region List    2
+    ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
+    Click Element    ${dialog}//*[contains(text(), "Image")]
+    ${actual_x}=    Get Value    (${dialog}//input[@placeholder="X Coordinate"])[1]
+    ${actual_y}=    Get Value    (${dialog}//input[@placeholder="Y Coordinate"])[1]
+    ${actual_width}=    Get Value    ${dialog}//input[@placeholder="Width"]
+    ${actual_height}=    Get Value    ${dialog}//input[@placeholder="Height"]
+    ${actual_angle}=    Get Value    ${dialog}//input[@placeholder="P.A."]
+    Click Element    data:testid:region-dialog-header-close-button
+    Values Should Match    ${{[$actual_x, $actual_y]}}    ${{[$x, $y]}}    0.01
+    Values Should Match    ${{[$actual_width, $actual_height, $actual_angle]}}    ${{[$width, $height, $angle]}}    0.1
+
 Go To Next Polarization
     [Documentation]    Make the cube active, and click the next button of the animator.
     [Arguments]    ${clicks}
