@@ -1208,23 +1208,10 @@ Uncertainty Of Fitted Center
 
 *** Keywords ***
 Setup Image Fitting Test
-    [Documentation]    The generated images are in a private folder.
-    Setup Load Image Test
-    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+    Setup Generated Image Test
 
 Teardown Image Fitting Test
     Teardown Load Image Test
-
-Load Generated Image
-    [Arguments]    ${name}    ${item}=Open Image    ${button}=Load
-    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${FILE_LIST}
-    IF    not ${is_open}    Open File Browser    ${item}
-    # the file browser remembers the folder
-    IF    not ${IS_FOLDER_OPEN}    Go To Folder In File Browser    ${TEST_FOLDER}
-    Set Test Variable    ${IS_FOLDER_OPEN}    ${True}
-    Select Files    ${name}    ${name}
-    Click File Browser Button    ${button}
-    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}
 
 Open Image Fitting
     [Documentation]    Open the dialog to fit the whole image. Turn off the images of the model and the residual if they are not needed.
