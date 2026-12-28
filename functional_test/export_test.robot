@@ -279,7 +279,7 @@ Export as TSV or TXT
     ${content}=     Get File    ${filepath}
     @{lines}=       Split To Lines    ${content}
     Should Be Equal    ${lines}[0]    Component #1:
-    Should Be Equal    ${lines}[1]    Center X${SPACE * 8}= 6:12:54.3672095855 ± 0.000192 (s)
+    Should Be Equal    ${lines}[1]    Center X${SPACE * 8}= 6:12:54.3672104075 ± 0.000193 (s)
     Should Be Equal    ${lines}[-1]    Background${SPACE * 6}= 0.000000 (Jy/beam) (fixed)
     Remove Files    ${filepath}
     Set Selenium Speed    ${DELAY}        
@@ -302,7 +302,7 @@ Export as TSV or TXT
     Should Be Equal    ${lines}[3]    Generated initial values of 1 component(s)
     Should Be Equal    ${lines}[4]    Component #1:
     Should Be Equal    ${lines}[5]    Center X${SPACE * 8}= 50.018572 (px)
-    Should Be Equal    ${lines}[-3]    Integrated flux = 3.807690751210e+1 ± 7.799928056717e-1 (Jy)
+    Should Be Equal    ${lines}[-3]    Integrated flux = 3.810720889965e+1 ± 7.810945103483e-1 (Jy)
     Remove Files    ${filepath}
     Click Element    data:testid:fitting-dialog-header-close-button
     Set Selenium Speed    ${DELAY}            

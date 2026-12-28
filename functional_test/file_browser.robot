@@ -822,12 +822,11 @@ Names Of Saved Images
     Clear Input Field    ${NAME_OF_FILE}
     File Browser Buttons Should Be    Save (off)
     # the file browser stays open with the message
-    ${folder}=    Set Variable    ${TEST_FOLDER}[1:]
     FOR    ${name}    ${message}    IN
     ...    source.fits    Cannot overwrite the source image.
     ...    folder    Cannot overwrite existing directory.
-    ...    missing/a.fits    Directory ${folder}/missing does not exist or is not writable
-    ...    locked/a.fits    Directory ${folder}/locked does not exist or is not writable
+    ...    missing/a.fits    Directory ${TEST_FOLDER}/missing does not exist or is not writable
+    ...    locked/a.fits    Directory ${TEST_FOLDER}/locked does not exist or is not writable
         Fill Name Of File    ${name}
         Click Element    ${SAVE_BUTTON}
         Dismiss Toast    ${message}

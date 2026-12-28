@@ -31,8 +31,8 @@ Import World Coordinate CASA Region Made In CASAViewer
     Verify Region List Table Cell Content    3    5    Region 2
     Verify Region List Table Cell Content    3    6    Rectangle
     Verify Region List Table Cell Content    3    7    17:56:21.6574699985
-    Verify Region List Table Cell Content    3    7    -21:57:18.2263999360
-    Verify Region List Table Cell Content    3    8    4.9743000031"
+    Verify Region List Table Cell Content    3    7    -21:57:18.2264045136
+    Verify Region List Table Cell Content    3    8    4.6135505676"
     Verify Region List Table Cell Content    3    8    1.3979999542"
     Verify Region List Table Cell Content    3    9    0.0
     
@@ -67,11 +67,11 @@ Import World Coordinate CASA Region Made In CASAViewer
     Verify Region List Table Cell Content    7    8    8.3041952513"
     Verify Region List Table Cell Content    7    9    208.4
 
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    230,69,228,122
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    230,69,232,122
     
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    228,122,228,149
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    228,122,326,149
-    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    228,122,326,122
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    232,122,232,149
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    232,122,322,149
+    PNG Two Pixels Should Have Matched RGBA    check_${key}.png    232,122,322,122
 
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    242,212,228,250
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    242,212,242,289

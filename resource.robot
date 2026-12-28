@@ -719,7 +719,7 @@ Dismiss Toast
     [Arguments]    ${message}    ${appear_timeout}=10
     Wait Until Page Contains    ${message}    timeout=${appear_timeout}
     # the toast may auto-dismiss between locating and clicking the button, so ignore click errors
-    Run Keyword And Ignore Error    Click Element    //*[@role="alert" and normalize-space(.)="${message}"]/following-sibling::*//button[@aria-label="Close"]
+    Run Keyword And Ignore Error    Click Element    //*[@role="alert" and normalize-space(.)=normalize-space("${message}")]/following-sibling::*//button[@aria-label="Close"]
     Wait Until Page Does Not Contain    ${message}    timeout=10
 
 Test Workspace Snapshot

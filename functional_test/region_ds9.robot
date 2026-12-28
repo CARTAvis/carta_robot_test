@@ -806,7 +806,7 @@ Invalid Regions In ds9 Region File
     Import Regions    mixed.reg    image    circle(51,41)    annulus(51,41,5,10)    -circle(21,21,5)    circle(31,41,5)    circle(a,b,5)    box(61,41,10,20,0)
     Regions Should Be    Ellipse 30 40 5 5 0    Rectangle 60 40 10 20 0
     Delete All Regions
-    Import Of Regions Should Fail    annulus.reg    DS9 annulus region not supported.    image    annulus(51,41,5,10)
+    Import Of Regions Should Fail    annulus.reg    DS9 annulus region not supported.\nIn line: annulus(51,41,5,10)    image    annulus(51,41,5,10)
     Number Of Regions Should Be    0
     Import Of Regions Should Fail    text.reg    Invalid DS9 region syntax: hello    hello
     Number Of Regions Should Be    0

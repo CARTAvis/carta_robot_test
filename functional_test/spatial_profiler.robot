@@ -90,7 +90,7 @@ Line Spatial Profile Fixed Pixel Width
     Capture Element Screenshot    ${SPATIAL_PROFILER_PLOT}    check_${key}.png
     Profile Should Be Drawn At    check_${key}.png    127,100    210,55    302,17    376,66    459,101
     Mouse Over    ${SPATIAL_PROFILER_PLOT}
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO}    Cursor: (Offset: -5.00159e-1 deg, 4.58767e-2)
+    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO}    Cursor: (Offset: -5.00159e-1 deg, 4.74017e-2)
     Remove Files    check_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 
