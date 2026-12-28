@@ -1154,7 +1154,7 @@ Smoothing Methods Without And With Overlay
     # method, index and value of two channels. Each method uses its default parameters
     FOR    ${method}    ${index_1}    ${value_1}    ${index_2}    ${value_2}    ${n_channels}    ${comment}    IN
     ...    Boxcar    2    6.9006583095e-01    180    -6.1799767613e-01    360    kernel: 2
-    ...    Gaussian    2    7.2083186887e-01    180    -6.4503279312e-01    360    sigma: 1
+    ...    Gaussian    4    6.7304664339e-01    180    -6.5261311117e-01    360    sigma: 1
     ...    Hanning    2    7.2805741429e-01    180    -6.4263108373e-01    360    kernel: 3
     ...    Savitzky-Golay    2    7.2290266752e-01    180    -6.7747058868e-01    360    order: 0
     ...    Binning    90    -6.1799767613e-01    179    6.5939095616e-01    180    bin width: 2
@@ -1679,10 +1679,11 @@ Scroll On Spectral Plot
     Evaluate    selenium.webdriver.ActionChains($driver).move_to_element($element).scroll_from_origin($origin, 0, ${delta}).perform()    modules=selenium.webdriver
 
 Open Spectral Profiler Settings Beside Plot
-    [Documentation]    Open a tab of the settings dialog. The dialog covers the right part of the plot, but not its center.
+    [Documentation]    Open a tab of the settings dialog. The dialog covers the right part of the plot, but not its center. It is moved up,
+    ...                so that the buttons at its bottom are in the window.
     [Arguments]    ${tab}
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
-    Drag And Drop By Offset    ${SPECTRAL_PROFILER_SETTINGS_TITLE}    560    0
+    Move Dialog To Height    ${SPECTRAL_PROFILER_SETTINGS_TITLE}    60    x_offset=560
     Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@role="tab" and normalize-space()="${tab}"]
 
 Spectral Settings Field

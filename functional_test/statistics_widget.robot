@@ -634,7 +634,8 @@ Compressed FITS fz statistics
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    tu2310418.fits.fz
     Click Element    id:StatisticsWidgetButton
-    Wait Until Page Does Not Contain    No stats data
+    # the image is large
+    Wait Until Page Does Not Contain    No stats data    timeout=30
     #Sleep    1.0
     Set Selenium Speed    0
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    2    2    2.238062400000e+7 pixel(s)

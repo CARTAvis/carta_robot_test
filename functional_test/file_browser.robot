@@ -58,7 +58,7 @@ File Path Display and Edit Test
     Input Text    ${FILE_BROWSER_EDIT_PATH_INPUT}    /subfolder    clear=False
     Press Keys    ${FILE_BROWSER_EDIT_PATH_INPUT}    RETURN
     # verify we are in subfolder
-    Element Should Contain    ${FILE_LIST}    subsubfolder
+    Wait Until Element Contains    ${FILE_LIST}    subsubfolder    timeout=10
     Element Should Contain    ${FILE_LIST}    HD163296_CO_2_1.fits
     # check current file path display
     Click Element    ${FILE_BROWSER_EDIT_PATH_BUTTON}
@@ -68,10 +68,11 @@ File Path Display and Edit Test
     Input Text    ${FILE_BROWSER_EDIT_PATH_INPUT}    /subfolder    clear=False
     Press Keys    ${FILE_BROWSER_EDIT_PATH_INPUT}    RETURN        
     # error toast display for invalid path
-    Page Should Contain    Error loading file list for directory
+    Wait Until Page Contains    Error loading file list for directory
     # go to root directory
     Click Element    ${FILE_BROWSER_GO_TO_ROOT_BUTTON}
-    # verify we are at root
+    # verify we are at root. The path field takes the folder when it opens, so wait for the new list first
+    Wait Until Element Does Not Contain    ${FILE_LIST}    subsubfolder    timeout=10
     Click Element    ${FILE_BROWSER_EDIT_PATH_BUTTON}
     ${file_path}    Get Element Attribute    ${FILE_BROWSER_EDIT_PATH_INPUT}    value
     Should Be Equal    ${file_path}    /

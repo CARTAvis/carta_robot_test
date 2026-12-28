@@ -994,8 +994,8 @@ Absolute Positions Of Grid Lines
     Remove Files    ${image}
     # custom gap of 5 pixels in X and 2 pixels in Y. The zoom is 42.3, and the center of the pixel 0 is at 189.2,406.9
     Load Grey Image Again    minimal_header.fits
+    # the grid stays enabled when another image is loaded
     Open Viewer Settings    Grids
-    Toggle Setting    Grids    WCS grid
     Toggle Setting    Grids    Custom gap
     Fill Input    (${SETTINGS_PANEL}\[contains(@id, "Grids")]//input[@placeholder="Gap"])[1]    5
     Fill Input    (${SETTINGS_PANEL}\[contains(@id, "Grids")]//input[@placeholder="Gap"])[2]    2

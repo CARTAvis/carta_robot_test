@@ -126,8 +126,8 @@ Special Values
     Open Cursor Info
     @{texts}=    Create List    0.0    NaN    Infinity    -Infinity    1.23457e+30    -1.23457e-30    -1.2e+5    1.0e+10    7.0    5.0e-1    1.23457e+5    -3.25e-5
     FOR    ${index}    ${text}    IN ENUMERATE    @{texts}
-        Hover Over Pixel    ${{10 * ${index} + 5}}    40
-        Row Should Be    0    value=${text} Jy/beam
+        # the first movement can be lost while the widget opens
+        Wait Until Keyword Succeeds    10s    0.2s    Pixel Should Have Value    ${{10 * ${index} + 5}}    40    ${text} Jy/beam
         ${shown}=    Set Variable If    $text == 'NaN'    NaN    Value: ${text} Jy/beam
         Bar Should Contain    ${shown}
     END
@@ -480,7 +480,7 @@ Value After Matching Without Mouse Movement
 
 
 Polarization On Inactive Images
-    [Documentation]    This test fails because of an issue of CARTA: the text on an inactive image has the polarization of the active one.
+    [Documentation]    The text on each image has the polarization of that image, also on an inactive one.
     [Setup]    Setup Generated Image Test
     FOR    ${name}    IN    a.fits    b.fits
         Create FITS File    ${TEST_FOLDER}/${name}    -32    x + 1000.0 * y    60    50    3    &{SKY_HEADER}    CTYPE3='STOKES'    CRVAL3=1.0    CRPIX3=1.0    CDELT3=1.0
@@ -533,6 +533,11 @@ Hover Over Pixel
     ${zooms}=    Evaluate    [${stage_width} / ${width}, ${stage_height} / ${height}]
     IF    not ${is_stretched}    VAR    ${zooms}    ${{[min($zooms)] * 2}}
     Hover Over Image    ${{round((${x} - (${width} - 1) / 2) * $zooms[0])}}    ${{round(((${height} - 1) / 2 - ${y}) * $zooms[1])}}    ${stage}
+
+Pixel Should Have Value
+    [Arguments]    ${x}    ${y}    ${value}
+    Hover Over Pixel    ${x}    ${y}
+    Row Should Be Now    0    value=${value}
 
 Get Cell
     [Documentation]    Return the text of a cell in one line.

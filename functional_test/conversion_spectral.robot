@@ -280,9 +280,11 @@ Spectral Reference Frame Conversion
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[2]/div/div/select/option[2]    # LSRD     
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.42272 GHz, 1.29e-1)
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[2]/div/div/select/option[3]    # BARYCENT     
-    Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.40944 GHz, 1.29e-1)
+    # the sun moves around the barycenter by 0.012 km/s, so this depends on the date. ERFA gives the same value
+    Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.409411 GHz, 1.29e-1)
     Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[2]/div/div/select/option[4]    # TOPOCENT     
-    Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.404532 GHz, 1.29e-1)
+    # astropy gives 349.442741 GHz for 2016-09-09T09:46:12.768, a difference of 6 m/s
+    Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (349.442734 GHz, 1.29e-1)
     # test workspace snapshot
     Test Workspace Snapshot
     [Teardown]    Kill carta_backend And Close Browser
@@ -570,8 +572,8 @@ Topocentric Frequency With MJD-OBS
 
 
 Topocentric Frequency With DATE-OBS
-    [Documentation]    This test fails because of an issue of CARTA: DATE-OBS is only used for images in FK4. For the others, the motion of the
-    ...                earth is the one on 2000-01-01. "Topocentric Frequency With MJD-OBS" has the same check with MJD-OBS.
+    [Documentation]    The motion of the earth is the one at the time of DATE-OBS. "Topocentric Frequency With MJD-OBS" has the same check
+    ...                with MJD-OBS.
     [Setup]    Setup Generated Image Test
     FOR    ${date}    IN    2020-03-15T12:00:00    2020-09-15T06:00:00
         Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'    DATE-OBS='${date}'    &{SITE_CARDS}

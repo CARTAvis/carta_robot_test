@@ -30,7 +30,7 @@ Generate A Moment Image From FITS Cube
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -49,7 +49,7 @@ Generate A Moment Image From CASA Cube
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -68,7 +68,7 @@ Generate A Moment Image From MIRIAD Cube
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -87,7 +87,7 @@ Generate A Moment Image From HDF5 Cube
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -107,7 +107,7 @@ Generate A Moment Image From Cube With PerPlaneBeam
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -127,8 +127,7 @@ Generate All Moment Images
     Mouse Over    ${VIEWER_DIV}
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
-    # move the dialog up a bit     
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    -100
+    Move Moment Dialog To Top
     # set mask mode to include
     Click Element    data:testid:moment-generator-mask-dropdown
     Click Element    //option[contains(text(), "Include")]
@@ -151,7 +150,7 @@ Generate All Moment Images
     Click Element    //*[contains(text(), "10: Minimum value of the spectrum")]
     Click Element    //*[contains(text(), "11: Coordinate of the minimum value of the spectrum")]
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=10
+    Wait Until Moment Images Are Generated
     #Sleep    5
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
@@ -230,6 +229,10 @@ Generate All Moment Images
     Sleep    1
     Remove Files    moment_*_${key}.png
 
+    # CARTA requests the value at the cursor and the profiles of a generated image only when the mouse moves over it. See
+    # "Value After Matching Without Mouse Movement" in cursor_info.robot. A value with "*" is not up to date
+    Mouse Over    css:#image-panel-1-0
+    Wait Until Element Does Not Contain    css:#image-panel-1-0    *
     # test workspace snapshot
     Test Workspace Snapshot
 
@@ -261,7 +264,7 @@ Generate A Moment Image With Custom Parameters
     Press Keys    data:testid:moment-generator-spectral-range-to-input    DELETE
     Input Text    data:testid:moment-generator-spectral-range-to-input    25
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
 
     # test workspace snapshot
     Test Workspace Snapshot
@@ -286,14 +289,14 @@ Generate Moment Images From Unmatched Cubes
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     #Sleep    2
     # use the image dropdown to explicitly select M17_SWex.fits
     Click Element    data:testid:moment-generator-image-dropdown
     Click Element    //*[@data-testid="moment-generator-image-dropdown"]/option[contains(text(), "0: M17_SWex.fits")]
     Element Should Be Enabled    ${MOMENT_GENERATOR_GENERATE_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     #Sleep    2
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
@@ -319,14 +322,14 @@ Generate Moment Images From Matched Cubes
     Click Element    id:SpectralProfilerButton
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     #Sleep    2
     # use the image dropdown to explicitly select M17_SWex.fits
     Click Element    data:testid:moment-generator-image-dropdown
     Click Element    //*[@data-testid="moment-generator-image-dropdown"]/option[contains(text(), "0: M17_SWex.fits")]
     Element Should Be Enabled    ${MOMENT_GENERATOR_GENERATE_BUTTON}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     #Sleep    2
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
@@ -359,7 +362,7 @@ Generate A Moment Image With A Region Mask FITS
     Click Element    //*[@data-testid="moment-generator-region-dropdown"]/option[contains(text(), "Region 2")]
     Click Element    ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -376,10 +379,9 @@ Generate A Moment Image With A Region Mask FITS
     # use the region dropdown to select Region 3
     Click Element    data:testid:moment-generator-region-dropdown
     Click Element    //*[@data-testid="moment-generator-region-dropdown"]/option[contains(text(), "Region 3")]
-    # move the dialog so that the generate button is clickable in the view
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    50
+    Move Moment Dialog To Top
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -395,10 +397,9 @@ Generate A Moment Image With A Region Mask FITS
     # use the region dropdown to select Region 4
     Click Element    data:testid:moment-generator-region-dropdown
     Click Element    //*[@data-testid="moment-generator-region-dropdown"]/option[contains(text(), "Region 4")]
-    # move the dialog so that the generate button is clickable in the view
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    50
+    Move Moment Dialog To Top
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -427,7 +428,7 @@ Generate A Moment Image With A Region Mask HDF5
     Click Element    //*[@data-testid="moment-generator-region-dropdown"]/option[contains(text(), "Region 2")]
     Click Element    ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -444,10 +445,9 @@ Generate A Moment Image With A Region Mask HDF5
     # use the region dropdown to select Region 3
     Click Element    data:testid:moment-generator-region-dropdown
     Click Element    //*[@data-testid="moment-generator-region-dropdown"]/option[contains(text(), "Region 3")]
-    # move the dialog so that the generate button is clickable in the view
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    50
+    Move Moment Dialog To Top
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -463,10 +463,9 @@ Generate A Moment Image With A Region Mask HDF5
     # use the region dropdown to select Region 4
     Click Element    data:testid:moment-generator-region-dropdown
     Click Element    //*[@data-testid="moment-generator-region-dropdown"]/option[contains(text(), "Region 4")]
-    # move the dialog so that the generate button is clickable in the view
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    50
+    Move Moment Dialog To Top
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
@@ -511,7 +510,7 @@ Generate Moment Images With A Custom Rest Frequency
     Click Element    //*[contains(text(), "2: Intensity weighted dispersion of the coordinate")]
     # generate moment images
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Out    ${SPECTRAL_PROFILER_PLOT}
     Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}    
@@ -558,7 +557,7 @@ Generate Moment Images With Rest Frame Conversion
     Input Text    data:testid:moment-generator-spectral-range-to-input    285528.8
     # trigger moment 0 generation
     Click Element    data:testid:moment-generator-generate-button
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     # close spectral profiler settings dialog and widget
     Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-close-button
     Click Element    data:testid:spectral-profiler-0-header-close-button
@@ -591,13 +590,12 @@ Generate Moment Images With Rest Frame Conversion
     Input Text    data:testid:moment-generator-spectral-range-to-input    254.7
     # keep previous moment 0
     Click Element    //*[contains(text(), "Keep previous moment image(s)")]
-    # move the dialog up in order to show the generate button in the view
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    50
+    Move Moment Dialog To Top
     
     
     # trigger moment 0 generation
     Click Element    data:testid:moment-generator-generate-button
-    Wait Until Page Does Not Contain    Generating Moments    timeout=5
+    Wait Until Moment Images Are Generated
     # close spectral profiler settings dialog and widget
     Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-close-button
     Click Element    data:testid:spectral-profiler-0-header-close-button    
@@ -1102,16 +1100,23 @@ Open Moment Generator
     Show Widget    spectral-profiler-0
     Click Element    ${MOMENT_GENERATOR_BUTTON}
     Wait Until Page Contains Element    ${MOMENT_TAB}
-    # the dialog is opened at a lower position each time. Move it up, so that the button "Generate" is in the window
-    ${title}=    Set Variable    data:testid:spectral-profiler-0-floating-settings-0-header-title
-    ${y}=    Get Vertical Position    ${title}
-    Drag And Drop By Offset    ${title}    0    ${{60 - $y}}
+    Move Moment Dialog To Top
     Select From List By Index    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]    1
 
 Close Moment Generator
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Wait Until Page Does Not Contain Element    ${MOMENT_TAB}
     Move Mouse Off The Plots
+
+Move Moment Dialog To Top
+    [Documentation]    The position where the dialog opens varies. Move it up, so that the button "Generate" is in the window.
+    ${title}=    Set Variable    data:testid:spectral-profiler-0-floating-settings-0-header-title
+    Move Dialog To Height    ${title}    60
+
+Wait Until Moment Images Are Generated
+    [Documentation]    Wait until the progress dialog is gone, including its backdrop, which covers the page while it fades out.
+    Wait Until Page Does Not Contain Element    css:.task-progress-dialog    timeout=60
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
 
 Generate Moments
     [Documentation]    Generate the images with the settings in the dialog, and close it.
