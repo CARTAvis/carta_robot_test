@@ -1,6 +1,9 @@
 from multiprocessing import Pool, Event
+import json
 import os
+import shlex
 import signal
+import statistics
 import subprocess
 import time
 import sys
@@ -16,7 +19,7 @@ with open(config_file, "r") as fobj:
 n_process = int(tmp[0])
 custom_robot_flags = tmp[1].strip()
 
-# having longer runs run first
+# Each suite has a fixed port. The run order does not depend on the port: see order_ports().
 test_suites = {
     3200: "pv_generator.robot",
     3202: "moment_generator.robot",
@@ -56,6 +59,17 @@ test_suites = {
 
 RERUN_THRESHOLD = 10.0  # only rerun when the failed percentage is less than 10% to save time
 
+# Durations of the recent runs on this machine, used to start the longest suites first.
+# The file is not tracked by git, as timings differ between machines.
+DURATION_FILE = "suite_durations.json"
+DURATION_HISTORY = 5  # number of recent runs to keep per suite
+DURATION_MAX_FAILED = 50.0  # do not record a run with more failures (in percent), e.g. a broken build
+
+# robot options which run only some of the tests, or do not really run them
+FILTER_OPTIONS = ("--test", "--task", "--suite", "--include", "--exclude", "--skip", "--rerunfailed",
+                  "--rerunfailedsuites", "--exitonfailure", "--exitonerror", "--dryrun")
+FILTER_SHORT_OPTIONS = ("-t", "-s", "-i", "-e", "-R", "-S", "-X")
+
 stop_event = None  # set in each worker by init_worker()
 
 def init_worker(event):
@@ -69,6 +83,46 @@ def init_worker(event):
 
 def run(cmd):
     return subprocess.run(cmd, shell=True).returncode
+
+def load_durations():
+    # return {suite file name: [durations in seconds, oldest first]}
+    try:
+        with open(DURATION_FILE, "r") as fobj:
+            history = json.load(fobj)
+        return {suite: [float(value) for value in values] for suite, values in history.items() if values}
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        print("Ignoring unreadable %s: %s"%(DURATION_FILE, error))
+        return {}
+
+def save_durations(new_durations):
+    history = load_durations()
+    for suite, duration in new_durations.items():
+        history[suite] = (history.get(suite, []) + [round(duration, 1)])[-DURATION_HISTORY:]
+    # drop suites which were removed or renamed
+    history = {suite: history[suite] for suite in sorted(history) if suite in test_suites.values()}
+    # write to a temporary file first, so that the history survives an interrupted write
+    with open(DURATION_FILE + ".tmp", "w") as fobj:
+        json.dump(history, fobj, indent=2)
+    os.replace(DURATION_FILE + ".tmp", DURATION_FILE)
+
+def order_ports(history):
+    # Longest suites first, by the median of the recent runs. Suites without a record
+    # go before all others, in the listed order, as they might be long.
+    def expected_duration(port):
+        values = history.get(test_suites[port])
+        return statistics.median(values) if values else float("inf")
+    return sorted(test_suites, key=expected_duration, reverse=True)
+
+def has_test_filter(flags):
+    for flag in shlex.split(flags):
+        if flag.startswith("--"):
+            if flag.split("=")[0].lower() in FILTER_OPTIONS:
+                return True
+        elif flag.startswith(FILTER_SHORT_OPTIONS):
+            return True
+    return False
 
 def parse_summary(test_suite_name):
     # return e.g. 'fail="0"    pass="12"\tsuite_name', or None if no usable output
@@ -84,11 +138,13 @@ def parse_summary(test_suite_name):
     return None
 
 def test_runner(port):
+    # return (summary or None, elapsed time in seconds), or None if skipped
     if stop_event.is_set():
         return None  # interrupted: skip suites that have not started yet
     test_suite_name = test_suites[port][:-6]
+    t_suite_start = time.monotonic()
     run("time robot --variable CARTA_PORT:%d --variable SNAPSHOT_FOLDER:../snapshot --report report_parallel_run_%s.html --log log_parallel_run_%s.html --output output_parallel_run_%s.xml %s ../functional_test/%s"%(port, test_suite_name, test_suite_name, test_suite_name, custom_robot_flags, test_suites[port]))
-    return parse_summary(test_suite_name)
+    return parse_summary(test_suite_name), time.monotonic() - t_suite_start
 
 def rerun_runner(port):
     if stop_event.is_set():
@@ -136,8 +192,11 @@ if __name__ == '__main__':
     run("rm -rf run_* *.png *.xml *.html")
     run("cp -r ../utilities .")
     stop_event = Event()
-    summary, interrupted = parallel_map(test_runner, range(3200, 3200+len(test_suites), 1), n_process, stop_event)
-    summary = [s for s in summary if s is not None]  # drop suites skipped or without output
+    ports = order_ports(load_durations())
+    results, interrupted = parallel_map(test_runner, ports, n_process, stop_event)
+    # drop suites skipped or without output
+    results = [(port, *result) for port, result in zip(ports, results) if result is not None and result[0] is not None]
+    summary = [suite_summary for _, suite_summary, _ in results]
 
     # show summary in terminal and collect failed suites to rerun
     rerun_suites = []
@@ -158,6 +217,16 @@ if __name__ == '__main__':
 
     test_failed_percentage = total_failed / total_tests * 100.0 if total_tests > 0 else 0.0
     print(f"\nTotal tests: {total_tests}, Failed tests: {total_failed}, Failed percentage: {test_failed_percentage:.2f}%")
+
+    # record durations to order the next run, unless they do not represent a full run
+    if interrupted:
+        print("Suite durations not recorded: the run was interrupted.")
+    elif has_test_filter(custom_robot_flags):
+        print("Suite durations not recorded: the robot flags select only some of the tests.")
+    elif total_tests == 0 or test_failed_percentage > DURATION_MAX_FAILED:
+        print("Suite durations not recorded: no results or too many failed tests.")
+    else:
+        save_durations({test_suites[port]: duration for port, _, duration in results})
 
     # combine test reports
     combine_reports(["output_parallel_run_%s.xml"%value[:-6] for value in test_suites.values()],

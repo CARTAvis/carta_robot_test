@@ -9,6 +9,7 @@ py_scripting_test/__pycache__
 parallel_runner/*.html
 parallel_runner/*.xml
 parallel_runner/*.png
+parallel_runner/suite_durations.json*
 parallel_runner/utilities
 parallel_manual_run_01/utilities
 parallel_manual_run_02/utilities
