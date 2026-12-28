@@ -1,6 +1,8 @@
 *** Settings ***
 Documentation     Check the features in the Stokes analysis widget
 Resource          ../resource.robot
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
 
 
 *** Variables ***
@@ -566,7 +568,7 @@ Stokes Analysis Settings Restored From Workspace
     Click Element    ${STOKES_SMOOTHING_BUTTON}
     List Selection Should Be    ${STOKES_SMOOTHING_DROPDOWN}    Binning
     Textfield Value Should Be    data:testid:smoothing-settings-binning-width-input    4
-    [Teardown]    Run Keywords    Remove Files    stokes_*_${KEY}.png    AND    Kill carta_backend And Close Browser    AND    Remove File    %{HOME}/.carta/config/workspaces/tmp_${KEY}*
+    [Teardown]    Run Keywords    Remove Files    stokes_*_${KEY}.png    AND    Kill carta_backend And Close Browser    AND    Remove Saved Workspace    ${KEY}
 
 
 

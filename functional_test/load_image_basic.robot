@@ -376,7 +376,6 @@ Load Axes-Swapped Cubes
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Stokes Q
     # check the new clip min and max
-    Capture Page Screenshot    test.png
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value    -0.04236642293471964
     Element Attribute Value Should Be    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value    0.0023210009619462207
     Capture Element Screenshot    ${VIEWER_DIV}    check_g_2031_${key}.png

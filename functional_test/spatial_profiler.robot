@@ -699,7 +699,7 @@ Two Widgets Restored From Workspace
     Selection In Spatial Profiler Should Be    region    Active
     Load Workspace    ${KEY}
     Two Widgets Should Have Their Own Settings
-    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove File    %{HOME}/.carta/config/workspaces/tmp_${KEY}*
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Saved Workspace    ${KEY}
 
 
 Smoothed Value Of Point Region In Y Profile

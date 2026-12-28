@@ -359,7 +359,6 @@ Catalog Rendering As Histogram Plot
     PNG Two Pixels Should Not Have Matched RGBA    check3_${key}.png    89,78,89,58
     PNG Two Pixels Should Not Have Matched RGBA    check3_${key}.png    232,43,232,23
     PNG Images Should Be Different    check_${key}.png    check2_${key}.png
-    PNG Images Should Be Different    check_${key}.png    check2_${key}.png
     PNG Images Should Be Different    check_${key}.png    check3_${key}.png
     PNG Images Should Be Different    check2_${key}.png    check3_${key}.png
     

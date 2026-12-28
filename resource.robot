@@ -287,9 +287,8 @@ ${ONLINE_DATA_QUERY_WCS_DROPDOWN}    //*[@id="bp6-tab-panel_onlineQueryDialogTab
 
 
 
-# home folders for "Use Private Preferences", which sets them with Set Test Variable. The defaults are None
+# home folder for "Use Private Preferences", which sets it with Set Test Variable. The default is None
 # instead of empty, so that a teardown after a failed setup changes nothing
-${USER_HOME}    ${None}
 ${PRIVATE_HOME}    ${None}
 
 # folder for "Use Private Download Folder". The default is None for the same reason
@@ -325,8 +324,12 @@ ${IMAGE_TWO_PIXELS_RGBA_CHECK_COMMAND}    ${PYTHON3_EXECUTABLE} utilities/match_
 
 *** Keywords ***
 Setup carta_backend And Open Browser To CARTA
+    [Documentation]    Start CARTA with a new home folder, so that a test neither depends on nor changes the preferences, layouts and
+    ...                workspaces of the user or of the suites that run at the same time. The extra statistics are enabled in it, unless
+    ...                the test called "Use Private Preferences" before.
     Set Selenium Speed    0
     IF    '${PACKAGE_TESTING}' == 'False'
+    IF    $PRIVATE_HOME is None    Use Private Preferences    is_common=${True}
     Run carta_backend
     ELSE
     Log To Console    Package testing mode. carta_backend should be started manually.
@@ -387,6 +390,7 @@ Kill carta_backend And Close Browser
     ELSE
     Close Browser
     END
+    [Teardown]    Remove Private Preferences
 
 Go To E2E QA Folder
     Wait Until Page Contains    No file selected.
@@ -499,7 +503,9 @@ Change Raster Colormap
     Click Element    //*[normalize-space(text())='${COLORMAP_NAME}']
 
 Run carta_backend
-    Start Process    ${CARTA_PROCESS}    shell=yes    alias=carta
+    # only the backend gets the private home folder. The environment of this robot process stays as it is
+    ${home}=    Set Variable If    $PRIVATE_HOME is None    %{HOME}    ${PRIVATE_HOME}
+    Start Process    ${CARTA_PROCESS}    shell=yes    alias=carta    env:HOME=${home}
     Process Should Be Running    handle=carta
 
 Terminate carta_backend
@@ -678,6 +684,7 @@ Test Workspace Snapshot
     [Arguments]    ${tolerance}=99.99
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
     ${key_workspace}=    Generate Random String    8
+    Wait Until Page Is Ready For Screenshot
     Capture Page Screenshot    workspace_before_${key_workspace}.png
     # save the current workspace with a unique name
     Click Element    //*[normalize-space(text())='File']
@@ -704,6 +711,7 @@ Test Workspace Snapshot
     Wait Until Page Does Not Contain    Opening workspace    timeout=30
     Dismiss Toast    Workspace loaded    appear_timeout=5
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
+    Wait Until Page Is Ready For Screenshot
     Capture Page Screenshot    workspace_after_${key_workspace}.png
     # remove saved workspace
     Click Element    //*[normalize-space(text())='File']
@@ -714,15 +722,30 @@ Test Workspace Snapshot
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
     Click Element    //*[normalize-space(text())='OK']
+    # the alert covers the close button until it is gone
+    Wait Until Page Does Not Contain Element    css:.bp6-alert
     Click Element    data:testid:workspace-dialog-header-close-button
     PNG Images Should Be Identical    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png    ${tolerance}
     Remove Files    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png
 
 
+Wait Until Page Is Ready For Screenshot
+    [Documentation]    Wait until the spectral profiles and the image are complete. The title of the spectral profiler shows the progress, such
+    ...                as "[63%/100% complete]". The size of the image is shown over the viewer for a while after it changes, and then fades out.
+    Wait Until Page Does Not Contain    % complete]    timeout=30
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=30
+    Wait Until Keyword Succeeds    10s    0.1s    Image Size Should Be Hidden
+
+Image Size Should Be Hidden
+    ${is_hidden}=    Execute Javascript    return [...document.querySelectorAll('.image-ratio-popup')].every(x => getComputedStyle(x).opacity === '0')
+    Should Be True    ${is_hidden}
+
+
 Copy Workspace Snapshot JSON
     [Arguments]    ${key_workspace}
-    # copy from snapshot folder to ~/.carta/config/workspaces
-    ${snapshot_path}=    Set Variable    ~/.carta/config/workspaces/tmp_${key_workspace}
+    # copy from snapshot folder to .carta/config/workspaces in the home folder that the backend uses
+    ${home}=    Set Variable If    $PRIVATE_HOME is None    %{HOME}    ${PRIVATE_HOME}
+    ${snapshot_path}=    Set Variable    ${home}/.carta/config/workspaces/tmp_${key_workspace}
     Copy File    ${SNAPSHOT_FOLDER}/${key_workspace}    ${snapshot_path}
 
 
@@ -750,22 +773,31 @@ Delete Workspace
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
     Click Element    //*[normalize-space(text())='OK']
+    # the alert covers the close button until it is gone
+    Wait Until Page Does Not Contain Element    css:.bp6-alert
     Click Element    data:testid:workspace-dialog-header-close-button
 
 
 Use Private Preferences
-    [Documentation]    Let CARTA use a new home folder, in which no extra statistics are enabled. The environment variable is
-    ...                only changed for this robot process and the backend that it starts, not for other test suites.
+    [Documentation]    Let CARTA use a new home folder. Its preferences are the defaults of CARTA, or with "is_common" the ones that most
+    ...                tests expect: all extra statistics are enabled, and the files are sorted by name.
+    [Arguments]    ${is_common}=${False}
     Skip If    '${PACKAGE_TESTING}' != 'False'    The backend is started manually, so it uses the shared preferences.
     ${private_home}=    Evaluate    tempfile.mkdtemp(prefix='carta_e2e_home_')    modules=tempfile
     Set Test Variable    ${PRIVATE_HOME}    ${private_home}
-    Set Test Variable    ${USER_HOME}    %{HOME}
-    Create File    ${PRIVATE_HOME}/.carta/config/preferences.json    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none"}
-    Set Environment Variable    HOME    ${PRIVATE_HOME}
+    # the types of the extra statistics: 19 Median, 20 MedAbsDevMed, 21 Quartile, 22 Q1, 23 Q3
+    ${common}=    Set Variable If    ${is_common}    , "fileSortingString": "+filename", "statistics": [19, 22, 23, 21, 20]    ${EMPTY}
+    Create File    ${PRIVATE_HOME}/.carta/config/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none"${common}}
 
 Remove Private Preferences
-    IF    $USER_HOME    Set Environment Variable    HOME    ${USER_HOME}
+    [Documentation]    "Kill carta_backend And Close Browser" calls this keyword as well. Removing the folder twice does nothing.
     IF    $PRIVATE_HOME    Remove Directory    ${PRIVATE_HOME}    recursive=True
+
+Remove Saved Workspace
+    [Documentation]    Remove a workspace of a test with a manually started backend. Otherwise it is in the private home folder.
+    [Arguments]    ${key_workspace}
+    IF    $PRIVATE_HOME is None    Remove File    %{HOME}/.carta/config/workspaces/tmp_${key_workspace}*
 
 Toggle Extra Statistics
     [Documentation]    Click a checkbox in the Statistics tab of the preference dialog, and check its new state.
@@ -786,8 +818,7 @@ Toggle Extra Statistics
 
 
 Use Private Download Folder
-    [Documentation]    Download to a new folder, since export_test.robot, which can run at the same time, removes files
-    ...                in the shared download folder.
+    [Documentation]    Download to a new folder, since several suites and the user can use the shared one at the same time.
     ${folder}=    Evaluate    tempfile.mkdtemp(prefix='carta_e2e_download_')    modules=tempfile
     Set Suite Variable    ${PRIVATE_DOWNLOAD_FOLDER}    ${folder}
     Set Suite Variable    ${DOWNLOAD_FOLDER}    ${folder}

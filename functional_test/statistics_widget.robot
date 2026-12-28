@@ -1,8 +1,9 @@
 *** Settings ***
 Documentation     Check the features in the statistics widget.
-...               The tests expect that all extra statistics are enabled in the preferences of the user (Preferences > Statistics).
-...               The preferences are shared by the test suites that run in parallel, so do not change them here.
+...               All extra statistics are enabled in the home folder that "Setup carta_backend And Open Browser To CARTA" creates.
 Resource          ../resource.robot
+Suite Setup       Use Private Download Folder
+Suite Teardown    Remove Private Download Folder
 
 
 *** Variables ***
@@ -1045,7 +1046,7 @@ Statistics Widgets Restored From Workspace
         Selection In Statistics Widget Should Be    ${dropdown}    Active    widget=stats-1
     END
     Selection In Statistics Widget Should Be    polarization    Current    widget=stats-1
-    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove File    %{HOME}/.carta/config/workspaces/tmp_${KEY}*
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Saved Workspace    ${KEY}
 
 
 Region Statistics Of Matched Images

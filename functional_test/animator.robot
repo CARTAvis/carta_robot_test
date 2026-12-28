@@ -628,7 +628,7 @@ Animator Settings Restored From Workspace
     # the saved setting beside the playback buttons is the step
     List Selection Should Be    ${ANIMATOR_NUMERIC_TYPE_DROPDOWN}    Step
     Animator Settings Should Be    fps=3    step=4    mode_icon=swap-horizontal    slider=Polarization    range_from=2    range_to=10
-    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove File    %{HOME}/.carta/config/workspaces/tmp_${key}*
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Saved Workspace    ${key}
 
 
 Playback With Spectrally Matched Cubes
