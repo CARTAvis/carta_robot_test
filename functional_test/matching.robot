@@ -59,8 +59,7 @@ Match Wide-Field Images Spatially
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    Gaussian2.fits
     # create a point region at the view center via the region shortcut button
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # edit the position of the point region in image coordinate in the region config dialog
     Double Click Element    ${VIEWER_DIV}
     Click Element    //*[contains(text(), "Image")]

@@ -214,8 +214,7 @@ Region Dialog WCS Conversion from FK5 J2000
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    HD163296_CO_2_1.mom0.fits
     # create a point region
-    Click Element    data:testid:point-region-shortcut-button
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # open region dialog
     Double Click Element    ${VIEWER_DIV}
     # check initial coordinate in AUTO (FK5 J2000)
@@ -290,8 +289,7 @@ Region Dialog WCS Conversion from Galactic
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    model_imregrid_galactic.fits
     # create a point region
-    Click Element    data:testid:point-region-shortcut-button
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # open region dialog
     Double Click Element    ${VIEWER_DIV}
     # check initial coordinate in AUTO (GAL)
@@ -370,8 +368,7 @@ Region Dialog WCS Conversion from FK4 B1950
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    binary_FK4.fits
     # create a point region
-    Click Element    data:testid:point-region-shortcut-button
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # open region dialog
     Double Click Element    ${VIEWER_DIV}
     # check initial coordinate in AUTO (FK4 B1950)
@@ -447,8 +444,7 @@ Region Dialog WCS Conversion from ICRS
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    M17_SWex.fits
     # create a point region
-    Click Element    data:testid:point-region-shortcut-button
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # open region dialog
     Double Click Element    ${VIEWER_DIV}
     # check initial coordinate in AUTO (ICRS)

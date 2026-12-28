@@ -235,8 +235,7 @@ Export as TSV or TXT
 
 
     # spatial profiler
-    Click Element    data:testid:point-region-shortcut-button
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     Mouse Over    data:testid:spatial-profiler-0-plot
     Click Element    //*[@id="root"]/div/div[16]/div/div[7]/div/div/div/div[2]/div/div[2]/span[2]/a
     Sleep    1
@@ -310,8 +309,7 @@ Export as TSV or TXT
 
     # stokes analysis widget
     Load Image    image_IQU.fits
-    Click Element    data:testid:point-region-shortcut-button
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     Double Click Element    ${VIEWER_DIV}
     # switch to image Cooridnate and set a new center position and size for the region
     Click Element    //*[contains(text(), "Image")]

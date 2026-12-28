@@ -439,9 +439,8 @@ Spectral Profile Fitting Guess Then Fit
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    S255_CH3CN_subcube.fits
     # enter the point region creation mode via the region shortcut button
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
     # create a point region at the center of the image view
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # launch the region config dialog by double-clicking the point region
     Double Click Element    ${VIEWER_DIV}
     # switch to image Cooridnate and set a new center position
@@ -1358,8 +1357,7 @@ Export Several Profiles And Plot Image
     Load IQU Cube With Cursor At Center
     Create Rectangle Region At Image Center
     # a point region at pixel (8, 8)
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_DIV}    115    -115
+    Create Point Region At Coordinates    ${VIEWER_DIV}    115    -115
     Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Image: (8, 8)
     Click Element    id:SpectralProfilerButton
     Toggle Multiple Selection    region    ${True}
@@ -1771,8 +1769,7 @@ Smooth Spectral Profile
 Open Fitting Tab With CO Line
     [Documentation]    Show the profile of the central pixel, which has an emission line, and open the fitting tab.
     Load Initial Image    CO_6_5_z20_cube.fits
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     Double Click Element    ${VIEWER_DIV}
     Set Region Properties In Image Coordinate    X Coordinate=25    Y Coordinate=25
     Click Element    id:SpectralProfilerButton

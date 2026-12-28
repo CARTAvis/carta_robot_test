@@ -61,10 +61,9 @@ Narrow-field PV Image Generation
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${VIEWER_DIV}    check_${key}.png
     # generate a point region
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_DIV}    200    0
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO}    Data: (WCS: 0.02507143, Image: 33 px, 6.28957e-2)
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO_Y}    Data: (WCS: -288.7972, Image: 115 px, 6.28957e-2)
+    Create Point Region At Coordinates    ${VIEWER_DIV}    200    0
+    Wait Until Element Contains    ${SPATIAL_PROFILER_CURSOR_INFO}    Data: (WCS: 0.02507143, Image: 33 px, 6.28957e-2)    timeout=10
+    Wait Until Element Contains    ${SPATIAL_PROFILER_CURSOR_INFO_Y}    Data: (WCS: -288.7972, Image: 115 px, 6.28957e-2)    timeout=10
     Set Selenium Speed    0
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    604,71,729,25
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    604,155,729,25
@@ -107,10 +106,9 @@ Wide-field PV Image Generation
     #Sleep    0.5
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${VIEWER_DIV}    check_${key}.png
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_DIV}    200    0
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO}    Data: (WCS: 0.9831633, Image: 332 px, -2.63311e-4)
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO_Y}    Data: (WCS: 123.5346, Image: 58 px, -2.63311e-4)
+    Create Point Region At Coordinates    ${VIEWER_DIV}    200    0
+    Wait Until Element Contains    ${SPATIAL_PROFILER_CURSOR_INFO}    Data: (WCS: 0.9831633, Image: 332 px, -2.63311e-4)    timeout=10
+    Wait Until Element Contains    ${SPATIAL_PROFILER_CURSOR_INFO_Y}    Data: (WCS: 123.5346, Image: 58 px, -2.63311e-4)    timeout=10
     Set Selenium Speed    0
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    475,215,729,25
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    546,215,729,25
@@ -156,10 +154,9 @@ PV Image Generation Cancellation And Rerequest
     Click Element    ${PV_GENERATOR_CLOSE_BUTTON}
     Change Raster Colormap    tab10
     #Sleep    0.5
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_DIV}    200    0
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO}    Data: (WCS: 0.9831633, Image: 332 px, -2.63311e-4)
-    Element Should Contain    ${SPATIAL_PROFILER_CURSOR_INFO_Y}    Data: (WCS: 123.5346, Image: 58 px, -2.63311e-4)
+    Create Point Region At Coordinates    ${VIEWER_DIV}    200    0
+    Wait Until Element Contains    ${SPATIAL_PROFILER_CURSOR_INFO}    Data: (WCS: 0.9831633, Image: 332 px, -2.63311e-4)    timeout=10
+    Wait Until Element Contains    ${SPATIAL_PROFILER_CURSOR_INFO_Y}    Data: (WCS: 123.5346, Image: 58 px, -2.63311e-4)    timeout=10
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${VIEWER_DIV}    check_${key}.png
     Set Selenium Speed    0

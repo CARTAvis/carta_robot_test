@@ -495,12 +495,54 @@ Verify Region List Table Cell Content
 
 
 Change Raster Colormap
+    [Documentation]    The list scrolls to an item when the item gets the focus. If that happens during the click, CARTA can apply
+    ...                another item or none. So the item gets the focus first, and the click waits until the list stops scrolling.
     [Arguments]    ${COLORMAP_NAME}
+    ${item}=    Set Variable    //*[contains(@class, "colormap-select-popover")]//a[normalize-space()="${COLORMAP_NAME}"]
     Click Element    ${COLORMAP_DROPDOWN}
-    Click Element    //*[normalize-space(text())='${COLORMAP_NAME}']
-    # CI stability workaround: re-select the colormap to ensure it is applied correctly
-    Click Element    ${COLORMAP_DROPDOWN}
-    Click Element    //*[normalize-space(text())='${COLORMAP_NAME}']
+    Wait Until Element Is Visible    ${item}
+    Set Focus To Element    ${item}
+    Wait Until Element Stops Moving    ${item}
+    ${expected}=    Get Element Attribute    ${item}//*[contains(@class, "colormap-block")]    style
+    Click Element    ${item}
+    Wait Until Page Does Not Contain Element    //*[contains(@class, "colormap-select-popover")]
+    Wait Until Keyword Succeeds    5s    0.1s    Raster Colormap Should Look Like    ${expected}
+
+Raster Colormap Should Look Like
+    [Documentation]    Compare the color bar in the button of the colormap list with the style of an item of the list
+    [Arguments]    ${expected}
+    ${style}=    Get Element Attribute    //*[@data-testid="colormap-dropdown"]//*[contains(@class, "colormap-block")]    style
+    Should Be Equal    ${style}    ${expected}    msg=Wrong raster colormap
+
+Wait Until Element Stops Moving
+    [Arguments]    ${locator}
+    Wait Until Keyword Succeeds    5s    0.1s    Element Should Not Move    ${locator}
+
+Element Should Not Move
+    [Arguments]    ${locator}
+    ${element}=    Get WebElement    ${locator}
+    ${before}=    Execute Javascript    const r = arguments[0].getBoundingClientRect(); return [r.x, r.y]    ARGUMENTS    ${element}
+    Sleep    0.2
+    ${after}=    Execute Javascript    const r = arguments[0].getBoundingClientRect(); return [r.x, r.y]    ARGUMENTS    ${element}
+    Should Be Equal    ${before}    ${after}    msg=The element is still moving
+
+Create Point Region At Coordinates
+    [Documentation]    Create a point region like "Click Element At Coordinates", but release the mouse button only after the region is
+    ...                drawn. CARTA creates the region when the button is pressed. If the button is released before the region is drawn,
+    ...                CARTA takes it as a click on the image and deselects the region.
+    [Arguments]    ${locator}    ${x}    ${y}
+    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
+    ${element}=    Get WebElement    ${locator}
+    ${selenium}=    Get Library Instance    SeleniumLibrary
+    ${mouse}=    Evaluate    selenium.webdriver.ActionChains($selenium.driver)    modules=selenium.webdriver
+    Evaluate    $mouse.move_to_element_with_offset($element, int($x), int($y)).click_and_hold().perform()
+    TRY
+        Sleep    0.2
+        Execute Async Javascript    const done = arguments[arguments.length - 1]; requestAnimationFrame(() => requestAnimationFrame(() => done()))
+    FINALLY
+        ${mouse}=    Evaluate    selenium.webdriver.ActionChains($selenium.driver)    modules=selenium.webdriver
+        Evaluate    $mouse.release().perform()
+    END
 
 Run carta_backend
     # only the backend gets the private home folder. The environment of this robot process stays as it is
@@ -883,8 +925,7 @@ Click Toolbar Button
 
 Create Point Region
     [Arguments]    ${x}    ${y}
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     Double Click Element    ${VIEWER_DIV}
     Set Region Properties In Image Coordinate    X Coordinate=${x}    Y Coordinate=${y}
     Move Mouse Off The Plots
