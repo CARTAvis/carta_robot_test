@@ -146,8 +146,7 @@ Line ID Overlay On Spectral Profiler
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    S255_CH3CN_subcube.fits
     # create a point region at the view center
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element    ${VIEWER_DIV}
+    Create Point Region At Coordinates    ${VIEWER_DIV}    0    0
     # enable region config dialog
     Double Click Element    ${VIEWER_DIV}
     # switch to image coordinate and set a new position for the point region

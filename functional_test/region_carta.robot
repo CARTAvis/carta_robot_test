@@ -68,8 +68,7 @@ Creating Regions And Export As Region Files
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    HD163296_CO_2_1.mom0.fits
     # point
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_DIV}    -100    -100
+    Create Point Region At Coordinates    ${VIEWER_DIV}    -100    -100
     # line
     Click Element    ${LINE_REGION_SHORTCUT_BUTTON}
     Drag And Drop By Offset    ${VIEWER_DIV}    -65    50
@@ -212,8 +211,7 @@ Shared Region And Region Inheritance
     Click Element At Coordinates    ${VIEWER_DIV}    50    -150
 
     # create a point region
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_DIV}    -50    -50
+    Create Point Region At Coordinates    ${VIEWER_DIV}    -50    -50
 
     Append Image    HD163296_CO_2_1.mom1.fits
     Page Should Not Contain Element    data:testid:region-list-table-row-2
@@ -238,8 +236,7 @@ Shared Region And Region Inheritance
     Click Element    //*[contains(text(), "Image List")]
     Click Element    ${IMAGE_LIST_SECOND_IMAGE_NAME}
     # create a new region on the unmatched 2nd image
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${VIEWER_10_CANVAS}    20    -50
+    Create Point Region At Coordinates    ${VIEWER_10_CANVAS}    20    -50
     Click Element    //*[contains(text(), "Region List")]
     Verify Region List Table Cell Content    3    5    Region 3
 

@@ -812,8 +812,7 @@ Create Rectangle Region At Image Center
 
 Create Point Region
     [Arguments]    ${x}    ${y}    ${viewer}=${VIEWER_DIV}    ${x_offset}=-150    ${y_offset}=-60
-    Click Element    ${POINT_REGION_SHORTCUT_BUTTON}
-    Click Element At Coordinates    ${viewer}    ${x_offset}    ${y_offset}
+    Create Point Region At Coordinates    ${viewer}    ${x_offset}    ${y_offset}
     Double Click Element At Offset    ${viewer}    ${x_offset}    ${y_offset}
     Set Region Properties In Image Coordinate    X Coordinate=${x}    Y Coordinate=${y}
 
