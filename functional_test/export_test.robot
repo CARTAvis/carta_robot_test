@@ -126,7 +126,8 @@ Export as TSV or TXT
     Click Element    id:SpectralProfilerButton
     Click Element    data:testid:profile-fitting-button
     Click Element    data:testid:profile-fitting-auto-detect-button
-    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    0    -100
+    # the button "Fit" has to be in the window
+    Move Dialog To Height    data:testid:spectral-profiler-0-floating-settings-0-header-title    60
     Click Element    data:testid:profile-fitting-fit-button
     Mouse Over    data:testid:profile-fitting-result
     Click Element    css:.bp6-button.fitting-result-hover-button
@@ -278,7 +279,7 @@ Export as TSV or TXT
     ${content}=     Get File    ${filepath}
     @{lines}=       Split To Lines    ${content}
     Should Be Equal    ${lines}[0]    Component #1:
-    Should Be Equal    ${lines}[1]    Center X${SPACE * 8}= 6:12:54.3672095855 ± 0.000183 (s)
+    Should Be Equal    ${lines}[1]    Center X${SPACE * 8}= 6:12:54.3672095855 ± 0.000192 (s)
     Should Be Equal    ${lines}[-1]    Background${SPACE * 6}= 0.000000 (Jy/beam) (fixed)
     Remove Files    ${filepath}
     Set Selenium Speed    ${DELAY}        

@@ -437,7 +437,12 @@ Intensity With Beams Of Channels And Polarizations
     Load Generated Image    beams.fits
     Open Spectral Profiler If Needed
     FOR    ${polarization}    IN RANGE    2
-        IF    ${polarization}    Go To Next Polarization    1
+        IF    ${polarization}
+            # the settings cover the animator, so move them aside for a moment
+            Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    -560    0
+            Go To Next Polarization    1
+            Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    560    0
+        END
         FOR    ${new_unit}    IN    K    MJy/sr    Jy/arcsec^2
             Converted Intensity Should Be    Jy/beam    ${new_unit}    beams=${{[beam[:2] for beam in $beams[$polarization]]}}
         END

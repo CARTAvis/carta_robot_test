@@ -1230,17 +1230,17 @@ View After Change Of Spatial Reference
 
 
 Spectral Matching Type Native
-    [Documentation]    The native coordinate of both cubes is the frequency, and the channels are the same. In CARTA the second cube keeps
-    ...                its channel, although the image list shows it as matched.
+    [Documentation]    The native coordinate has no unit that two images share, so images cannot be matched in it. The settings of the image
+    ...                list should offer the other types only.
     [Setup]    Setup Matching Test
     Load Initial Image    HD163296_CO_2_1.fits
     Append Image    ${CO_IMAGE}
-    Click Matching Button    0    Z
-    Set Spectral Matching Type    Native
-    Matching Should Be    Z=reference,matched
-    Click On Channel Slider    0    30
-    @{files}=    Create List    HD163296_CO_2_1.fits    ${CO_IMAGE}
-    Channels Should Be Matched    ${files}    0    Frequency
+    Show Widget    layer-list-0
+    Click Element    data:testid:layer-list-0-header-settings-button
+    Click Element    css:.layer-list-settings-panel [role="tab"]
+    ${types}=    Get List Items    css:.layer-list-settings-panel select
+    ${expected}=    Create List    Radio velocity    Optical velocity    Frequency    Vacuum wavelength    Air wavelength    Channel
+    Lists Should Be Equal    ${types}    ${expected}    ignore_order=True
     [Teardown]    Teardown Matching Test
 
 

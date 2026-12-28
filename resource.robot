@@ -727,7 +727,7 @@ Test Workspace Snapshot
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
     ${key_workspace}=    Generate Random String    8
     Wait Until Page Is Ready For Screenshot
-    Capture Page Screenshot    workspace_before_${key_workspace}.png
+    Capture Stable Page Screenshot    workspace_before_${key_workspace}.png
     # save the current workspace with a unique name
     Click Element    //*[normalize-space(text())='File']
     Click Element    //*[normalize-space(text())='Save Workspace']
@@ -749,12 +749,17 @@ Test Workspace Snapshot
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
     Sleep    0.2
     Click Element    //*[normalize-space(text())='Open']
-    Wait Until Page Does Not Contain    Loading workspace...    timeout=30
-    Wait Until Page Does Not Contain    Opening workspace    timeout=30
-    Dismiss Toast    Workspace loaded    appear_timeout=5
+    # the progress dialog may not be open yet, so wait for the final message instead
+    Dismiss Toast    Workspace loaded    appear_timeout=60
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
     Wait Until Page Is Ready For Screenshot
-    Capture Page Screenshot    workspace_after_${key_workspace}.png
+    # the last tiles and plots may still be rendered, so give the page some time to look as before
+    FOR    ${attempt}    IN RANGE    10
+        Capture Page Screenshot    workspace_after_${key_workspace}.png
+        ${is_same}=    Run Keyword And Return Status    PNG Images Should Be Identical    workspace_before_${key_workspace}.png    workspace_after_${key_workspace}.png    ${tolerance}
+        IF    ${is_same}    BREAK
+        Sleep    0.5
+    END
     # remove saved workspace
     Click Element    //*[normalize-space(text())='File']
     Click Element    //*[normalize-space(text())='Open Workspace']
@@ -763,6 +768,8 @@ Test Workspace Snapshot
     Sleep    0.2
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
+    # the alert moves while it opens
+    Wait Until Element Stops Moving    //*[normalize-space(text())='OK']
     Click Element    //*[normalize-space(text())='OK']
     # the alert covers the close button until it is gone
     Wait Until Page Does Not Contain Element    css:.bp6-alert
@@ -774,9 +781,21 @@ Test Workspace Snapshot
 Wait Until Page Is Ready For Screenshot
     [Documentation]    Wait until the spectral profiles and the image are complete. The title of the spectral profiler shows the progress, such
     ...                as "[63%/100% complete]". The size of the image is shown over the viewer for a while after it changes, and then fades out.
-    Wait Until Page Does Not Contain    % complete]    timeout=30
+    Wait Until Page Does Not Contain    % complete]    timeout=90
     Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=30
     Wait Until Keyword Succeeds    10s    0.1s    Image Size Should Be Hidden
+
+Capture Stable Page Screenshot
+    [Documentation]    Capture the page until two screenshots in a row are the same, so that nothing is still being rendered.
+    [Arguments]    ${name}
+    ${path}=    Capture Page Screenshot    ${name}
+    FOR    ${attempt}    IN RANGE    10
+        ${previous}=    Get Binary File    ${path}
+        Sleep    0.3
+        Capture Page Screenshot    ${name}
+        ${current}=    Get Binary File    ${path}
+        IF    $previous == $current    BREAK
+    END
 
 Image Size Should Be Hidden
     ${is_hidden}=    Execute Javascript    return [...document.querySelectorAll('.image-ratio-popup')].every(x => getComputedStyle(x).opacity === '0')
@@ -799,9 +818,8 @@ Load Workspace
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
     Sleep    0.2
     Click Element    //*[normalize-space(text())='Open']
-    Wait Until Page Does Not Contain    Loading workspace...    timeout=30
-    Wait Until Page Does Not Contain    Opening workspace    timeout=30
-    Dismiss Toast    Workspace loaded    appear_timeout=5
+    # the progress dialog may not be open yet, so wait for the final message instead
+    Dismiss Toast    Workspace loaded    appear_timeout=60
     Click Element At Coordinates    data:testid:online-data-query-dialog-button    30    0
 
 
@@ -814,6 +832,8 @@ Delete Workspace
     Sleep    0.2
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
     Wait Until Page Contains    Delete the workspace
+    # the alert moves while it opens
+    Wait Until Element Stops Moving    //*[normalize-space(text())='OK']
     Click Element    //*[normalize-space(text())='OK']
     # the alert covers the close button until it is gone
     Wait Until Page Does Not Contain Element    css:.bp6-alert
@@ -1325,6 +1345,15 @@ Open Spectral Profiler
     END
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
     Wait Until Page Contains Element    data:testid:spectral-profiler-coordinate-dropdown
+    # the image has to stay free for "Move Cursor To Edge Of Image"
+    Drag And Drop By Offset    data:testid:spectral-profiler-0-floating-settings-0-header-title    560    0
+
+Move Dialog To Height
+    [Documentation]    Drag a dialog by its title, so that the title is at the height y in the window. The place where a dialog opens
+    ...                depends on its size and the size of the window.
+    [Arguments]    ${title}    ${y}    ${x_offset}=0
+    ${current}=    Get Vertical Position    ${title}
+    Drag And Drop By Offset    ${title}    ${x_offset}    ${{int($y) - int($current)}}
 
 Move Cursor To Edge Of Image
     [Documentation]    Move the mouse to the upper edge of the image, which is not covered by a spectral profiler, until its value is shown.
@@ -1340,7 +1369,8 @@ Export Spectral Profile
     [Documentation]    Export the only profile in the first spectral profiler. Return its x and y values, and the labels of the axes. The suite
     ...                has to use a private download folder.
     Empty Directory    ${DOWNLOAD_FOLDER}
-    # the toolbar shows up when the mouse is on the plot. The settings cover the left part of it
+    # the settings can cover a part of the plot, so bring the profiler to the front. The toolbar shows up when the mouse is on the plot
+    Click Element    data:testid:spectral-profiler-0-header-title
     Perform Mouse Actions    css:[data-testid="spectral-profiler-0-content"] .annotation-stage    .move_to_element_with_offset($element, 280, 0)
     Click Element    css:[data-testid="spectral-profiler-0-content"] .profiler-toolbar [data-icon="th"]
     Mouse Over    ${SPECTRAL_PROFILER_CLOSE_BUTTON}

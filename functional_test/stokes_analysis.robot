@@ -407,7 +407,7 @@ Smoothing Methods
 
     # Q and U are smoothed first, and then PI and PA are computed from the smoothed Q and U
     Smooth Profiles And Check    Boxcar    Data: (115.27 GHz, Q: 5.25e-1, U: 9.93e-1, PI: 1.12e+0, PA: 31.06)
-    Smooth Profiles And Check    Gaussian    Data: (115.27 GHz, Q: 5.44e-1, U: 8.85e-1, PI: 1.04e+0, PA: 29.22)
+    Smooth Profiles And Check    Gaussian    Data: (115.27 GHz, Q: 5.34e-1, U: 8.74e-1, PI: 1.02e+0, PA: 29.30)
     Smooth Profiles And Check    Hanning    Data: (115.27 GHz, Q: 5.39e-1, U: 8.95e-1, PI: 1.04e+0, PA: 29.47)
     Smooth Profiles And Check    Savitzky-Golay    Data: (115.27 GHz, Q: 5.09e-1, U: 8.35e-1, PI: 9.77e-1, PA: 29.31)
     Smooth Profiles And Check    Binning    Data: (115.27 GHz, Q: 5.25e-1, U: 9.93e-1, PI: 1.12e+0, PA: 31.06)

@@ -87,7 +87,8 @@ Catalog Filtering And Sorting
     Mouse Over    ${VIEWER_DIV}
     # hide MAIN_ID column by setting the toggle to OFF
     Click Element    css:[data-testid="catalog-header-table-switch-2"] + span
-    Test Workspace Snapshot    99.852
+    # the text of number fields can shift by a fraction of a pixel, which changes about 0.15% of the page
+    Test Workspace Snapshot    99.84
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -222,7 +223,8 @@ Catalog Rendering As Image Overlay With Column Mapping
     PNG Two Pixels Should Not Have Matched RGBA    check_${key}.png    454,114,64,69
 
     # test workspace
-    Test Workspace Snapshot    99.852
+    # the text of number fields can shift by a fraction of a pixel, which changes about 0.15% of the page
+    Test Workspace Snapshot    99.84
 
     # remove the catalog image overlay by clicking the reset button
     Click Element    ${CATALOG_WIDGET_RESET_BUTTON}
@@ -407,7 +409,8 @@ Linked Catalog Visualization
     Sleep    0.2
     Capture Element Screenshot    data:testid:catalog-histogram-plot    check_histogram_selected_${key}.png
 
-    # test workspace
+    # test workspace. This can fail because of an issue of CARTA: the workspace has the position to which the catalog table is
+    # scrolled, but the table often starts at the first row after the workspace is opened
     Test Workspace Snapshot    99.855
 
     # close the catalog histogram plot widget
@@ -423,7 +426,10 @@ Linked Catalog Visualization
     Capture Element Screenshot    css:[class*="catalog-overlay-data-container"]    check_table_selected_${key}.png
 
     Click Element    ${CATALOG_WIDGET_RESET_BUTTON}
-    Element Should Contain    data:testid:filterable-table-0-1    1.2400000095367432
+    Wait Until Element Contains    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    of total 20000 entries
+    # the table was scrolled to the selected sources, and stays scrolled. Only the visible rows are in the page
+    Execute Javascript    document.querySelectorAll('[class*="catalog-overlay-data-container"] .bp6-table-quadrant-scroll-container').forEach(table => {table.scrollTop = 0})
+    Wait Until Element Contains    data:testid:filterable-table-0-1    1.2400000095367432
     Capture Element Screenshot    css:[class*="catalog-overlay-data-container"]    check_table_reset_${key}.png
     Capture Element Screenshot    ${VIEWER_DIV}    check_image_overlay_reset_${key}.png
 
@@ -527,7 +533,8 @@ Catalog Rendering As Image Overlay With Angular Size Mapping
     Remove Files    check_diameter_${key}.png    check_radius_${key}.png    check_full_fov_${key}.png
 
     # test workspace
-    Test Workspace Snapshot    99.852
+    # the text of number fields can shift by a fraction of a pixel, which changes about 0.15% of the page
+    Test Workspace Snapshot    99.84
 
     [Teardown]    Kill carta_backend And Close Browser
 
@@ -993,7 +1000,7 @@ Workspace With Catalog
     [Teardown]    Teardown Load Image Test
 
 Filters In Scientific Notation
-    [Documentation]    This test fails because of an issue of CARTA: the letter "e" is removed from the number after an operator, so "<1e0" is used as "<10", and ">1.5e1" as ">1.51".
+    [Documentation]    An operator can be followed by a number in scientific notation, such as "<1e0" and ">1.5e1".
     [Setup]    Setup Generated Image Test
     Load Sky Image
     ${values}=    Evaluate    [index / 2 for index in range(40)]

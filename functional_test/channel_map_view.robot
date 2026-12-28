@@ -172,7 +172,8 @@ Channel Map View - active channel switching
     ${result}=    Convert To Integer    ${ch_index}
     Should Be True    ${result} == 112
 
-    Capture Element Screenshot    ${VIEWER_DIV}    check2_${key}.png
+    # the colors change again when the histogram of the new channel arrives
+    Wait Until Keyword Succeeds    15s    0.5s    Captured Viewer Should Have Pixel    check2_${key}.png    655,277,44,160,44,255
 
     Set Selenium Speed    0
     # check active channel highlight box
@@ -725,6 +726,12 @@ Channel Map In Workspace
 
 
 *** Keywords ***
+Captured Viewer Should Have Pixel
+    [Documentation]    Capture the viewer, and compare a pixel: x, y, and RGBA.
+    [Arguments]    ${name}    ${pixel}
+    Capture Element Screenshot    ${VIEWER_DIV}    ${name}
+    PNG Pixel XY Should Match RGBA    ${name}    ${pixel}
+
 Setup Channel Map Test
     [Documentation]    The generated cubes and the settings of CARTA are in private folders.
     Setup Generated Image Test

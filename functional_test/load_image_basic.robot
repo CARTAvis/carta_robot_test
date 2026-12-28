@@ -256,7 +256,7 @@ Load CASA concatenated image
 Load Axes-Swapped Cubes
     [Setup]    Setup carta_backend And Open Browser To CARTA    
     Load Initial Image    gaussian_array_large_1032.image
-    # enable gridline rendering
+    # enable gridline rendering. The setting stays for the images that are loaded later
     Mouse Over    ${VIEWER_DIV}
     Click Element    css:#image-panel-0-0 [data-testid="grid-button"]
     # make grid line thicker
@@ -289,9 +289,7 @@ Load Axes-Swapped Cubes
     Set Selenium Speed    ${DELAY}
 
     Load Image    gaussian_array_large_GALACTIC_0213.image
-    # enable gridline rendering
     Mouse Over    ${VIEWER_DIV}
-    Click Element    css:#image-panel-0-0 [data-testid="grid-button"]
     Element Text Should Be   css:[data-testid="animator-slider"] label    Channel
     # switch to a different Stokes (Q)
     Click Element    ${ANIMATOR_POLARIZATION_RADIO_BUTTON}
@@ -313,9 +311,7 @@ Load Axes-Swapped Cubes
     Set Selenium Speed    ${DELAY}
 
     Load Image    gaussian_array_large_1230.image
-    # enable gridline rendering
     Mouse Over    ${VIEWER_DIV}
-    Click Element    css:#image-panel-0-0 [data-testid="grid-button"]
     Element Text Should Be   css:[data-testid="animator-slider"] label    RA
     # switch to a different RA
     Click Element    ${ANIMATOR_SLIDER}
@@ -339,9 +335,7 @@ Load Axes-Swapped Cubes
     Set Selenium Speed    ${DELAY}
 
     Load Image    gaussian_array_large_3021.image
-    # enable gridline rendering
     Mouse Over    ${VIEWER_DIV}
-    Click Element    css:#image-panel-0-0 [data-testid="grid-button"]
     Element Text Should Be   css:[data-testid="animator-slider"] label    DEC
     # switch to a different DEC
     Click Element    ${ANIMATOR_SLIDER}
@@ -365,9 +359,7 @@ Load Axes-Swapped Cubes
     Set Selenium Speed    ${DELAY}
 
     Load Image    gaussian_array_large_GALACTIC_2031.image
-    # enable gridline rendering
     Mouse Over    ${VIEWER_DIV}
-    Click Element    css:#image-panel-0-0 [data-testid="grid-button"]
     Element Text Should Be   css:[data-testid="animator-slider"] label    GLAT
     # switch to a different GLAT
     Click Element    ${ANIMATOR_SLIDER}
@@ -391,9 +383,7 @@ Load Axes-Swapped Cubes
     Set Selenium Speed    ${DELAY}
 
     Load Image    gaussian_array_large_GALACTIC_3102.image
-    # enable gridline rendering
     Mouse Over    ${VIEWER_DIV}
-    Click Element    css:#image-panel-0-0 [data-testid="grid-button"]
     Element Text Should Be   css:[data-testid="animator-slider"] label    GLON
     # switch to a different GLON
     Click Element    ${ANIMATOR_SLIDER}
@@ -699,8 +689,8 @@ Images In URL
 
 
 Missing File In URL
-    [Documentation]    CARTA does not load the images after the missing one, and it changes the zoom to fit again and again. The file browser
-    ...                loads the other images, see "Select Several Files" in load_image_advanced.robot.
+    [Documentation]    The images after the missing one should be loaded. The file browser does the same, see "Select Several Files" in
+    ...                load_image_advanced.robot.
     [Setup]    Setup Load Image Test
     Open URL    http://${SERVER}/?folder=${INITIAL_IMAGE_FOLDER}&files=disk_0.fits,missing.fits,disk_1.fits
     Alert Should Be    Error loading file: File missing.fits does not exist.

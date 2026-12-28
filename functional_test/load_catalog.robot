@@ -240,7 +240,8 @@ Fetch SIMBAD Catalog And Visualize
     Click Element    data:testid:catalog-query-mirror-select-button
     # set search radius
     Click Element    //button[contains(., "Set to viewer")]
-    Element Attribute Value Should Be    data:testid:catalog-query-search-radius-input    value    0.8045196532714395
+    # the largest distance on the sky from the center of the view to its corners
+    Element Attribute Value Should Be    data:testid:catalog-query-search-radius-input    value    0.7947135770010112
     # set search center
     Click Element    data:testid:catalog-query-reset-center-button
     Element Attribute Value Should Be    data:testid:catalog-query-center-x-input    value    7:08:30.8601970197

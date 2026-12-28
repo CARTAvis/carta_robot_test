@@ -50,11 +50,11 @@ ${DIFFERENT_MATCH_RATE}    99.7 60
 # the row 3 in the second channel
 @{ROW_3_CHANNEL_1}    -9.5093725249e-03    -2.1591806784e-02    -1.9111613929e-01    1.1320772022e-01    -1.1587724835e-01    -1.4546337724e-01
 ...    -4.3029786320e-04    6.9845817983e-02    2.0001879334e-01    2.1793118119e-01    -2.7278661728e-02
-# the row 3 with smoothing. The pixels at the borders are left out, since the kernels are not complete there
+# the row 3 with smoothing. The pixels at the borders are left out, since the kernels are not complete there. The Gaussian
+# kernel covers 4 sigma on each side, so only three pixels are left
 @{ROW_3_BOXCAR_3}    6.8475152676e-02    3.1148099961e-02    8.4643205628e-03    -4.3808783715e-03    6.4638294280e-03    6.9919576248e-03
 ...    4.9539056917e-02    3.8431627831e-02    5.5782953432e-02
-@{ROW_3_GAUSSIAN}    7.8382104306e-02    2.1256976312e-02    5.8450043553e-03    6.3803195054e-03    -5.8899789026e-03    1.0418795506e-02
-...    5.0995300419e-02    4.3088007330e-02    4.4610530537e-02
+@{ROW_3_GAUSSIAN}    6.5583664575e-03    -2.2281484441e-03    1.5671304492e-02
 @{ROW_3_HANNING}    8.2405521069e-02    1.7239987617e-02    4.7812461853e-03    1.0750663234e-02    -1.0907114483e-02    1.1810504831e-02
 ...    5.1586710848e-02    4.4979058788e-02    4.0073179873e-02
 @{ROW_3_BINNING}    1.1495490372e-01    -1.5376163181e-02    -3.4373290837e-03    4.1997909546e-02    2.8782605426e-02
@@ -703,7 +703,7 @@ Two Widgets Restored From Workspace
 
 
 Smoothed Value Of Point Region In Y Profile
-    [Documentation]    The smoothed value should be the one at the Y coordinate of the region. CARTA uses the X coordinate instead.
+    [Documentation]    The smoothed value should be the one at the Y coordinate of the region, not at its X coordinate.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    image_IQU.fits
     Create Point Region    5    3
@@ -716,7 +716,7 @@ Smoothed Value Of Point Region In Y Profile
 
 
 Mean And RMS Of Zoomed Y Profile
-    [Documentation]    Only the pixels in the plot should count. The image has 640 x 800 pixels, and CARTA limits the lower end of the range to 640.
+    [Documentation]    Only the pixels in the plot should count. The image has 640 x 800 pixels, and the plot is zoomed to pixels above 640.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    M17_SWex.fits
     Create Point Region    267    660
@@ -729,7 +729,7 @@ Mean And RMS Of Zoomed Y Profile
 
 
 Unit Of Selected Polarization Of Line Region
-    [Documentation]    The unit should be the same as for a point region. CARTA shows the unit of the image instead.
+    [Documentation]    The unit should be the same as for a point region, not the unit of the image.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    image_IQU.fits
     Create Line Region    0    5    10    5
@@ -741,7 +741,7 @@ Unit Of Selected Polarization Of Line Region
 
 
 Export Profile Of Fixed Image
-    [Documentation]    The file should name the image of the profile. CARTA uses the name of the active image instead.
+    [Documentation]    The file should name the image of the profile, not the active image.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    image_IQU.fits
     Create Point Region    5    3
