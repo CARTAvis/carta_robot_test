@@ -146,15 +146,15 @@ Creating Regions And Export As Region Files
 
     # export as region files
     Set Selenium Speed    ${DELAY}
-    ${system}=    Evaluate    platform.system()    platform
     
-    # delete region files from previous tests if any
-    Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel.reg    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world.reg
+    # unique names, since the folder of the images is shared with other test runs
+    ${KEY}=    Generate Random String    8
+    Set Test Variable    ${KEY}
 
     # save as a crtf region file in world coordinate
     Click Element    //*[contains(text(), "File")]
     Click Element    //*[contains(text(), "Export Regions")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_world.crtf
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_world_${KEY}.crtf
     Click Element    //*[contains(text(), "Export regions")]
 
     # save as a crtf region file in pixel coordinate
@@ -162,7 +162,7 @@ Creating Regions And Export As Region Files
     Click Element    //*[contains(text(), "Export Regions")]
     Click Element    //*[contains(text(), "World")]
     Click Element    //*[contains(text(), "Pixel coordinates")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_pixel.crtf
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_pixel_${KEY}.crtf
     Click Element    //*[contains(text(), "Export regions")]
 
     # save as a ds9 region file in pixel coordinate
@@ -170,7 +170,7 @@ Creating Regions And Export As Region Files
     Click Element    //*[contains(text(), "Export Regions")]
     Click Element    data:testid:export-region-file-type-dropdown
     Click Element    //*[contains(text(), "DS9 region file")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_pixel.reg
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_pixel_${KEY}.reg
     Click Element    //*[contains(text(), "Export regions")]
 
     # save as a ds9 region file in world coordinate
@@ -178,29 +178,28 @@ Creating Regions And Export As Region Files
     Click Element    //*[contains(text(), "Export Regions")]
     Click Element    //*[contains(text(), "Pixel")]
     Click Element    //*[contains(text(), "World coordinates")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_world.reg
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_region_world_${KEY}.reg
     Click Element    //*[contains(text(), "Export regions")]
 
     # compare generated regions files with snapshot region files
     Set Selenium Speed    0
-    ${test_world_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world.crtf
+    ${test_world_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world_${KEY}.crtf
     ${snapshot_world_crtf} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_region_world.crtf
     Should Be Equal As Strings    ${test_world_crtf}    ${snapshot_world_crtf}
 
-    ${test_pixel_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel.crtf
+    ${test_pixel_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel_${KEY}.crtf
     ${snapshot_pixel_crtf} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_region_pixel.crtf
     Should Be Equal As Strings    ${test_pixel_crtf}    ${snapshot_pixel_crtf}
 
-    ${test_pixel_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel.reg
+    ${test_pixel_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel_${KEY}.reg
     ${snapshot_pixel_ds9} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_region_pixel.reg
     Should Be Equal As Strings    ${test_pixel_ds9}    ${snapshot_pixel_ds9}
 
-    ${test_world_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world.reg
+    ${test_world_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world_${KEY}.reg
     ${snapshot_world_ds9} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_region_world.reg
     Should Be Equal As Strings    ${test_world_ds9}    ${snapshot_world_ds9}
 
-    Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_pixel.reg    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_world.reg
-    [Teardown]    Kill carta_backend And Close Browser
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_region_*_${KEY}.*
 
 
 Shared Region And Region Inheritance
@@ -467,7 +466,7 @@ Manipulating Multiple Regions
     PNG Pixel XY Should Match RGBA    check_delete_a_region_${key}.png    537,336,19,124,189,255
     PNG Pixel XY Should Match RGBA    check_delete_a_region_${key}.png    537,286,255,255,255,255
 
-    Remove Files    check_multi-selected_regions_${key}.png    check_multi-selected_regions_config_changed_${key}.png    check_multi-selected_regions_locked_${key}.png    check_multi-selected_regions_semi_hidden_${key}.png    check_multi-selected_regions_copied_pasted_${key}.png    check_multi-selected_region_moved_${key}.png_moved_${key}.png    check_delete_a_region_${key}.png
+    Remove Files    check_multi-selected_regions_${key}.png    check_multi-selected_regions_config_changed_${key}.png    check_multi-selected_regions_locked_${key}.png    check_multi-selected_regions_semi_hidden_${key}.png    check_multi-selected_regions_copied_pasted_${key}.png    check_multi-selected_region_moved_${key}.png    check_delete_a_region_${key}.png
     
     # test workspace snapshot
     Test Workspace Snapshot
@@ -577,13 +576,14 @@ Region Control Point Keyboard Interaction
     Click Element At Coordinates    ${VIEWER_DIV}    -27    -30
     # rotate
     Repeat Keyword    10    Press Keys    None    ARROW_LEFT
-    Capture Element Screenshot    ${VIEWER_DIV}    check.png
+    ${key}=    Generate Random String    8
+    Capture Element Screenshot    ${VIEWER_DIV}    check_control_point_${key}.png
 
     # verify screenshot
-    PNG Pixel XY Should Match RGBA    check.png    343,205,0,124,187,255
-    PNG Pixel XY Should Match RGBA    check.png    320,306,255,255,255,255
+    PNG Pixel XY Should Match RGBA    check_control_point_${key}.png    343,205,0,124,187,255
+    PNG Pixel XY Should Match RGBA    check_control_point_${key}.png    320,306,255,255,255,255
     
-    Remove Files    check.png
+    Remove Files    check_control_point_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 
 Export And Import Of Regions

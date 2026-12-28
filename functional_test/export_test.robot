@@ -26,7 +26,7 @@ ${SETTING}    //*[contains(@class, "image-view-settings")]//*[@role="tabpanel" a
 
 *** Test Cases ***
 Export as TSV or TXT
-    [Setup]    Setup carta_backend And Open Browser To CARTA
+    [Setup]    Run Keywords    Use Private Download Folder    AND    Setup carta_backend And Open Browser To CARTA
     Load Initial Image   M17_SWex.fits
     # create an ellipse region
     Click Element    data:testid:ellipse-region-shortcut-button
@@ -53,9 +53,6 @@ Export as TSV or TXT
     ${year}=     Get Current Date    result_format=%Y
     ${month}=    Get Current Date    result_format=%m
     ${day}=      Get Current Date    result_format=%d
-    # remove matched tsv/txt files in the download folder
-    Remove Files    ${DOWNLOAD_FOLDER}/*-${year}-${month}-${day}-*.tsv
-    Remove Files    ${DOWNLOAD_FOLDER}/*-${year}-${month}-${day}-*.txt
 
     # spectral profiler
     Click Element    id:SpectralProfilerButton
@@ -458,7 +455,7 @@ Export as TSV or TXT
     Remove Files    ${filepath}
     Set Selenium Speed    ${DELAY}            
 
-    [Teardown]    Kill carta_backend And Close Browser
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Private Download Folder
 
 Render Config Histogram Data
     [Documentation]    Every bin must agree with the pixels of the shown channel.

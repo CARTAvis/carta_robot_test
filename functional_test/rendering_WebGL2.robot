@@ -576,6 +576,7 @@ Tile Rendering with Different MIP
 
 
 Webglreport Test
+    ${key}=    Generate Random String    8
     Set Selenium Speed    ${DELAY}
     ${platform}=    Evaluate    sys.platform    sys
     IF    '${platform}' == 'darwin'
@@ -600,17 +601,17 @@ Webglreport Test
     Go To    https://webglreport.com/?v\=1
     Wait Until Page Contains    WebGL
     Page Should Contain    This browser supports WebGL 1
-    Capture Page Screenshot    WebGL1.png
+    Capture Page Screenshot    WebGL1_${key}.png
     Go To    https://webglreport.com/?v\=2
     Wait Until Page Contains    WebGL
     Page Should Contain    This browser supports WebGL 2
-    Capture Page Screenshot    WebGL2.png
+    Capture Page Screenshot    WebGL2_${key}.png
     # check screenshots for WebGL support
-    PNG Pixel XY Should Match RGBA    WebGL1.png    400,150,0,169,0,255
-    PNG Pixel XY Should Match RGBA    WebGL2.png    400,150,0,169,0,255
+    PNG Pixel XY Should Match RGBA    WebGL1_${key}.png    400,150,0,169,0,255
+    PNG Pixel XY Should Match RGBA    WebGL2_${key}.png    400,150,0,169,0,255
 
-    Remove Files    WebGL1.png    WebGL2.png
-    Close Browser
+    Remove Files    WebGL1_${key}.png    WebGL2_${key}.png
+    [Teardown]    Close Browser
 
 
 Raster Scaling Functions

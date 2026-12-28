@@ -870,8 +870,9 @@ Creating Annotations And Export As Region Files
     Click Element    data:testid:annotation-shortcut-dropdown-ruler
     Drag And Drop By Offset    ${VIEWER_DIV}    -90    45
 
-    # delete region files from previous tests if any
-    Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.reg    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.reg
+    # unique names, since the folder of the images is shared with other test runs
+    ${KEY}=    Generate Random String    8
+    Set Test Variable    ${KEY}
 
     # save as a crtf region file in world coordinate
     Click Element    //*[contains(text(), "File")]
@@ -879,7 +880,7 @@ Creating Annotations And Export As Region Files
     # not including vector and text due to CI
     Click Element    //*[contains(text(), "Annotation 7")]
     Click Element    //*[contains(text(), "Annotation 8")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_world.crtf
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_world_${KEY}.crtf
     Click Element    //*[contains(text(), "Export regions")]
 
     # save as a crtf region file in pixel coordinate
@@ -890,7 +891,7 @@ Creating Annotations And Export As Region Files
     Click Element    //*[contains(text(), "Annotation 8")]
     Click Element    //*[contains(text(), "World")]
     Click Element    //*[contains(text(), "Pixel coordinates")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_pixel.crtf
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_pixel_${KEY}.crtf
     Click Element    //*[contains(text(), "Export regions")]
 
     # save as a ds9 region file in pixel coordinate
@@ -901,7 +902,7 @@ Creating Annotations And Export As Region Files
     Click Element    //*[contains(text(), "Annotation 8")]
     Click Element    data:testid:export-region-file-type-dropdown
     Click Element    //*[contains(text(), "DS9 region file")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_pixel.reg
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_pixel_${KEY}.reg
     Click Element    //*[contains(text(), "Export regions")]
 
     # save as a ds9 region file in world coordinate
@@ -912,29 +913,28 @@ Creating Annotations And Export As Region Files
     Click Element    //*[contains(text(), "Annotation 8")]
     Click Element    //*[contains(text(), "Pixel")]
     Click Element    //*[contains(text(), "World coordinates")]
-    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_world.reg
+    Input Text    //input[@placeholder="Enter file name"]    e2e_check_annotation_world_${KEY}.reg
     Click Element    //*[contains(text(), "Export regions")]
 
     # compare generated regions files with snapshot region files
     Set Selenium Speed    0
-    ${test_world_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.crtf
+    ${test_world_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world_${KEY}.crtf
     ${snapshot_world_crtf} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_annotation_world.crtf
     Should Be Equal As Strings    ${test_world_crtf}    ${snapshot_world_crtf}
 
-    ${test_pixel_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.crtf
+    ${test_pixel_crtf} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel_${KEY}.crtf
     ${snapshot_pixel_crtf} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_annotation_pixel.crtf
     Should Be Equal As Strings    ${test_pixel_crtf}    ${snapshot_pixel_crtf}
 
-    ${test_pixel_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.reg
+    ${test_pixel_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel_${KEY}.reg
     ${snapshot_pixel_ds9} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_annotation_pixel.reg
     Should Be Equal As Strings    ${test_pixel_ds9}    ${snapshot_pixel_ds9}
 
-    ${test_world_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.reg
+    ${test_world_ds9} =    Get File    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world_${KEY}.reg
     ${snapshot_world_ds9} =    Get File    ${SNAPSHOT_FOLDER}/e2e_check_annotation_world.reg
     Should Be Equal As Strings    ${test_world_ds9}    ${snapshot_world_ds9}
 
-    Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.crtf    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_pixel.reg    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_world.reg
-    [Teardown]    Kill carta_backend And Close Browser
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Files    ${INITIAL_IMAGE_FOLDER}/e2e_check_annotation_*_${KEY}.*
 
 Text Annotation
     [Documentation]    Check the size, the font, the alignment and the angle of a text on the image. The box of a text has a size in pixels of the screen, and the

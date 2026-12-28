@@ -173,7 +173,7 @@ Spectral Profile Visualization From Multiple Statistics
     # test workspace snapshot
     Drag And Drop By Offset    data:testid:spectral-profiler-0-header-title    0    300
     Mouse Over    ${VIEWER_DIV}
-    Test Workspace Snapshot    99.646    # due to fading size info in the viewer
+    Test Workspace Snapshot
 
     [Teardown]    Kill carta_backend And Close Browser
 
@@ -1441,7 +1441,7 @@ Two Widgets Restored From Workspace
     Selection In Spectral Profiler Should Be    polarization    Stokes U
     Use Spectral Profiler Widget    0
     Selection In Spectral Profiler Should Be    polarization    Stokes Q,Stokes U
-    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove File    %{HOME}/.carta/config/workspaces/tmp_${KEY}*
+    [Teardown]    Run Keywords    Kill carta_backend And Close Browser    AND    Remove Saved Workspace    ${KEY}
 
 
 
