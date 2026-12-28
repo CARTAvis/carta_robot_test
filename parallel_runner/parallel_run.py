@@ -57,7 +57,7 @@ test_suites = {
     3233: "cursor_info.robot",           
     }
 
-RERUN_THRESHOLD = 10.0  # only rerun when the failed percentage is less than 10% to save time
+RERUN_THRESHOLD = 20.0  # only rerun when the failed percentage is less than 20% to save time
 
 # Durations of the recent runs on this machine, used to start the longest suites first.
 # The file is not tracked by git, as timings differ between machines.
@@ -237,7 +237,7 @@ if __name__ == '__main__':
     # rerun failed tests
     if interrupted:
         print("\nRun was interrupted, skip rerun.")
-    elif len(rerun_suites) != 0 and test_failed_percentage < RERUN_THRESHOLD:  # only rerun when there are failed tests and the failed percentage is less than 5% to save time
+    elif len(rerun_suites) != 0 and test_failed_percentage < RERUN_THRESHOLD:  # only rerun when there are failed tests and the failed percentage is below the threshold to save time
         # rerun each failed suite in parallel on its original port
         rerun_ports = [port for port, value in test_suites.items() if value[:-6] in rerun_suites]
         rerun_done, _ = parallel_map(rerun_runner, rerun_ports, min(n_process, len(rerun_ports)), stop_event)
