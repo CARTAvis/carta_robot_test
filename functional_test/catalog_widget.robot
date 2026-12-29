@@ -40,23 +40,23 @@ Catalog Filtering And Sorting
 
     # check the context in the filtering info field and the context in the lower table
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of 1732 filtered entries. Total 100000 entries
-    Element Should Contain    data:testid:filterable-table-0-1    50.060001373291016
+    Element Text Should Be    data:testid:filterable-table-0-1    50.060001373291016
     Element Should Contain    data:testid:filterable-table-0-2    COSMOS 1611507
     Element Should Contain    data:testid:filterable-table-0-3    Galaxy
     # workaround for Blueprint Table: two duplicated tables are created, and only the second one is interactable
     Click Element    (//label[@data-testid="filterable-table-header-1"])[2]
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of 1732 filtered entries. Total 100000 entries
-    Element Should Contain    data:testid:filterable-table-0-1    50.060001373291016
+    Element Text Should Be    data:testid:filterable-table-0-1    50.060001373291016
     Element Should Contain    data:testid:filterable-table-0-2    COSMOS 1611507
     Element Should Contain    data:testid:filterable-table-0-3    Galaxy
     Click Element     (//label[@data-testid="filterable-table-header-1"])[2]
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of 1732 filtered entries. Total 100000 entries
-    Element Should Contain    data:testid:filterable-table-0-1    99.9800033569336
+    Element Text Should Be    data:testid:filterable-table-0-1    99.9800033569336
     Element Should Contain    data:testid:filterable-table-0-2    COSMOS 1612741
     Element Should Contain    data:testid:filterable-table-0-3    Galaxy
     Click Element     (//label[@data-testid="filterable-table-header-2"])[2]
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of 1732 filtered entries. Total 100000 entries
-    Element Should Contain    data:testid:filterable-table-0-1    54.189998626708984
+    Element Text Should Be    data:testid:filterable-table-0-1    54.189998626708984
     Element Should Contain    data:testid:filterable-table-0-2    2MASS J09583283+0144413
     Element Should Contain    data:testid:filterable-table-0-3    Star
 
@@ -69,7 +69,7 @@ Catalog Filtering And Sorting
 
     # check the context in the filtering info field and the context in the lower table
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of 60 filtered entries. Total 100000 entries
-    Element Should Contain    data:testid:filterable-table-0-1    29.3799991607666
+    Element Text Should Be    data:testid:filterable-table-0-1    29.3799991607666
     Element Should Contain    data:testid:filterable-table-0-2    SNLS 07D2kh
     Element Should Contain    data:testid:filterable-table-0-3    SN
 
@@ -79,7 +79,7 @@ Catalog Filtering And Sorting
 
     # check the context in the filtering info field and the context in the lower table
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 2 of 2 filtered entries. Total 100000 entries
-    Element Should Contain    data:testid:filterable-table-0-1    58.400001525878906
+    Element Text Should Be    data:testid:filterable-table-0-1    58.400001525878906
     Element Should Contain    data:testid:filterable-table-0-2    [RRS2014] COS12Rea
     Element Should Contain    data:testid:filterable-table-0-3    SN
 
@@ -112,31 +112,31 @@ Catalog Column Show And Hide
     Click Element    css:[data-testid="catalog-header-table-switch-2"] + span
     # check the context in the lower table
     Element Should Contain    data:testid:filterable-table-0-0    Galaxy
-    Element Should Contain    data:testid:filterable-table-0-1    150.116684
-    Element Should Contain    data:testid:filterable-table-0-2    2.235136
+    Element Text Should Be    data:testid:filterable-table-0-1    150.116684
+    Element Text Should Be    data:testid:filterable-table-0-2    2.235136
     Element Should Contain    data:testid:filterable-table-0-3    NaN
 
     # show ANG_DIST column by setting the toggle to ON
     Click Element    css:[data-testid="catalog-header-table-switch-1"] + span
     # check the context in the lower table
-    Element Should Contain    data:testid:filterable-table-0-0    1.2400000095367432
+    Element Text Should Be    data:testid:filterable-table-0-0    1.2400000095367432
     Element Should Contain    data:testid:filterable-table-0-1    Galaxy
-    Element Should Contain    data:testid:filterable-table-0-2    150.116684
-    Element Should Contain    data:testid:filterable-table-0-3    2.235136
+    Element Text Should Be    data:testid:filterable-table-0-2    150.116684
+    Element Text Should Be    data:testid:filterable-table-0-3    2.235136
 
     # show TYPED_ID column by setting the toggle to ON
     Click Element    css:[data-testid="catalog-header-table-switch-0"] + span
     # check the context in the lower table
     Element Should Contain    data:testid:filterable-table-0-0    ${EMPTY}
-    Element Should Contain    data:testid:filterable-table-0-1    1.2400000095367432
+    Element Text Should Be    data:testid:filterable-table-0-1    1.2400000095367432
     Element Should Contain    data:testid:filterable-table-0-2    Galaxy
-    Element Should Contain    data:testid:filterable-table-0-3    150.116684
+    Element Text Should Be    data:testid:filterable-table-0-3    150.116684
 
     # show MAIN_ID column by setting the toggle to ON
     Click Element    css:[data-testid="catalog-header-table-switch-2"] + span
     # check the context in the lower table
     Element Should Contain    data:testid:filterable-table-0-0    ${EMPTY}
-    Element Should Contain    data:testid:filterable-table-0-1    1.2400000095367432
+    Element Text Should Be    data:testid:filterable-table-0-1    1.2400000095367432
     Element Should Contain    data:testid:filterable-table-0-2    ZFOURGE COSMOS  5366
     Element Should Contain    data:testid:filterable-table-0-3    Galaxy    
     [Teardown]    Kill carta_backend And Close Browser
@@ -421,7 +421,7 @@ Linked Catalog Visualization
 
     #Sleep    1
     # check the context in the catalog table
-    Element Should Contain    data:testid:filterable-table-192-1    41.5099983215332
+    Element Text Should Be    data:testid:filterable-table-192-1    41.5099983215332
     Capture Element Screenshot    ${VIEWER_DIV}    check_image_overlay_selected_${key}.png
     Capture Element Screenshot    css:[class*="catalog-overlay-data-container"]    check_table_selected_${key}.png
 
@@ -943,6 +943,31 @@ Scatter Plot Of Catalog Columns
     END
     [Teardown]    Run Keywords    Teardown Load Image Test    AND    Remove Private Download Folder
 
+Lasso Selection In Scatter Plot
+    [Documentation]    Draw an area in the shape of an L around some points. The points between its two arms are not selected.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    # 8 x 5 points, one unit apart
+    Load Sky Catalog    plot.vot    ${GRID}    ${{['x double', 'y double']}}    ${{[(index % 8, index // 8) for index in range(40)]}}
+    Dock Catalog Widget
+    Plot Catalog
+    Select In Dropdown    catalog-rendering-type-dropdown    2D scatter
+    Select In Dropdown    catalog-rendering-column-x-dropdown    x
+    Select In Dropdown    catalog-rendering-column-y-dropdown    y
+    Plot Catalog
+    Wait Until Page Contains Element    ${SCATTER_PLOT}
+    Mouse Over    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Capture Element Screenshot    ${SCATTER_PLOT}    ${TEST_FOLDER}/plot.png
+    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${POINT_COLOR}
+    Skip If    $bounds is None    The position of the points is unknown without pixel testing.
+    Mouse Over    ${SCATTER_PLOT}
+    Click Element    data:testid:catalog-scatter-lasso-button
+    ${corners}=    Evaluate    [(0.5, 0.5), (5.5, 0.5), (5.5, 1.5), (2.5, 1.5), (2.5, 3.5), (0.5, 3.5), (0.5, 0.5)]
+    Draw In Plot    ${bounds}    ${{[(x / 7, y / 4) for x, y in $corners]}}
+    Close Catalog Plot
+    Selected Sources Should Be    9    10    11    12    13    17    18    25    26
+    [Teardown]    Teardown Load Image Test
+
 Histogram Of Catalog Column
     [Documentation]    Check the number of sources in each bin, the statistics, and the selection of the sources of a bar.
     [Setup]    Setup Generated Image Test
@@ -1175,6 +1200,15 @@ Drag In Plot
     ${y1}    ${y2}=    Evaluate    [round(${bottom} - point[1] * (${bottom} - ${top}) - ${height} / 2) for point in ($start, $end)]
     Perform Mouse Actions    ${SCATTER_PLOT}
     ...    .move_to_element_with_offset($element, ${x1}, ${y1}).click_and_hold().move_by_offset(5, -5).move_by_offset(${{${x2} - ${x1} - 5}}, ${{${y2} - ${y1} + 5}}).release()
+
+Draw In Plot
+    [Documentation]    Drag the mouse along the points. Their coordinates are fractions of the plot area, from the lower left.
+    [Arguments]    ${bounds}    ${points}
+    ${left}    ${top}    ${right}    ${bottom}=    Set Variable    ${bounds}
+    ${width}    ${height}=    Get Element Size    ${SCATTER_PLOT}
+    ${pixels}=    Evaluate    [(round(${left} + x * (${right} - ${left}) - ${width} / 2), round(${bottom} - y * (${bottom} - ${top}) - ${height} / 2)) for x, y in $points]
+    ${moves}=    Evaluate    ''.join(f'.move_by_offset({b[0] - a[0]}, {b[1] - a[1]})' for a, b in zip($pixels, $pixels[1:]))
+    Perform Mouse Actions    ${SCATTER_PLOT}    .move_to_element_with_offset($element, *${pixels}[0]).click_and_hold()${moves}.release()
 
 Hover Over Bin
     [Documentation]    The bars fill the whole width of the plot area.

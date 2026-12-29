@@ -2,7 +2,7 @@
 
 The other pixel checks start a Python process for each pixel. These keywords run in the robot process, so a test can
 check a row of pixels, or a whole screenshot, without that cost. Like the other pixel checks, they do nothing if
-${PIXEL_TESTING} is not True.
+${PIXEL_TESTING} is not True, and the test is shown as skipped then.
 """
 import math
 
@@ -15,7 +15,7 @@ from robot.libraries.BuiltIn import BuiltIn
 def _is_disabled():
     if str(BuiltIn().get_variable_value("${PIXEL_TESTING}")) == "True":
         return False
-    logger.info("Pixel testing is disabled.", also_console=True)
+    BuiltIn().run_keyword("Leave Out Pixel Check")
     return True
 
 
@@ -104,6 +104,31 @@ def blocks_in_row_should_have_sizes(
         raise AssertionError(
             f"Widths of the blocks in row {y} of {image} should be {expected.round(1).tolist()}, but are {actual.tolist()}"
         )
+
+
+def vectors_should_have_angles(image, color, vectors, radius=6, tolerance=12):
+    """Check the directions of lines without arrows. Each item of ``vectors`` is the center x and y in the screenshot, and the angle in
+    degrees from the top through the left side, as a position angle is on the sky. The direction with the most pixels of the color
+    within ``radius`` from the center is compared."""
+    if _is_disabled():
+        return
+    mask = _mask(image, color, 60)
+    angles = np.arange(180)
+    steps = np.arange(-float(radius), float(radius) + 0.25, 0.5)
+    x_offsets, y_offsets = -np.sin(np.radians(angles))[:, None] * steps, -np.cos(np.radians(angles))[:, None] * steps
+    wrong, differences = [], []
+    for x, y, angle in vectors:
+        scores = mask[np.rint(y + y_offsets).astype(int), np.rint(x + x_offsets).astype(int)].mean(axis=1)
+        best = angles[scores >= scores.max() - 0.04]
+        # the mean of directions, for which 0 and 180 degrees are the same
+        actual = np.degrees(np.angle(np.exp(2j * np.radians(best)).mean())) / 2
+        difference = (actual - angle + 90) % 180 - 90
+        differences.append(difference)
+        if scores.max() < 0.8 or abs(difference) > float(tolerance):
+            wrong.append(f"x={x:.0f}, y={y:.0f}: {actual % 180:.0f} instead of {angle % 180:.0f}, {scores.max():.0%} of the line is drawn")
+    logger.info(f"{len(differences)} vectors in {image}, the differences are {np.round(differences, 1).tolist()}")
+    if wrong or not differences:
+        raise AssertionError(f"{len(wrong)} of {len(differences)} vectors in {image} are wrong: " + "; ".join(wrong[:8]))
 
 
 def _draw_marker(shape, size, thickness, half_window, oversampling=4):

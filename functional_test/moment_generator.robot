@@ -3,6 +3,7 @@ Documentation     Test moment map generator functionalities
 ...               The tests from "Values Of All Moments" on compare the moment images with the pixels in the image files.
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/ConversionLibrary.py
 Suite Setup       Use Private Download Folder
 Suite Teardown    Remove Private Download Folder
 
@@ -40,6 +41,8 @@ Generate A Moment Image From FITS Cube
     PNG Two Pixels Should Have Matched RGBA    test_${key}.png    529,160,542,158
     PNG Two Pixels Should Not Have Matched RGBA    test_${key}.png    150,158,542,158
     Remove Files    test_${key}.png
+    Title Should Be Moment Image    M17_SWex.fits    integrated
+    Moment Values Should Be    M17_SWex.fits    integrated    cube=image[0]
     [Teardown]    Kill carta_backend And Close Browser
 
 Generate A Moment Image From CASA Cube
@@ -59,6 +62,8 @@ Generate A Moment Image From CASA Cube
     PNG Two Pixels Should Have Matched RGBA    test_${key}.png    529,160,542,158
     PNG Two Pixels Should Not Have Matched RGBA    test_${key}.png    150,158,542,158
     Remove Files    test_${key}.png
+    Title Should Be Moment Image    M17_SWex.image    integrated
+    Moment Values Should Be    M17_SWex.fits    integrated    cube=image[0]
     [Teardown]    Kill carta_backend And Close Browser
 
 Generate A Moment Image From MIRIAD Cube
@@ -78,6 +83,8 @@ Generate A Moment Image From MIRIAD Cube
     PNG Two Pixels Should Have Matched RGBA    test_${key}.png    529,160,542,158
     PNG Two Pixels Should Not Have Matched RGBA    test_${key}.png    150,158,542,158
     Remove Files    test_${key}.png
+    Title Should Be Moment Image    M17_SWex.miriad    integrated
+    Moment Values Should Be    M17_SWex.fits    integrated    cube=image[0]
     [Teardown]    Kill carta_backend And Close Browser
 
 Generate A Moment Image From HDF5 Cube
@@ -97,6 +104,8 @@ Generate A Moment Image From HDF5 Cube
     PNG Two Pixels Should Have Matched RGBA    test_${key}.png    529,160,542,158
     PNG Two Pixels Should Not Have Matched RGBA    test_${key}.png    150,158,542,158
     Remove Files    test_${key}.png
+    Title Should Be Moment Image    M17_SWex.hdf5    integrated
+    Moment Values Should Be    M17_SWex.fits    integrated    cube=image[0]
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -117,6 +126,8 @@ Generate A Moment Image From Cube With PerPlaneBeam
     PNG Two Pixels Should Have Matched RGBA    test_${key}.png    198,208,577,208
     PNG Two Pixels Should Not Have Matched RGBA    test_${key}.png    180,263,595,208
     Remove Files    test_${key}.png
+    Title Should Be Moment Image    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.subimage.fits    integrated
+    Moment Values Should Be    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.subimage.fits    integrated    cube=image[0]
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -639,6 +650,25 @@ Values Of All Moments
     [Teardown]    Teardown Moment Test
 
 
+Mask In Another Intensity Unit
+    [Documentation]    The range of the mask is in the unit of the profile, but the pixels are in Jy/beam. For a temperature, the factor depends on
+    ...                the frequency, and CARTA uses the one of the channel in the middle for all channels.
+    [Setup]    Setup Moment Test
+    Open Image With Profiler    ${CO_CUBE}
+    # the frequency of the channel 15, and the beam of 1.4 x 1.4 arcsec
+    ${kelvin}=    Convert Intensity    1    Jy/beam    K    ${{2.145432229524e10 + 5e6 * (16 + 2279)}}    ${{[1.4, 1.4]}}
+    FOR    ${unit}    ${factor}    IN    mJy/beam    1000    K    ${kelvin}
+        Open Moment Generator
+        Select Intensity Unit    ${unit}
+        Set Mask    Include    ${{5 * ${factor}}}    ${{100 * ${factor}}}
+        Element Should Contain    data:testid:moment-generator-mask-range-info    (${unit})
+        Select Moments    average    integrated    maximum
+        Generate Moments
+        Moment Images Should Be    ${CO_CUBE}    ${{['average', 'integrated', 'maximum']}}    25    20    include=${{[5, 100]}}
+    END
+    [Teardown]    Teardown Moment Test
+
+
 Mask Of Moment Image
     [Setup]    Setup Moment Test
     Open Image With Profiler    ${CO_CUBE}
@@ -1103,6 +1133,14 @@ Open Moment Generator
     Move Moment Dialog To Top
     Select From List By Index    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]    1
 
+Select Intensity Unit
+    [Documentation]    Select the unit of the profile in another tab of the open dialog.
+    [Arguments]    ${unit}
+    ${dialog}=    Set Variable    //*[@data-testid="spectral-profiler-0-floating-settings-0-content"]
+    Click Element    ${dialog}//*[@role="tab" and normalize-space()="Conversion"]
+    Select From List By Value    data:testid:spectral-profiler-settings-intensity-unit-dropdown    ${unit}
+    Click Element    ${dialog}//*[@role="tab" and normalize-space()="Moments"]
+
 Close Moment Generator
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Wait Until Page Does Not Contain Element    ${MOMENT_TAB}
@@ -1220,6 +1258,18 @@ Get Radio Velocity
 Title Should Be Moment Image
     [Arguments]    ${file}    ${moment}
     Wait Until Keyword Succeeds    5s    0.2s    Element Text Should Be    ${VIEWER_TAB_TITLE}    ${file}.moment.${moment}
+
+Moment Values Should Be
+    [Documentation]    Compare the active moment image at three positions with the values that are calculated from the pixels in the FITS file.
+    ...                The options are the ones of "Get Values In Moment Image".
+    [Arguments]    ${file}    ${moment}    &{options}
+    ${positions}    ${values}=    Get Cursor Values
+    @{expected}=    Create List
+    FOR    ${position}    IN    @{positions}
+        ${row}    ${column}=    Get Values In Moment Image    ${INITIAL_IMAGE_FOLDER}/${file}    ${moment}    @{position}    &{options}
+        Append To List    ${expected}    ${row}[${{int($position[0])}}]
+    END
+    Numbers Should Be Close    ${values}    ${expected}
 
 Moment Images Should Be
     [Documentation]    Compare one row and one column of the moment images with the ones that are calculated from the pixels in the file.

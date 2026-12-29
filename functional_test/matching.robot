@@ -37,6 +37,7 @@ Match Images Spatially And Spectrally
     Sleep    1.0
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${VIEWER_DIV}    casa_zoomed_matched_${key}.png
+    Cursor Values Should Be    a[5]    a=M17_SWex.fits
     #Sleep    0.5
     Click Element    ${ANIMATOR_IMAGE_RADIO_BUTTON}
     Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
@@ -45,6 +46,7 @@ Match Images Spatially And Spectrally
     Mouse Out    ${VIEWER_DIV}
     #Sleep    1.0
     Capture Element Screenshot    ${VIEWER_DIV}    fits_zoomed_matched_${key}.png
+    Cursor Values Should Be    a[5]    a=M17_SWex.fits
     #Sleep    0.5
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     #Sleep    0.5
@@ -90,10 +92,18 @@ Match Wide-Field Images Spatially
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     #Sleep    1
     Capture Element Screenshot    ${VIEWER_DIV}    matched_2nd_image_${key}.png
+    ${other_positions}    ${values}=    Get Cursor Values
     Click Element    //*[contains(text(), "Animator")]
     Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
     #Sleep    0.5
     Capture Element Screenshot    ${VIEWER_DIV}    matched_1st_image_${key}.png
+    ${positions}    ${values}=    Get Cursor Values
+    # The same places of the viewer show the same coordinates. The positions are rounded to pixels, and CARTA only moves, scales and
+    # rotates the second image, so that it is not exactly at the same place far away from the center
+    FOR    ${position}    ${other_position}    IN ZIP    ${positions}    ${other_positions}
+        ${expected}=    Get Matched Position    ${INITIAL_IMAGE_FOLDER}/Gaussian2.fits    ${INITIAL_IMAGE_FOLDER}/Gaussian_SE2.fits    @{position}
+        Values Should Match    ${other_position}    ${{$expected[:2]}}    1.5
+    END
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     #Sleep    0.5
     Set Selenium Speed    0

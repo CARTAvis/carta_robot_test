@@ -1,6 +1,7 @@
 *** Settings ***
 Documentation     Test animator functions
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
 
 *** Test Cases ***
 Animation Playback With Channels
@@ -25,6 +26,7 @@ Animation Playback With Channels
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_forward_${key}.png
     PNG Images Should Be Different    initial_forward_${key}.png    final_forward_${key}.png
+    Active Channel Should Have Its Values    M17_SWex.fits
 
     # trigger playback backward
     Click Element    data:testid:animator-playback-mode-button
@@ -38,6 +40,7 @@ Animation Playback With Channels
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_backward_${key}.png
     PNG Images Should Be Different    initial_backward_${key}.png    final_backward_${key}.png
+    Active Channel Should Have Its Values    M17_SWex.fits
 
     # trigger playback bouncing
     Click Element    data:testid:animator-playback-mode-button
@@ -51,6 +54,7 @@ Animation Playback With Channels
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_bouncing_${key}.png
     PNG Images Should Be Different    initial_bouncing_${key}.png    final_bouncing_${key}.png
+    Active Channel Should Have Its Values    M17_SWex.fits
 
     # trigger playback blink
     Click Element    data:testid:animator-playback-mode-button
@@ -66,6 +70,7 @@ Animation Playback With Channels
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_blink_${key}.png
     PNG Images Should Be Different    initial_blink_${key}.png    final_blink_${key}.png
+    Active Channel Should Have Its Values    M17_SWex.fits
 
     Remove Files    initial_forward_${key}.png    final_forward_${key}.png    initial_backward_${key}.png    final_backward_${key}.png    initial_bouncing_${key}.png    final_bouncing_${key}.png    initial_blink_${key}.png    final_blink_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
@@ -77,27 +82,27 @@ Channel Navigation
     Click Element    //*[contains(text(), "Animator")]
     Repeat Keyword    5    Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Contains Element    ${ANIMATOR_SLIDER_HANDLE}
-    Element Should Contain    ${ANIMATOR_SLIDER_HANDLE}    5
+    Element Text Should Be    ${ANIMATOR_SLIDER_HANDLE}    5
     Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 86.7502 GHz; Velocity: 14.2200 km/s
     Element Should Contain    ${ANIMATOR_SLIDER_INFO}    LSRK\n86.7502 GHz\n14.2200 km/s
     Repeat Keyword    4    Click Element    ${ANIMATOR_PREVIOUS_BUTTON}
     Wait Until Page Contains Element    ${ANIMATOR_SLIDER_HANDLE}
-    Element Should Contain    ${ANIMATOR_SLIDER_HANDLE}    1
+    Element Text Should Be    ${ANIMATOR_SLIDER_HANDLE}    1
     Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 86.7512 GHz; Velocity: 10.8440 km/s
     Element Should Contain    ${ANIMATOR_SLIDER_INFO}    LSRK\n86.7512 GHz\n10.8440 km/s
     Click Element    ${ANIMATOR_LAST_BUTTON}
     Wait Until Page Contains Element    ${ANIMATOR_SLIDER_HANDLE}
-    Element Should Contain    ${ANIMATOR_SLIDER_HANDLE}    24
+    Element Text Should Be    ${ANIMATOR_SLIDER_HANDLE}    24
     Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 86.7455 GHz; Velocity: 30.2560 km/s
     Element Should Contain    ${ANIMATOR_SLIDER_INFO}    LSRK\n86.7455 GHz\n30.2560 km/s
     Click Element    ${ANIMATOR_FIRST_BUTTON}
     Wait Until Page Contains Element    ${ANIMATOR_SLIDER_HANDLE}
-    Element Should Contain    ${ANIMATOR_SLIDER_HANDLE}    0
+    Element Text Should Be    ${ANIMATOR_SLIDER_HANDLE}    0
     Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 86.7514 GHz; Velocity: 10.0000 km/s
     Element Should Contain    ${ANIMATOR_SLIDER_INFO}    LSRK\n86.7514 GHz\n10.0000 km/s    
     Click Element    ${ANIMATOR_SLIDER}
     Wait Until Page Contains Element    ${ANIMATOR_SLIDER_HANDLE}
-    Element Should Contain    ${ANIMATOR_SLIDER_HANDLE}    12
+    Element Text Should Be    ${ANIMATOR_SLIDER_HANDLE}    12
     Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 86.7485 GHz; Velocity: 20.1280 km/s
     Element Should Contain    ${ANIMATOR_SLIDER_INFO}    LSRK\n86.7485 GHz\n20.1280 km/s
     [Teardown]    Kill carta_backend And Close Browser
@@ -284,6 +289,7 @@ Animation Playback With Image Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_forward_${key}.png
     PNG Images Should Be Different    initial_forward_${key}.png    final_forward_${key}.png
+    Active Image Should Have Its Values
 
     # trigger playback backward
     Click Element    data:testid:animator-playback-mode-button
@@ -297,6 +303,7 @@ Animation Playback With Image Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_backward_${key}.png
     PNG Images Should Be Different    initial_backward_${key}.png    final_backward_${key}.png
+    Active Image Should Have Its Values
 
     # trigger playback bouncing
     Click Element    data:testid:animator-playback-mode-button
@@ -310,6 +317,7 @@ Animation Playback With Image Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_bouncing_${key}.png
     PNG Images Should Be Different    initial_bouncing_${key}.png    final_bouncing_${key}.png
+    Active Image Should Have Its Values
 
     # trigger playback blink
     Click Element    data:testid:animator-playback-mode-button
@@ -325,6 +333,7 @@ Animation Playback With Image Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_blink_${key}.png
     PNG Images Should Be Different    initial_blink_${key}.png    final_blink_${key}.png
+    Active Image Should Have Its Values
 
     Remove Files    initial_forward_${key}.png    final_forward_${key}.png    initial_backward_${key}.png    final_backward_${key}.png    initial_bouncing_${key}.png    final_bouncing_${key}.png    initial_blink_${key}.png    final_blink_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
@@ -361,6 +370,7 @@ Animation Playback With Polarization Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_forward_${key}.png
     PNG Images Should Be Different    initial_forward_${key}.png    final_forward_${key}.png
+    Active Polarization Should Have Its Values    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits
 
     # trigger playback backward
     Click Element    data:testid:animator-playback-mode-button
@@ -374,6 +384,7 @@ Animation Playback With Polarization Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_backward_${key}.png
     PNG Images Should Be Different    initial_backward_${key}.png    final_backward_${key}.png
+    Active Polarization Should Have Its Values    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits
 
     # tigger playback bouncing
     Click Element    data:testid:animator-playback-mode-button
@@ -387,6 +398,7 @@ Animation Playback With Polarization Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_bouncing_${key}.png
     PNG Images Should Be Different    initial_bouncing_${key}.png    final_bouncing_${key}.png    
+    Active Polarization Should Have Its Values    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits
 
     # trigger playback blink
     Click Element    data:testid:animator-playback-mode-button
@@ -402,6 +414,7 @@ Animation Playback With Polarization Set
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_blink_${key}.png
     PNG Images Should Be Different    initial_blink_${key}.png    final_blink_${key}.png    
+    Active Polarization Should Have Its Values    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits
 
     Remove Files    initial_forward_${key}.png    final_forward_${key}.png    initial_backward_${key}.png    final_backward_${key}.png    initial_bouncing_${key}.png    final_bouncing_${key}.png    initial_blink_${key}.png    final_blink_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
@@ -464,6 +477,7 @@ Animation Playback With Time Series
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_forward_${key}.png
     PNG Images Should Be Different    initial_forward_${key}.png    final_forward_${key}.png
+    Active Image Should Have Its Values
 
     # trigger playback backward
     Click Element    data:testid:animator-playback-mode-button
@@ -477,6 +491,7 @@ Animation Playback With Time Series
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_backward_${key}.png
     PNG Images Should Be Different    initial_backward_${key}.png    final_backward_${key}.png
+    Active Image Should Have Its Values
 
     # tigger playback bouncing
     Click Element    data:testid:animator-playback-mode-button
@@ -492,6 +507,7 @@ Animation Playback With Time Series
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_bouncing_${key}.png
     PNG Images Should Be Different    initial_bouncing_${key}.png    final_bouncing_${key}.png
+    Active Image Should Have Its Values
 
 
     # trigger playback blink
@@ -510,6 +526,7 @@ Animation Playback With Time Series
     Set Selenium Speed    ${DELAY}
     Capture Element Screenshot    ${VIEWER_DIV}    final_blink_${key}.png
     PNG Images Should Be Different    initial_blink_${key}.png    final_blink_${key}.png
+    Active Image Should Have Its Values
 
     Remove Files    initial_forward_${key}.png    final_forward_${key}.png    initial_backward_${key}.png    final_backward_${key}.png    initial_bouncing_${key}.png    final_bouncing_${key}.png    initial_blink_${key}.png    final_blink_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
@@ -1115,6 +1132,43 @@ Slider Labels Should Match
     [Arguments]    ${radio_selector}    ${expected_labels}
     ${labels}=    Execute Javascript    return Array.from(document.querySelectorAll('.animator-sliders ${radio_selector}')).map(radio => radio.closest('label').textContent);
     Lists Should Be Equal    ${labels}    ${expected_labels}
+
+
+Active Channel Should Have Its Values
+    [Documentation]    Compare the values at the cursor with the ones of the channel in the file. It is the channel on the handle of the slider.
+    [Arguments]    ${file}
+    ${channel}=    Get Text    ${ANIMATOR_SLIDER_HANDLE}
+    Cursor Values Should Be    a[${channel}]    a=${file}
+
+
+Active Image Should Have Its Values
+    [Documentation]    Compare the values at the cursor with the ones of the file. Its name is in the title of the image viewer.
+    ${file}=    Get Text    ${VIEWER_TAB_TITLE}
+    # the image can be smaller than the viewer
+    Mouse Over    ${VIEWER_DIV}
+    Click Element    ${VIEWER_00_ZOOM_IN_BUTTON}
+    Cursor Values Should Be    a    a=${file}
+
+
+Active Polarization Should Have Its Values
+    [Documentation]    Compare the values at the cursor with the ones of the first channel in a cube with Stokes I, Q, U and V.
+    [Arguments]    ${file}
+    Mouse Over    ${VIEWER_DIV}
+    ${info}=    Get Text    ${VIEWER_CURSOR_INFO_BAR}
+    ${match}    ${polarization}=    Should Match Regexp    ${info}    Polarization: (\\S.*\\S)
+    &{expressions}=    Create Dictionary
+    ...    Stokes I=a[0, 0]
+    ...    Stokes Q=a[1, 0]
+    ...    Stokes U=a[2, 0]
+    ...    Stokes V=a[3, 0]
+    ...    Ptotal=np.sqrt(a[1, 0] ** 2 + a[2, 0] ** 2 + a[3, 0] ** 2)
+    ...    Plinear=np.hypot(a[1, 0], a[2, 0])
+    ...    PFtotal=100 * np.sqrt(a[1, 0] ** 2 + a[2, 0] ** 2 + a[3, 0] ** 2) / a[0, 0]
+    ...    PFlinear=100 * np.hypot(a[1, 0], a[2, 0]) / a[0, 0]
+    ...    Pangle=np.degrees(np.arctan2(a[2, 0], a[1, 0])) / 2
+    # the angle and the fractional polarizations are shown with three digits
+    ${tolerance}=    Set Variable If    $polarization.startswith('Stokes') or $polarization in ('Ptotal', 'Plinear')    1e-5    1e-2
+    Cursor Values Should Be    ${expressions}[${polarization}]    tolerance=${tolerance}    a=${file}
 
 
 Active Image Should Be

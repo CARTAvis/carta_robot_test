@@ -3,6 +3,7 @@ Documentation     Check various rendering at pixel level
 ...               The expected values of the raster and contour tests are computed from the pixel values in the image files and
 ...               the formulas in the shaders.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
 Library           ../utilities/PixelLibrary.py
 
 
@@ -249,6 +250,18 @@ Vector Field Rendering With A POLI Image
     PNG Two Pixels Should Not Have Matched RGBA    check_pixel_as_PI_with_threshold_${key}.png    383,221,383,198
 
     Remove files    check_pixel_as_PI_with_threshold_${key}.png
+
+    # the size of a block shows the average of its pixels
+    Set Selenium Speed    ${DELAY}
+    Click Element    ${VECTOR_FIELD_RENDERING_DIALOG_BUTTON}
+    Fill Input    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}    8
+    Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
+    Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
+    ${blocks}=    Get Block Averages    ${INITIAL_IMAGE_FOLDER}/HL_Tau.POLI.fits    8    image[0, 0]
+    ${values}=    Evaluate    {(int(x // 8), int(y // 8)): value for x, y, value in $blocks if value > 0.0001}
+    # the rows and columns of "POLARIZED_INTENSITY"
+    &{rows}=    Create Dictionary    257=${{[$values.get((column, 30), 0) for column in range(29, 38)]}}    204=${{[$values.get((column, 32), 0) for column in range(29, 38)]}}
+    Vector Blocks Should Have Sizes    ${rows}    ${{min($values.values())}}    ${{max($values.values())}}
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -275,6 +288,16 @@ Vector Field Rendering With A POLA Image
 
     Remove files    check_pixel_as_PA_with_threshold_${key}.png
 
+    # the direction of a vector is the average of the angles in 8 x 8 pixels
+    Set Selenium Speed    ${DELAY}
+    Click Element    ${VECTOR_FIELD_RENDERING_DIALOG_BUTTON}
+    Click Element    ${VECTOR_FIELD_RENDERING_CONFIGURATION_TAB}
+    Fill Input    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}    8
+    Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
+    Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
+    ${blocks}=    Get Block Averages    ${INITIAL_IMAGE_FOLDER}/HL_Tau.POLA.fits    8    image[0, 0]
+    Vectors Should Follow    ${blocks}    512    ${4}
+
     # test workspace snapshot
     Test Workspace Snapshot
 
@@ -298,6 +321,15 @@ Vector Field Rendering With A Stokes Line Cube
     Repeat Keyword    5    Click Element    ${ANIMATOR_NEXT_BUTTON}
     Capture Element Screenshot    ${VIEWER_DIV}    check_channel_5_${key}.png
     PNG Images Should Be Different    check_channel_0_${key}.png    check_channel_5_${key}.png
+    # The angle is a half of the one from Stokes Q to Stokes U. The faint vectors are too short for a comparison, and the axes cover
+    # the ones at the edge
+    FOR    ${channel}    IN    5    0
+        IF    ${channel} == 0    Click Element    ${ANIMATOR_FIRST_BUTTON}
+        ${blocks}=    Get Block Averages    ${INITIAL_IMAGE_FOLDER}/IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.subimage.fits    1    image[1, ${channel}]    image[2, ${channel}]
+        ${maximum}=    Evaluate    max(math.hypot(q, u) for x, y, q, u in $blocks)    modules=math
+        ${vectors}=    Evaluate    [(x, y, math.degrees(math.atan2(u, q)) / 2) for x, y, q, u in $blocks if math.hypot(q, u) > 0.6 * $maximum and 0 < x < 22 and 0 < y < 22]    modules=math
+        Vectors Should Follow    ${vectors}    23    ${1}
+    END
     Remove files    check_channel_0_${key}.png    check_channel_5_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 
@@ -1319,6 +1351,19 @@ Vector Blocks Should Have Sizes
         Blocks In Row Should Have Sizes    ${image}    ${y}    ${VECTOR_X}    ${row}    ${intensity_min}    ${intensity_max}
         ...    ${width_min}    ${width_max}    ${CONTOUR_COLOR}
     END
+    Remove Files    ${image}
+
+Vectors Should Follow
+    [Documentation]    Compare the directions of the vectors in the viewer with angles from north through east. Each item has the position x and y in
+    ...                pixels of the image, and the angle. The size is the number of pixels of a square image, which fills the height of the
+    ...                viewer if the zoom is 1.
+    [Arguments]    ${vectors}    ${size}    ${zoom}
+    Sleep    1    reason=wait for the vector data
+    ${width}    ${height}=    Get Element Size    ${STAGE}
+    ${scale}=    Evaluate    ${zoom} * ${height} / ${size}
+    ${screen_vectors}=    Evaluate    [(${CONTOUR_CENTER_X} + (x - (${size} - 1) / 2) * ${scale}, ${CONTOUR_CENTER_Y} - (y - (${size} - 1) / 2) * ${scale}, angle) for x, y, angle in $vectors]
+    ${image}=    Capture Viewer
+    Vectors Should Have Angles    ${image}    ${CONTOUR_COLOR}    ${screen_vectors}
     Remove Files    ${image}
 
 Vector Blocks Should Have Colors

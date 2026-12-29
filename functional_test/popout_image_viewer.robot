@@ -258,6 +258,11 @@ Popout Image Viewer - animator
     Sleep    1
     Capture Page Screenshot    final_${key}.png
     PNG Images Should Be Different    initial_${key}.png    final_${key}.png
+    # the popout viewer shows the channel of the animator
+    Switch Window    MAIN
+    ${channel}=    Get Text    ${ANIMATOR_SLIDER_HANDLE}
+    Switch Window    NEW
+    Cursor Values Should Be    a[${channel}]    a=M17_SWex.fits
 
     Remove Files    initial_${key}.png    final_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
@@ -348,8 +353,10 @@ Popout Image Viewer - interactive PV
     Switch Window    NEW
     Drag And Drop By Offset    data:testid:image-view-content   100    -100
 
-    # enable interactive PV
     Switch Window    MAIN
+    ${before}=    Get Fields Of First Region
+
+    # enable interactive PV
     Click Element    id:PVGeneratorButton
     Click Element    ${PV_GENERATOR_PV_CUT_REGION_DROPDOWN}
     Click Element    //*[@data-testid="pv-generator-pv-cut-region-dropdown"]/option[contains(text(), "Region 1")]
@@ -361,6 +368,7 @@ Popout Image Viewer - interactive PV
 
     # update PV cut
     Switch Window    NEW
+    ${width}    ${height}=    Get Element Size    ${STAGE}
     Drag And Drop By Offset    data:testid:image-view-content   50    50
 
     # switch back to the main window and check if the interactive PV is updated
@@ -371,6 +379,14 @@ Popout Image Viewer - interactive PV
 
     # verify the screenshots
     PNG Images Should Be Different    before_${key}.png    after_${key}.png
+    # the preview is the active image
+    Select First Image
+    ${after}=    Get Fields Of First Region
+    # the line follows the mouse. The image has 100 x 100 pixels
+    FOR    ${name}    ${sign}    IN    X Coordinate    1    X Coordinate 2    1    Y Coordinate    -1    Y Coordinate 2    -1
+        ${moved}=    Evaluate    float($after[$name]) - float($before[$name])
+        Values Should Match    ${{[$moved]}}    ${{[${sign} * 50 * 100 / min($width, $height)]}}    0.05
+    END
     
     Remove Files    before_${key}.png    after_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
@@ -912,6 +928,14 @@ Dock Image Viewer
     Switch Window    MAIN
     Wait Until Page Contains Element    data:testid:image-view-header-popout-button
     Sleep    0.5
+
+Get Fields Of First Region
+    [Documentation]    Return the fields in the dialog of the first region, in pixels of the image.
+    Show Widget    region-list-0
+    Open Region Dialog    1
+    ${fields}=    Get Region Fields
+    Close Region Dialog
+    RETURN    ${fields}
 
 Number Of Windows Should Be
     [Arguments]    ${expected}

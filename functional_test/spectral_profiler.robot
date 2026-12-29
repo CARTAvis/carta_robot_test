@@ -1,6 +1,8 @@
 *** Settings ***
 Documentation     Check the features in the spectral profiler
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/ProfileLibrary.py
 Suite Setup       Use Private Download Folder
 Suite Teardown    Remove Private Download Folder
 
@@ -37,15 +39,19 @@ Region Spectral Profile
     Click Element    data:testid:region-list-table-row-5
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    polygon_profile_${key}.png
+    Exported Mean Of Region Should Be    M17_SWex.fits    polygon    275.09230737    -16.20166880    275.13387536    -16.19273611    275.09170075    -16.18730685
     # select the ellipse region from the region list
     Click Element    data:testid:region-list-table-row-4
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    ellipse_profile_${key}.png
+    Exported Mean Of Region Should Be    M17_SWex.fits    circle    275.07674546    -16.19545801    10.4804
     # select the rectangle region from the region list
     Click Element    data:testid:region-list-table-row-3
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    rectangle_profile_${key}.png
+    Exported Mean Of Region Should Be    M17_SWex.fits    rectangle    275.09675406    -16.20865554    20.9607    20.9607
     # select the point region from the region list
     Click Element    data:testid:region-list-table-row-2
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    point_profile_${key}.png
+    Exported Mean Of Region Should Be    M17_SWex.fits    point    275.08786103    -16.20962616
     Set Selenium Speed    0
     PNG Two Pixels Should Have Matched RGBA    polygon_profile_${key}.png    454,61,520,16
     PNG Two Pixels Should Not Have Matched RGBA    polygon_profile_${key}.png    454,61,522,25
@@ -310,13 +316,16 @@ Single Spectral Profile Smoothing
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     ${key}=    Generate Random String    8
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_boxcar_${key}.png
+    Exported Smoothing Should Be    Boxcar    3
 
     Click Element    data:testid:smoothing-button
     Click Element    data:testid:smoothing-settings-method-dropdown
     Click Element    //option[contains(text(), "Gaussian")]
-    Repeat Keyword    3    Click Element    data:testid:smoothing-settings-sigma-input-increment-button
+    # the cube has only 25 channels, and the kernel has 17 of them
+    Click Element    data:testid:smoothing-settings-sigma-input-increment-button
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_gaussian_${key}.png
+    Exported Smoothing Should Be    Gaussian    2
 
     Click Element    data:testid:smoothing-button
     Click Element    data:testid:smoothing-settings-method-dropdown
@@ -324,6 +333,7 @@ Single Spectral Profile Smoothing
     Click Element    data:testid:smoothing-settings-kernel-input-increment-button
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_hanning_${key}.png
+    Exported Smoothing Should Be    Hanning    5
 
     Click Element    data:testid:smoothing-button
     Click Element    data:testid:smoothing-settings-method-dropdown
@@ -331,6 +341,7 @@ Single Spectral Profile Smoothing
     Click Element    data:testid:smoothing-settings-binning-width-input-increment-button
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_binning_${key}.png
+    Exported Smoothing Should Be    Binning    3
 
     Click Element    data:testid:smoothing-button
     Click Element    data:testid:smoothing-settings-method-dropdown
@@ -339,6 +350,8 @@ Single Spectral Profile Smoothing
     Click Element    data:testid:smoothing-settings-fitting-order-input-increment-button
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_Savitzky-Golay_${key}.png
+    # CARTA fits the polynomial to frequencies in GHz, which are almost the same in all channels, so it loses digits
+    Exported Smoothing Should Be    Savitzky-Golay    7    2    tolerance=1e-4
 
     Click Element    data:testid:smoothing-button
     Click Element    data:testid:smoothing-settings-method-dropdown
@@ -346,6 +359,7 @@ Single Spectral Profile Smoothing
     Click Element    data:testid:smoothing-settings-decimation-width-input-increment-button
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check_decimation_${key}.png
+    Exported Smoothing Should Be    Decimation    4
 
     Click Element    data:testid:smoothing-button
     Click Element    data:testid:smoothing-settings-method-dropdown
@@ -412,6 +426,7 @@ Multiple Spectral Profiles Smoothing
     Repeat Keyword    2    Click Element    data:testid:smoothing-settings-binning-width-input-increment-button
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Capture Element Screenshot    ${SPECTRAL_PROFILER_PLOT}    check2_${key}.png
+    Exported Smoothing Should Be    Binning    4    n_profiles=${2}
 
     Set Selenium Speed    0
     PNG Images Should Be Different    check_${key}.png    check2_${key}.png
@@ -1443,6 +1458,85 @@ Two Widgets Restored From Workspace
 
 
 
+Smoothing Of Profile With Blank Channels
+    [Documentation]    A channel has no smoothed value if there is a blank channel in its kernel. The blank channels must not change the other
+    ...                values. The profile has a Gaussian line on a slope.
+    [Setup]    Setup Generated Image Test
+    Create Line Cube    line.fits    blank=5, 17, 18, 30
+    Load Generated Image    line.fits
+    Create Point Region    49    39
+    Click Element    id:SpectralProfilerButton
+    Exported Profile Should Be Line    blank=5, 17, 18, 30
+    FOR    ${method}    ${parameter}    ${size}    IN
+    ...    Boxcar    kernel    4    Boxcar    kernel    5    Gaussian    sigma    1    Hanning    kernel    5    Binning    binning-width    4
+        Set Smoothing    ${method}    ${parameter}=${size}
+        Exported Smoothing Should Be    ${method}    ${size}
+    END
+    Set Smoothing    Savitzky-Golay    kernel=7    fitting-order=2
+    Exported Smoothing Should Be    Savitzky-Golay    7    order=2    tolerance=1e-4
+    [Teardown]    Teardown Load Image Test
+
+
+Savitzky-Golay Smoothing Of Order 4
+    [Documentation]    This test fails because of an issue of CARTA: the polynomial is fitted to the frequencies in GHz without subtracting the one
+    ...                of the channel. The powers of the frequencies are then nearly the same, and the result has not enough digits.
+    [Setup]    Setup Generated Image Test
+    Create Line Cube    line.fits
+    Load Generated Image    line.fits
+    Create Point Region    49    39
+    Click Element    id:SpectralProfilerButton
+    Set Smoothing    Savitzky-Golay    kernel=9    fitting-order=4
+    Exported Smoothing Should Be    Savitzky-Golay    9    order=4    tolerance=1e-4
+    [Teardown]    Teardown Load Image Test
+
+
+Statistics Of Region With Blank Pixels
+    [Documentation]    The region has 10 x 8 pixels. A third of them are blank, and they are at other places in each channel. All pixels are blank
+    ...                in the channel 5. The beam covers 18.13 pixels.
+    [Setup]    Setup Generated Image Test
+    ${pixels}=    Set Variable    np.where((x + y + np.indices(x.shape)[0]) % 3 < 1, np.nan, np.sin(x * y + np.indices(x.shape)[0]) + 0.1)
+    Create Sky Cube    blank.fits    np.where(np.isin(np.indices(x.shape)[0], 5), np.nan, ${pixels})    12    BMAJ=0.004    BMIN=0.004    BPA=0.0
+    Load Generated Image    blank.fits
+    Create Rectangle Region    49.5    39.5    10    8
+    Click Element    id:SpectralProfilerButton
+    Toggle Extra Statistics    ${QUANTILE_CHECKBOX}    selected=${True}
+    ${beam_area}=    Evaluate    math.pi / (4 * math.log(2)) * 4 * 4    modules=math
+    FOR    ${option}    ${expression}    IN
+    ...    sum    np.nansum(r, axis=1)
+    ...    fluxdensity    np.nansum(r, axis=1) / ${beam_area}
+    ...    mean    np.nanmean(r, axis=1)
+    ...    rms    np.sqrt(np.nanmean(r**2, axis=1))
+    ...    stddev    np.nanstd(r, axis=1, ddof=1)
+    ...    sumsq    np.nansum(r**2, axis=1)
+    ...    min    np.nanmin(r, axis=1)
+    ...    max    np.nanmax(r, axis=1)
+    ...    median    np.nanmedian(r, axis=1)
+        Select In Spectral Profiler    statistic    ${option}
+        # float64, as the sums of the pixels have rounding errors else
+        ${expected}=    Get Values In Image    ${TEST_FOLDER}/blank.fits
+        ...    (lambda r: np.where(np.isnan(r).all(axis=1), np.nan, ${expression}))(image[:, 36:44, 45:55].reshape(12, 80).astype(float))
+        Run Keyword And Continue On Failure    Exported Statistic Should Be    ${option}    ${expected}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Fitting Of Profile With Blank Channels
+    [Documentation]    The profile is a Gaussian line without noise, so that the fit must give its parameters. Two channels next to the peak are
+    ...                blank.
+    [Setup]    Setup Generated Image Test
+    Create Line Cube    line.fits    blank=5, 17, 18, 30    slope=0
+    Load Generated Image    line.fits
+    Create Point Region    49    39
+    Click Element    id:SpectralProfilerButton
+    Exported Profile Should Be Line    blank=5, 17, 18, 30    slope=0
+    Open Spectral Profiler Settings Beside Plot    Fitting
+    Enter Initial Guess    100.019    8    0.009
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    # the peak is in the channel 20, and the sigma is 3 channels of 0.001 GHz
+    Fitted Component Should Be    Center=100.02    Amplitude=10    FWHM=0.00706446    Integral=0.0751988    rel_tol=1e-4
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Load IQU Cube With Cursor At Center
     Load Initial Image    image_IQU.fits
@@ -1616,6 +1710,30 @@ Exported Profile Should Match
         Exported Comment Should Be    ${profiles}    ${title}    ${comment}
     END
 
+Exported Mean Of Region Should Be
+    [Documentation]    Compare the only profile of the plot with the mean of the pixels. See "Get Mean Profile Of Region" for the arguments.
+    [Arguments]    ${file}    @{region}
+    ${expected}=    Get Mean Profile Of Region    ${INITIAL_IMAGE_FOLDER}/${file}    @{region}
+    Wait Until Keyword Succeeds    10s    0.2s    Exported Mean Of Region Should Match    ${expected}
+
+Exported Mean Of Region Should Match
+    [Arguments]    ${expected}
+    ${profiles}=    Export Spectral Profiles    1
+    ${values}=    Evaluate    [float(line.split('\\t')[1]) for line in list($profiles.values())[0] if not line.startswith('#')]
+    Numbers Should Be Close    ${values}    ${expected}
+
+Exported Smoothing Should Be
+    [Documentation]    Compare the smoothed profiles with the ones that are calculated from the original profiles. The plot has to show both. See
+    ...                "Get Smoothed Profile" for the arguments.
+    [Arguments]    ${method}    ${size}    ${order}=0    ${n_profiles}=${1}    ${tolerance}=1e-6
+    ${profiles}=    Export Spectral Profiles    ${{2 * $n_profiles}}
+    @{titles}=    Evaluate    [title for title in $profiles if not title.endswith('-smoothed')]
+    Length Should Be    ${titles}    ${n_profiles}
+    FOR    ${title}    IN    @{titles}
+        Exported Comment Should Be    ${profiles}    ${title}-smoothed    smooth: ${method}
+        Smoothed Profile Should Be    ${profiles}[${title}]    ${profiles}[${title}-smoothed]    ${method}    ${size}    ${order}    ${tolerance}
+    END
+
 Exported Channel Should Be
     [Documentation]    Check the value of a data line. The relative tolerance is the precision of the 32-bit pixel values.
     [Arguments]    ${profiles}    ${title}    ${index}    ${expected}    ${n_channels}
@@ -1781,6 +1899,51 @@ Select From Fitting List
     [Arguments]    ${label}    ${option}
     ${field}=    Spectral Settings Field    ${label}
     Select From List By Label    ${field}//select    ${option}
+
+Create Line Cube
+    [Documentation]    Create a cube with 40 channels of 0.001 GHz from 100 GHz. All pixels of a channel have the same value.
+    [Arguments]    ${name}    ${blank}=${EMPTY}    ${slope}=0.05
+    ${line}=    Set Variable    10 * np.exp(-(np.indices(x.shape)[0] - 20.0) ** 2 / 18) + ${slope} * np.indices(x.shape)[0]
+    Create Sky Cube    ${name}    np.where(np.isin(np.indices(x.shape)[0], [${blank}]), np.nan, ${line})    40
+
+Create Sky Cube
+    [Documentation]    Create a cube with 100 x 80 pixels of 0.001 degrees. The channels have a distance of 0.001 GHz.
+    [Arguments]    ${name}    ${expression}    ${channels}    &{cards}
+    Create FITS File    ${TEST_FOLDER}/${name}    -32    ${expression}    100    80    ${channels}    &{SKY_IMAGE_HEADER}
+    ...    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E6    CUNIT3='Hz'    RESTFRQ=1E11    SPECSYS='LSRK'    &{cards}
+
+Exported Profile Should Be Line
+    [Documentation]    Compare the values with the ones of "Create Line Cube".
+    [Arguments]    ${blank}=${EMPTY}    ${slope}=0.05
+    ${expected}=    Evaluate    [math.nan if channel in [${blank}] else 10 * math.exp(-(channel - 20) ** 2 / 18) + ${slope} * channel for channel in range(40)]    modules=math
+    Exported Statistic Should Be    line    ${expected}
+
+Exported Statistic Should Be
+    [Documentation]    Compare the only profile of the plot with a value for each channel. A blank channel is NaN, or it is not in the file.
+    [Arguments]    ${statistic}    ${expected}
+    Wait Until Keyword Succeeds    5s    0.2s    Exported Statistic Should Match    ${statistic}    ${expected}
+
+Exported Statistic Should Match
+    [Arguments]    ${statistic}    ${expected}
+    ${profiles}=    Export Spectral Profiles    1
+    ${data}=    Evaluate    {round((float(line.split('\\t')[0]) - 100) / 0.001): float(line.split('\\t')[1]) for line in list($profiles.values())[0] if not line.startswith('#')}
+    ${values}=    Evaluate    [$data.get(channel, math.nan) for channel in range(len($expected))]    modules=math
+    TRY
+        Numbers Should Be Close    ${values}    ${expected}    1e-6
+    EXCEPT    AS    ${error}
+        Fail    ${statistic}: ${error}
+    END
+
+Set Smoothing
+    [Documentation]    Select a method, and fill in its parameters, such as "kernel=5".
+    [Arguments]    ${method}    &{parameters}
+    Click Element    data:testid:smoothing-button
+    Select From List By Label    data:testid:smoothing-settings-method-dropdown    ${method}
+    FOR    ${parameter}    ${value}    IN    &{parameters}
+        Fill Input Field    data:testid:smoothing-settings-${parameter}-input    ${value}
+        Element Attribute Value Should Be    data:testid:smoothing-settings-${parameter}-input    value    ${value}
+    END
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
 
 Enter Initial Guess
     [Arguments]    ${center}    ${amplitude}    ${fwhm}

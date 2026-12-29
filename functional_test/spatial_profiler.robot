@@ -3,6 +3,8 @@ Documentation     Check the features in the spatial profiler. The default layout
 ...               and the widget 1 shows the Y profile.
 ...               The expected values are computed from the pixel values in the image files.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
+Library           ../utilities/ProfileLibrary.py
 Suite Setup       Use Private Download Folder
 Suite Teardown    Remove Private Download Folder
 
@@ -541,6 +543,36 @@ Smoothing
     [Teardown]    Run Keywords    Remove Files    ${OUTPUT DIR}/spatial_*_${KEY}.png    AND    Kill carta_backend And Close Browser
 
 
+Profiles With Blank Pixels
+    [Documentation]    The mean and the RMS are of the valid pixels, and a smoothed profile has no value where the kernel has a blank pixel.
+    [Setup]    Setup Generated Image Test
+    # the row 30 has 5 blank pixels, and the column 20 has 1
+    ${values}=    Set Variable    np.sin(x / 7.0) + 0.02 * x + 0.1 * y
+    ${blank}=    Set Variable    np.isin(x, [40, 41, 42, 60, 99]) & np.isin(y, [30]) | np.isin(x, [20]) & np.isin(y, [50])
+    Create FITS File    ${TEST_FOLDER}/blank.fits    -32    np.where(${blank}, np.nan, ${values})    100    80    &{SKY_IMAGE_HEADER}
+    Load Generated Image    blank.fits
+    Create Point Region    20    30
+    ${row}=    Evaluate    [math.nan if x in (40, 41, 42, 60, 99) else math.sin(x / 7) + 0.02 * x + 3 for x in range(100)]    modules=math
+    ${column}=    Evaluate    [math.nan if y == 50 else math.sin(20 / 7) + 0.4 + 0.1 * y for y in range(80)]    modules=math
+    Spatial Profile Should Have Blanks    0    blank.fits X profile    ${row}
+    Spatial Profile Should Have Blanks    1    blank.fits Y profile    ${column}
+    FOR    ${widget}    ${profile}    IN    0    ${row}    1    ${column}
+        Open Spatial Profiler Settings    Styling    ${widget}
+        Toggle Spatial Setting    Show mean/RMS    ${widget}
+        Close Spatial Profiler Settings    ${widget}
+        ${mean}    ${rms}=    Evaluate    (numpy.nanmean($profile), numpy.nanstd($profile))    modules=numpy
+        Wait Until Keyword Succeeds    10s    0.2s    Mean And RMS Should Be    ${mean}    ${rms}    ${widget}
+    END
+    # the size is the default of CARTA
+    Open Spatial Profiler Settings    Smoothing
+    FOR    ${method}    ${size}    ${order}    IN    Boxcar    2    0    Gaussian    1.0    0    Hanning    3    0    Savitzky-Golay    5    0
+        Select From List By Label    data:testid:smoothing-settings-method-dropdown    ${method}
+        ${profiles}=    Export Spatial Profiles    n_files=2
+        ProfileLibrary.Smoothed Profile Should Be    ${profiles}[blank.fits X profile]    ${profiles}[blank.fits X profile-smoothed]    ${method}    ${size}    ${order}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 Plot Styling And Coordinate
     [Setup]    Setup carta_backend And Open Browser To CARTA
     ${KEY}=    Generate Random String    8
@@ -931,6 +963,29 @@ Smoothed Profile Should Be
     FOR    ${comment}    IN    @{comments}
         Exported Comment Should Be    ${profiles}    ${title}    ${comment}
     END
+
+Spatial Profile Should Have Blanks
+    [Documentation]    Compare all pixels with the expected values. A blank pixel is NaN, or it is not in the file.
+    [Arguments]    ${widget}    ${title}    ${expected}
+    Wait Until Keyword Succeeds    10s    0.5s    Exported Values Should Be    ${widget}    ${title}    ${expected}
+
+Exported Values Should Be
+    [Arguments]    ${widget}    ${title}    ${expected}
+    ${profiles}=    Export Spatial Profiles    ${widget}
+    ${data}=    Get Exported Data    ${profiles}    ${title}
+    ${actual}=    Evaluate    {round(x): y for x, y in $data if y == y}
+    ${valid}=    Evaluate    {x: y for x, y in enumerate($expected) if y == y}
+    Should Be Equal    ${{sorted($actual)}}    ${{sorted($valid)}}    msg=other pixels are blank
+    ${errors}=    Evaluate    [(x, $actual[x], y) for x, y in $valid.items() if abs($actual[x] - y) > 1e-5]
+    Should Be Empty    ${errors}    msg=wrong pixels: ${errors}
+
+Mean And RMS Should Be
+    [Documentation]    CARTA shows them with 3 digits.
+    [Arguments]    ${mean}    ${rms}    ${widget}
+    ${info}=    Get Spatial Info    ${widget}
+    ${actual}=    Evaluate    [float(value) for value in re.search(r'Mean/RMS: (\\S+) / ([^\\s)]+)', $info).groups()]    modules=re
+    ${is_close}=    Evaluate    all(abs(value - expected) < 0.006 * abs(expected) for value, expected in zip($actual, [${mean}, ${rms}]))
+    Should Be True    ${is_close}    msg=The mean and the RMS are ${actual} instead of ${mean} and ${rms}
 
 Export Spatial Plot Image
     [Documentation]    Export the plot as a PNG image, and move it to the output folder for "Spatial Plots Should Be ...".

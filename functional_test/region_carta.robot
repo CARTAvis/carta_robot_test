@@ -313,6 +313,7 @@ Loading Regions on Active Matched Image
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    139,149,518,149
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    163,120,542,120
     Remove Files    check_${key}.png
+    Regions Of File 004 Should Be Loaded
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -333,6 +334,7 @@ Loading Regions on Active Reference Image
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    139,149,518,149
     PNG Two Pixels Should Have Matched RGBA    check_${key}.png    163,120,542,120
     Remove Files    check_${key}.png
+    Regions Of File 004 Should Be Loaded
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -564,6 +566,8 @@ Region Control Point Keyboard Interaction
     Load Initial Image    HD163296_CO_2_1.mom0.fits
     Click Element    ${RECTANGLE_REGION_SHORTCUT_BUTTON}
     Click Element    ${VIEWER_DIV}
+    ${before}=    Get Numbers Of Region
+    Click Element    ${VIEWER_DIV}
     # Select bottom-left control point
     Click Element At Coordinates    ${VIEWER_DIV}    -17    14
     # resize
@@ -581,6 +585,13 @@ Region Control Point Keyboard Interaction
     PNG Pixel XY Should Match RGBA    check_control_point_${key}.png    320,306,255,255,255,255
     
     Remove Files    check_control_point_${key}.png
+    ${after}=    Get Numbers Of Region
+    # A key moves the corner by 10 pixels of the screen, and the opposite corner is fixed. It rotates the region by one degree. The image has
+    # 432 pixels in the height of the viewer
+    ${width}    ${height}=    Get Element Size    ${STAGE}
+    ${size}=    Evaluate    5 * 10 * 432 / ${height}
+    ${expected}=    Evaluate    [x + change for x, change in zip($before, (-$size / 2, -$size / 2, $size, $size, 10))]
+    Numbers Should Be Close    ${after}    ${expected}    1e-3
     [Teardown]    Kill carta_backend And Close Browser
 
 Export And Import Of Regions
@@ -888,6 +899,31 @@ Regions In Workspace
 
 
 *** Keywords ***
+Regions Of File 004 Should Be Loaded
+    [Documentation]    Compare the region list with the coordinates in the file "region_004.crtf". They are converted to pixels of the image
+    ...                m51_151_MHz.fits, which have 5 arcsec. The reference image has the system B1950, and CARTA converts it twice with different
+    ...                libraries. This moves the regions by 0.2 arcsec.
+    Enlarge Region List
+    ${image}=    Set Variable    ${INITIAL_IMAGE_FOLDER}/m51_151_MHz.fits
+    @{expected}=    Create List
+    FOR    ${shape}    ${longitude}    ${latitude}    ${width}    ${height}    ${angle}    IN
+    ...    Rectangle    13:29:53.18115    47:12:32.8968    125.7063    152.4931    0
+    ...    Ellipse    13:29:48.86630    47:14:30.1023    123.6431    72.1266    0
+    ...    Rectangle    13:30:00.23140    47:15:15.3191    41.2152    47.3965    0
+        ${x}    ${y}=    FitsLibrary.Get Position At Coordinates    ${image}    ${longitude}    ${latitude}
+        Append To List    ${expected}    ${shape} ${x} ${y} ${{${width} / 5}} ${{${height} / 5}} ${angle}
+    END
+    ${rows}=    Get Region List
+    RegionLibrary.Regions Should Be    ${rows}    ${image}    ${expected}    tolerance=0.06    scale=5
+
+Get Numbers Of Region
+    [Documentation]    Return the center x and y, the width, the height and the angle of the first region in the region dialog.
+    Show Widget    region-list-0
+    Open Region Dialog    1
+    ${fields}=    Get Region Fields
+    Close Region Dialog
+    RETURN    ${{[float($fields[name]) for name in ('X Coordinate', 'Y Coordinate', 'Width', 'Height', 'P.A.')]}}
+
 Load Matched Image
     [Documentation]    Append an image of the same part of the sky whose pixels are half as large, and match it to the first one.
     Create FITS File    ${TEST_FOLDER}/half.fits    -32    0 * x    200    160    &{SKY_IMAGE_HEADER}    CRPIX1=101.0    CRPIX2=81.0    CDELT1=-0.0005    CDELT2=0.0005

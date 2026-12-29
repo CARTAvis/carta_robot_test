@@ -12,6 +12,8 @@ Library           ../utilities/FitsLibrary.py
 # around the start of the daylight saving time in London, and after its end in New York
 @{TIMES}    2026-03-29T00:59:59.500    2026-03-29T01:00:00.123456    2026-11-01T06:30:00
 ${TIME_WARNING}    css:.time-label-warning
+# the label at the start of the slider
+${FIRST_TIME_LABEL}    css:[data-testid="animator-time-series-slider"] .bp6-slider-axis .bp6-slider-label
 ${REFERENCE_ISO}    data:testid:animator-relative-reference-iso
 ${REFERENCE_MJD}    data:testid:animator-relative-reference-mjd
 
@@ -37,7 +39,7 @@ Time conversion
     Click Element    data:testid:animator-iso-time-precision
     Click Element    //*[normalize-space(text())='Seconds']
     # check format: time zone UTC (skip custom time zone test), precision seconds
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    2026-01-01T16:00:00Z
+    Element Text Should Be    ${FIRST_TIME_LABEL}    2026-01-01T16:00:00Z
 
     # switch to MJD time format
     Click Element    data:testid:animator-time-label-format
@@ -46,19 +48,19 @@ Time conversion
     Click Element    data:testid:animator-numeric-time-precision
     Click Element    //*[@id="bp6-tab-panel_animatorSettingsTabs_time-series"]/div/section[3]/div/div/div/select/option[11]
     # check format: scale UTC
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    61041.666666667
+    Element Text Should Be    ${FIRST_TIME_LABEL}    61041.666666667
     # check format: scale TAI
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='TAI']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    61041.667094907
+    Element Text Should Be    ${FIRST_TIME_LABEL}    61041.667094907
     # check format: scale TT
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='TT']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    61041.667467407
+    Element Text Should Be    ${FIRST_TIME_LABEL}    61041.667467407
     # check format: scale TCG
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='TCG']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    61041.667479881
+    Element Text Should Be    ${FIRST_TIME_LABEL}    61041.667479881
 
     # switch to JD time format
     Click Element    data:testid:animator-time-label-format
@@ -66,19 +68,19 @@ Time conversion
     # check format: scale UTC
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='UTC']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    2461042.166666667
+    Element Text Should Be    ${FIRST_TIME_LABEL}    2461042.166666667
     # check format: scale TAI
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='TAI']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    2461042.167094907
+    Element Text Should Be    ${FIRST_TIME_LABEL}    2461042.167094907
     # check format: scale TT
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='TT']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    2461042.167467407
+    Element Text Should Be    ${FIRST_TIME_LABEL}    2461042.167467407
     # check format: scale TCG
     Click Element    data:testid:animator-time-scale
     Click Element    //*[normalize-space(text())='TCG']
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    2461042.167479881
+    Element Text Should Be    ${FIRST_TIME_LABEL}    2461042.167479881
     
     # switch to relative time format
     Click Element    data:testid:animator-time-label-format
@@ -90,20 +92,20 @@ Time conversion
     Click Element    data:testid:animator-relative-time-unit
     Click Element    //*[normalize-space(text())='Hours']
     # check format: reference as first observation
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    0.000000000 h
+    Element Text Should Be    ${FIRST_TIME_LABEL}    0.000000000 h
     
     # check format: reference as time-series image with reference image as "variable_source_08.fits"
     Click Element    data:testid:animator-relative-reference
     Click Element    //*[normalize-space(text())='Time-series image']
     Click Element    data:testid:animator-relative-reference-image
     Click Element    //*[@id="bp6-tab-panel_animatorSettingsTabs_time-series"]/div/section[2]/div[3]/div/div/select/option[2]
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    -21.333333333 h
+    Element Text Should Be    ${FIRST_TIME_LABEL}    -21.333333333 h
 
     # check format: reference as a custom epoch of MJD 65000
     Click Element    data:testid:animator-relative-reference
     Click Element    //*[normalize-space(text())='Custom epoch']
     Input Text    data:testid:animator-relative-reference-mjd    65000
-    Element Should Contain    //*[@id="root"]/div/div[16]/div/div[10]/div/div/div/div/div[2]/div[2]/div[1]/div/div[2]/div[1]    -95000.000000000 h
+    Element Text Should Be    ${FIRST_TIME_LABEL}    -95000.000000000 h
 
     # test workspace snapshot
     Test Workspace Snapshot

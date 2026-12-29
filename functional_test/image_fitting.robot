@@ -35,54 +35,25 @@ Single Gaussian Fitting With Smart Angular Unit
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
 
     Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 10:59:59.9999998479 ± 0.000502 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= -40:00:00.0000178350 ± 0.005763 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 ± 0.000023 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 9.999992 ± 0.000226 (arcmin)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 9.999992 ± 0.000226 (arcmin)
-    # CI workaround
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= -0.196734 ± 35726.395656 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= -0.196734 ± 35726.3
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 0.999998 ± 0.000039 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    
-    Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
-    Sleep    1
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Image: small_gaussian.fits
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Region: entire image
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Gaussian fitting with 1 component(s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    summary from method 'trust-region/levenberg-marquardt':
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    number of iterations \= 89
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    function evaluations \= 640
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Jacobian evaluations \= 0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    reason for stopping  \= small step size
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    initial |f(x)|${SPACE*7}\= 2.211152848345e+00
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    final |f(x)|${SPACE*9}\= 2.032512800170e-06
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    initial cost${SPACE*9}\= 4.889196918743e+00
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    final cost${SPACE*11}\= 4.131108282857e-12
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    residual variance${SPACE*4}\= 6.673842137087e-15
-    # CI workaround
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    final cond(J)${SPACE*8}\= inf
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Center X${SPACE*8}\= 10:59:59.9999998479 ± 5.015772905258e-4 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    ${SPACE*16}\= 1.200000001456e+1 ± 4.802881229828e-5 (px)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Center Y${SPACE*8}\= -40:00:00.0000178350 ± 5.763457261396e-3 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    ${SPACE*16}\= 1.199999985138e+1 ± 4.802880983434e-5 (px)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Amplitude${SPACE*7}\= 1.000000284162e+0 ± 2.261986942176e-5 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    FWHM Major Axis \= 9.999992161933e+0 ± 2.261984497433e-4 (arcmin)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    ${SPACE*16}\= 4.999995164301e+0 ± 1.130992041368e-4 (px)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    FWHM Minor Axis \= 9.999992418445e+0 ± 2.261984613479e-4 (arcmin)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    ${SPACE*16}\= 4.999995292557e+0 ± 1.130992099391e-4 (px)
-    # CI workaround
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    P.A.${SPACE*12}\= -1.967343050949e-1 ± 3.572639565584e+4 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    P.A.${SPACE*12}\= -1.967343050949e-1 ± 3.572639
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Integrated flux \= 9.999983755341e-1 ± 3.917871324727e-5 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Background${SPACE*6}\= 0.000000000000e+0 (Jy/beam) (fixed)
+    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    ${log}=    Get Fitting Log
+    # the pixels are 2 arcmin wide, and the image has no noise
+    Fit Should Be    ${result}    ${INITIAL_IMAGE_FOLDER}/small_gaussian.fits    ${{[[12, 12, 1, 5, 5, 0]]}}    x_size=120    y_size=120    beam=25    tolerance=0.001
+    ...    distance=0.01
+    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/small_gaussian.fits    ${{[[11.42, 12.46, 0.5, 4, 5, 0]]}}
+    Fitting Result Should Have Units    ${result}    s    arcsec    Jy/beam    arcmin    arcmin    deg    Jy
+    Should Contain    ${result}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
+    FOR    ${text}    IN    Image: small_gaussian.fits    Region: entire image    Gaussian fitting with 1 component(s)
+    ...    summary from method 'trust-region/levenberg-marquardt':    Jacobian evaluations \= 0    reason for stopping  \= small step size
+    ...    Background${SPACE*6}\= 0.000000000000e+0 (Jy/beam) (fixed)
+        Should Contain    ${log}    ${text}
+    END
+    Should Match Regexp    ${log}    number of iterations = [1-9]\\d*\nfunction evaluations = [1-9]\\d*\n
 
     [Teardown]    Kill carta_backend And Close Browser
 
 Triple Gaussian Fitting
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    Gaussian_triple.fits
     Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
@@ -110,58 +81,18 @@ Triple Gaussian Fitting
     Input Text    ${IMAGE_FITTING_DIALOG_PA}    0    
     Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
+    ${log}=    Get Fitting Log
+    @{start}=    Evaluate    [[128, 129, 0.01, 10, 6, 36], [135, 135, 0.01, 4, 9, 40], [139, 120, 0.01, 9, 9, 0]]
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/Gaussian_triple.fits    ${start}
     # generate fitting results as ellipse regions
     Mouse Over    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
     Click Element    //*[@id="bp6-tab-panel_fittingResultTabs_0"]/pre/div[2]/span[1]/a
-    # check rendered regions
     Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    ${components}=    Get Logged Results    ${log}
+    Regions Of Fit Should Be    ${{[[value for value, _ in component] for component in $components]}}    0.01    0.01
+    # deselect the region
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
-    Mouse Over    ${VIEWER_DIV}
-    Repeat Keyword    2    Click Element    ${VIEWER_00_ZOOM_IN_BUTTON}
-    # make region line thicker
-    Click Element    //*[normalize-space(text())='Region List']
-    Double Click Element    //*[normalize-space(text())='Fitting result: Component #1']
-    Click Element    //*[contains(text(), "Styling")]
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    8
-    Press Keys    //input[@placeholder="Dash length"]    DELETE
-    Input Text    //input[@placeholder="Dash length"]    0
-    Click Element    data:testid:region-dialog-header-close-button
-    Double Click Element    //*[normalize-space(text())='Fitting result: Component #2']
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    8
-    Press Keys    //input[@placeholder="Dash length"]    DELETE
-    Input Text    //input[@placeholder="Dash length"]    0
-    Click Element    data:testid:region-dialog-header-close-button
-    Double Click Element    //*[normalize-space(text())='Fitting result: Component #3']
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    8
-    Press Keys    //input[@placeholder="Dash length"]    DELETE
-    Input Text    //input[@placeholder="Dash length"]    0
-    Click Element    data:testid:region-dialog-header-close-button
-    Sleep    10
     Click Element At Coordinates    ${VIEWER_DIV}    0    100
-    Mouse Out    ${VIEWER_DIV}
-    Sleep    0.2
-    ${key}=    Generate Random String    8
-    Capture Element Screenshot    ${VIEWER_DIV}    check_${key}.png
-    Set Selenium Speed    0
-    # component 1
-    PNG Pixel XY Should Match RGBA    check_${key}.png    356,146,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    384,269,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    329,208,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    409,196,46,230,214,255
-    # component 2
-    PNG Pixel XY Should Match RGBA    check_${key}.png    427,145,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    447,184,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    404,183,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    469,144,46,230,214,255
-    # component 3
-    PNG Pixel XY Should Match RGBA    check_${key}.png    411,242,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    485,287,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    434,295,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    467,229,46,230,214,255
-    Remove Files    check_${key}.png
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     Sleep    1
 
@@ -171,6 +102,7 @@ Triple Gaussian Fitting
     [Teardown]    Kill carta_backend And Close Browser
 
 FOV Image Fitting
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    double.miriad
     # zoom in the image with the zoom in button
@@ -195,23 +127,14 @@ FOV Image Fitting
     Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
     Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 0:00:00.7677241853 ± 0.001750 (s)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 30:00:02.9895992722 ± 0.026720 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 6.891616 ± 0.072396 (Jy/pixel)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 5.989647 ± 0.062921 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 5.094565 ± 0.053518 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= -0.034082 ± 2.617999 (deg)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 1489.271418 ± 15.644633 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #2:
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 0:00:00.3846146426 ± 0.001349 (s)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 30:00:06.0332033809 ± 0.022890 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 9.865010 ± 0.087321 (Jy/pixel)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 7.071185 ± 0.062591 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 2.966246 ± 0.026256 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 34.054985 ± 0.365113 (deg)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 1465.350023 ± 12.970626 (Jy)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/pixel) (fixed)
+    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    ${log}=    Get Fitting Log
+    @{start}=    Evaluate    [[487, 520, 6, 20, 14, 0], [499, 527, 10, 20, 8, 38]]
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/double.miriad    ${start}    box=${{[511.5, 511.5, 203.650118, 128, 0]}}
+    # the result is the same in world coordinates
+    ${components}=    Get Logged Results    ${log}
+    Fit Should Be    ${result}    ${INITIAL_IMAGE_FOLDER}/double.miriad    ${{[[value for value, _ in component] for component in $components]}}    x_size=0.4    y_size=0.4    beam=0
+    Fitting Result Should Have Units    ${result}    s    arcsec    Jy/pixel    arcsec    arcsec    deg    Jy
     Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
     Sleep    1
     Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Image: double.miriad
@@ -222,6 +145,7 @@ FOV Image Fitting
 
 
 FOV Matched Image Fitting
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    double.miriad
     Append Image    double_bin2_gal.miriad
@@ -250,22 +174,14 @@ FOV Matched Image Fitting
     Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
     Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 109.8614700160 (deg) ± 0.025209 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= -31.5622759241 (deg) ± 0.024337 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 6.949444 ± 0.068954 (Jy/pixel)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 5.775858 ± 0.057309 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 5.097791 ± 0.050581 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 0.095633 ± 3.210666 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 362.270524 ± 3.594514 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #2:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 109.8601265709 (deg) ± 0.023300 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= -31.5611268161 (deg) ± 0.018661 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 9.699740 ± 0.081091 (Jy/pixel)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 7.056882 ± 0.058996 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 3.016857 ± 0.025221 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 47.568251 ± 0.354359 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 365.605036 ± 3.056502 (Jy)
+    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    ${log}=    Get Fitting Log
+    @{start}=    Evaluate    [[243, 257, 7, 7, 5, 0], [248, 261, 10, 10, 4, 44]]
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/double_bin2_gal.miriad    ${start}    box=${{[255.5, 255.5, 77.124482, 110.964816, 13.442261]}}
+    # the result is the same in world coordinates
+    ${components}=    Get Logged Results    ${log}
+    Fit Should Be    ${result}    ${INITIAL_IMAGE_FOLDER}/double_bin2_gal.miriad    ${{[[value for value, _ in component] for component in $components]}}    x_size=0.8    y_size=0.8    beam=0
+    Fitting Result Should Have Units    ${result}    arcsec    arcsec    Jy/pixel    arcsec    arcsec    deg    Jy
     Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
     Sleep    1
     Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    Image: double_bin2_gal.miriad
@@ -281,6 +197,7 @@ FOV Matched Image Fitting
 
 
 Generation Of Model And Residual Images After Fitting
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    cluster_00512.fits
     Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
@@ -294,23 +211,37 @@ Generation Of Model And Residual Images After Fitting
     Input Text    ${IMAGE_FITTING_DIALOG_PA}    0
     Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
+    ${log}=    Get Fitting Log
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/cluster_00512.fits    ${{[[256, 256, 1, 100, 100, 0]]}}
     Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
     # check the filenames of appended model and residule images
     Element Should Contain    ${IMAGE_LIST_FIRST_IMAGE_NAME}    cluster_00512.fits
     Element Should Contain    ${IMAGE_LIST_SECOND_IMAGE_NAME}    cluster_00512_model.fits
     Element Should Contain    ${IMAGE_LIST_THIRD_IMAGE_NAME}    cluster_00512_residual.fits
     # model and residual images are automatically matched to the reference image
-    # mouse over the top-left panel
+    # zoom in and move the mouse to the center of a pixel, since the images could have different pixels at a border
     Mouse Over    css:#image-panel-0-0 .region-stage
+    Repeat Keyword    3    Click Element    ${VIEWER_00_ZOOM_IN_BUTTON}
+    Perform Mouse Actions    css:#image-panel-0-0 .region-stage    .move_to_element_with_offset($element, 22, 9).move_by_offset(1, 0)
+    Sleep    0.5
     Click Element    ${CURSOR_INFO_WIDGET_BUTTON}
-    # check pixel values of the three images in the cursor info widget
-    Element Should Contain    data:testid:simple-table-0-1    1.95008e+1
-    # CI workaround
-    Run Keyword And Warn On Failure    Element Should Contain    data:testid:simple-table-1-1    1.20961e+1
-    Element Should Contain    data:testid:simple-table-1-1    1.2
-    # CI workaround
-    Run Keyword And Warn On Failure    Element Should Contain    data:testid:simple-table-2-1    7.26406
-    Run Keyword And Warn On Failure    Element Should Contain    data:testid:simple-table-2-1    7.2
+    ${positions}=    Create List
+    ${values}=    Create List
+    FOR    ${row}    IN RANGE    3
+        ${value}=    Get Text    data:testid:simple-table-${row}-1
+        ${position}=    Get Text    data:testid:simple-table-${row}-4
+        Append To List    ${values}    ${{float($value.split()[0])}}
+        Append To List    ${positions}    ${{[round(float(number)) for number in re.findall(r'-?[0-9.]+', $position)[:2]]}}
+    END
+    Should Be Equal    ${positions}[1]    ${positions}[0]
+    Should Be Equal    ${positions}[2]    ${positions}[0]
+    ${data}=    Get Values At Positions    ${positions}[:1]    a    a=${INITIAL_IMAGE_FOLDER}/cluster_00512.fits
+    Numbers Should Be Close    ${values}[:1]    ${data}
+    ${components}=    Get Logged Results    ${log}
+    ${model}=    Gaussian    ${{[[value for value, _ in $components[0]]]}}
+    ${expected}=    Evaluate    eval($model, {'np': numpy, 'x': $positions[0][0], 'y': $positions[0][1]})    modules=numpy
+    Numbers Should Be Close    ${values}[1:2]    ${{[$expected]}}
+    Values Should Match    ${values}[2:]    ${{[$data[0] - $expected]}}    2e-4
     Click Element    ${CURSOR_INFO_WIDGET_CLOSE_BUTTON}
     # with a model image only
     Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
@@ -382,265 +313,28 @@ Fitting With Cancellation
     [Teardown]    Kill carta_backend And Close Browser
 
 Fitting With One Gaussian Having Fixed Parameters
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    dice_one.fits
-    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
-    # manual fitting
+    Open Image Fitting
     Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
-    Input Text    ${IMAGE_FITTING_DIALOG_CENTER_X}    45
-    Input Text    ${IMAGE_FITTING_DIALOG_CENTER_Y}    55
-    Input Text    ${IMAGE_FITTING_DIALOG_AMPLITUDE}    1
-    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MAJOR}    15
-    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MINOR}    20
-    Input Text    ${IMAGE_FITTING_DIALOG_PA}    45
-    # with center locked, amplitude free, FWHM free, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
+    Fill Start Values    45    55    1    20    12    45
     Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 2.382568 ± 0.067013 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.734567 ± 0.021589 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.361542 ± 0.009732 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 43.783716 ± 1.416673 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 38.767326 ± 1.155697 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    # zoom the reference image to fix the new FOV in the multi-panel view
+    @{start}=    Evaluate    [[45, 55, 1, 20, 12, 45]]
+    # the parameters that are locked. The others are free
+    FOR    ${locked}    IN    x y    amplitude    major minor    angle    x y amplitude    x y major minor    x y angle
+    ...    amplitude major minor    amplitude angle    major minor angle    x y amplitude major minor    x y major minor angle
+    ...    x y amplitude angle    amplitude major minor angle
+        ${names}=    Split String    ${locked}
+        Lock Parameters    @{names}
+        ${result}=    Fit Image
+        ${log}=    Get Fitting Log
+        Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/dice_one.fits    ${start}    ${{[$names]}}
+        Fitting Result Should Have Locks    ${result}    ${{[$names]}}
+    END
     Set Selenium Speed    ${DELAY}
-    Mouse Over    css:#image-panel-0-0 .region-stage
-    Click Element    css:#image-panel-0-0 [data-testid="zoom-to-fit-button"]
-    # with center free, amplitude locked, FWHM free, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3674122687 ± 0.001082 (s)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0124248555 ± 0.015488 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.613421 ± 0.034892 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.661957 ± 0.037875 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 46.079536 ± 30.412366 (deg)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 24.878172 ± 1.475226 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center free, amplitude free, FWHM locked, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3672367946 ± 0.000389 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0081254667 ± 0.004542 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 3.022558 ± 0.067750 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 25.142565 ± 3.165650 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 49.999830 ± 1.186596 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center free, amplitude free, FWHM free, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3672142086 ± 0.000193 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0072626361 ± 0.002749 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 4.957899 ± 0.090701 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.354025 ± 0.006477 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.353760 ± 0.006471 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 38.042577 ± 0.781411 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude locked, FWHM free, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.827322 ± 0.045390 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.548621 ± 0.029232 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 38.159081 ± 5.110127 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 27.808448 ± 1.556683 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude free, FWHM locked, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.941201 ± 0.067750 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 37.839369 ± 4.929092 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 32.111784 ± 1.186596 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude free, FWHM free, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 2.291762 ± 0.067100 (Jy/beam)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.717603 ± 0.021873 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.371680 ± 0.010453 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 37.450058 ± 1.161857 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center free, amplitude locked, FWHM locked, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3672408472 ± 0.001074 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0066810390 ± 0.015338 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.066065 ± 9.568361 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 16.542221 (Jy) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center free, amplitude locked, FWHM free, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3674273224 ± 0.001080 (s)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0038317164 ± 0.015398 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.568339 ± 0.033812 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.641322 ± 0.038552 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 22.331266 ± 1.393965 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center free, amplitude free, FWHM locked, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3671906758 ± 0.000348 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0079087495 ± 0.004966 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 3.087497 ± 0.067750 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 51.074063 ± 1.186596 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude locked, FWHM locked, and PA free
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 50.028899 ± 9.568361 (deg)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 16.542221 (Jy) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude free, FWHM locked, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_PA_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.654430 ± 0.067750 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 27.367953 ± 1.186596 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude locked, FWHM free, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3777367749 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.1574465497 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.931270 ± 0.049738 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.519101 ± 0.026633 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 29.618108 ± 1.601962 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center free, amplitude locked, FWHM locked, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=10
-    Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3677548778 ± 0.001075 (s)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.0050935737 ± 0.015333 (arcsec)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.000000 (Jy/beam) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.450000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 45.000000 (deg) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 16.542221 (Jy) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    Set Selenium Speed    ${DELAY}
-    # with center locked, amplitude locked, FWHM locked, and PA locked
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
-    Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
+    # with all parameters locked
+    Lock Parameters    x    y    amplitude    major    minor    angle
     Mouse Over   ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     #Sleep    1
     Page Should Not Contain    Clear existing fitting results and fit the current channel of the image
@@ -648,6 +342,7 @@ Fitting With One Gaussian Having Fixed Parameters
 
 
 Fitting With Multiple Gaussians Having Fixed Parameters
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    dice_four.fits
     Mouse Over    ${VIEWER_DIV}
@@ -657,8 +352,8 @@ Fitting With Multiple Gaussians Having Fixed Parameters
     Input Text    ${IMAGE_FITTING_DIALOG_CENTER_X}    35
     Input Text    ${IMAGE_FITTING_DIALOG_CENTER_Y}    75
     Input Text    ${IMAGE_FITTING_DIALOG_AMPLITUDE}    1
-    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MAJOR}    10
-    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MINOR}    15
+    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MAJOR}    15
+    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MINOR}    10
     Input Text    ${IMAGE_FITTING_DIALOG_PA}    0
     Click Element    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}
     Click Element    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}    
@@ -666,32 +361,21 @@ Fitting With Multiple Gaussians Having Fixed Parameters
     Input Text    ${IMAGE_FITTING_DIALOG_CENTER_X}    75
     Input Text    ${IMAGE_FITTING_DIALOG_CENTER_Y}    75
     Input Text    ${IMAGE_FITTING_DIALOG_AMPLITUDE}    1
-    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MAJOR}    20
-    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MINOR}    25
+    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MAJOR}    25
+    Input Text    ${IMAGE_FITTING_DIALOG_FWHM_MINOR}    20
     Input Text    ${IMAGE_FITTING_DIALOG_PA}    10
     Click Element    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
     Click Element    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}
     Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
     Set Selenium Speed    0
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #1:
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3987650670 (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.7574425865 (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 1.428114 ± 0.079495 (Jy/beam)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.402444 ± 0.021579 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.872463 ± 0.050416 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 0.017295 ± 2.743556 (deg)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 30.721695 ± 1.788036 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Component #2:
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center X${SPACE*8}\= 6:12:54.3136120678 ± 0.000788 (s)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Center Y${SPACE*8}\= 17:59:14.7551247569 ± 0.008897 (arcsec)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Amplitude${SPACE*7}\= 2.068573 ± 0.072591 (Jy/beam)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Major Axis \= 0.600000 (arcsec) (fixed)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    FWHM Minor Axis \= 0.750000 (arcsec) (fixed)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    P.A.${SPACE*12}\= 5.556748 ± 6.368759 (deg)
-    Run Keyword And Warn On Failure    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Integrated flux \= 57.031307 ± 2.072691 (Jy)
-    Element Should Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background${SPACE*6}\= 0.000000 (Jy/beam) (fixed)
-    
+    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    ${log}=    Get Fitting Log
+    @{start}=    Evaluate    [[35, 75, 1, 15, 10, 0], [75, 75, 1, 25, 20, 10]]
+    @{locked}=    Evaluate    [['x', 'y'], ['major', 'minor']]
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/dice_four.fits    ${start}    ${locked}
+    Fitting Result Should Have Locks    ${result}    ${locked}
+
     Scroll Element Into View    //*[@id="root"]/div/div[15]/div/div[1]/div[3]/div/div[3]/div[1]/div/div[1]/div/div/div[1]/div/div
     # test workspace snapshot
     Test Workspace Snapshot
@@ -701,6 +385,7 @@ Fitting With Multiple Gaussians Having Fixed Parameters
 
 
 Automatic Triple Gaussian Fitting
+    [Documentation]    This test fails because of an issue of CARTA: the backend rounds the residuals to 32-bit numbers, so the fit stops too early.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    Gaussian_triple.fits
     Mouse Over    ${VIEWER_DIV}
@@ -710,57 +395,18 @@ Automatic Triple Gaussian Fitting
     # automatic fitting
     Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
     Wait Until Page Does Not Contain    Image fitting processing    timeout=10
+    ${log}=    Get Fitting Log
+    @{start}=    Evaluate    [[128, 129, 0.01, 10, 6, 36], [135, 135, 0.01, 4, 9, 40], [139, 120, 0.01, 9, 9, 0]]
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${INITIAL_IMAGE_FOLDER}/Gaussian_triple.fits    ${start}    box=${{[127.5, 127.5, 203.650118, 128, 0]}}    is_generated=${True}
     # generate fitting results as ellipse regions
     Mouse Over    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
     Click Element    //*[@id="bp6-tab-panel_fittingResultTabs_0"]/pre/div[2]/span[1]/a
-    # check rendered regions
     Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    ${components}=    Get Logged Results    ${log}
+    Regions Of Fit Should Be    ${{[[value for value, _ in component] for component in $components]}}    0.01    0.01
+    # deselect the region
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
-    #Mouse Over    ${VIEWER_DIV}
-    #Repeat Keyword    2    Click Element    ${VIEWER_00_ZOOM_IN_BUTTON}
-    # make region line thicker
-    Click Element    //*[normalize-space(text())='Region List']
-    Double Click Element    //*[normalize-space(text())='Fitting result: Component #1']
-    Click Element    //*[contains(text(), "Styling")]
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    8
-    Press Keys    //input[@placeholder="Dash length"]    DELETE
-    Input Text    //input[@placeholder="Dash length"]    0
-    Click Element    data:testid:region-dialog-header-close-button
-    Double Click Element    //*[normalize-space(text())='Fitting result: Component #2']
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    8
-    Press Keys    //input[@placeholder="Dash length"]    DELETE
-    Input Text    //input[@placeholder="Dash length"]    0
-    Click Element    data:testid:region-dialog-header-close-button
-    Double Click Element    //*[normalize-space(text())='Fitting result: Component #3']
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    8
-    Press Keys    //input[@placeholder="Dash length"]    DELETE
-    Input Text    //input[@placeholder="Dash length"]    0
-    Click Element    data:testid:region-dialog-header-close-button
     Click Element At Coordinates    ${VIEWER_DIV}    0    100
-    Mouse Out    ${VIEWER_DIV}
-    Sleep    0.2
-    ${key}=    Generate Random String    8
-    Capture Element Screenshot    ${VIEWER_DIV}    check_${key}.png
-    Set Selenium Speed    0
-    # component 1
-    PNG Pixel XY Should Match RGBA    check_${key}.png    365,185,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    357,222,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    387,243,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    397,205,46,230,214,255
-    # component 2
-    PNG Pixel XY Should Match RGBA    check_${key}.png    404,181,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    392,200,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    415,199,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    424,180,46,230,214,255
-    # component 3
-    PNG Pixel XY Should Match RGBA    check_${key}.png    398,232,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    408,257,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    433,250,46,230,214,255
-    PNG Pixel XY Should Match RGBA    check_${key}.png    425,225,46,230,214,255
-    Remove Files    check_${key}.png
     Click Element    ${MULTIPANEL_VIEW_SWITCH}
     Sleep    1
 
@@ -797,6 +443,27 @@ Fit Known Gaussians
     Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
     ${result}=    Fit Image
     Fit Should Be    ${result}    ${TEST_FOLDER}/two.fits    ${two}    beam=0
+    [Teardown]    Teardown Image Fitting Test
+
+Fit Faint Gaussians
+    [Documentation]    The noise is a tenth of the amplitude. This test fails because of an issue of CARTA: the backend rounds the residuals to
+    ...                32-bit numbers, so the fit stops too early.
+    [Setup]    Setup Image Fitting Test
+    @{two}=    Evaluate    [[40, 60, 2, 14, 8, 30], [85, 40, 2, 20, 9, 100]]
+    # without a beam, the uncertainties are the ones of independent pixels
+    Create Gaussian Image    ${TEST_FOLDER}/faint.fits    ${two}    noise=0.2    BUNIT='Jy/pixel'    BMAJ=${None}    BMIN=${None}
+    Load Generated Image    faint.fits
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    @{start}=    Evaluate    [[37, 63, 1, 12, 9, 10], [88, 42, 1, 15, 11, 80]]
+    Fill Start Values    @{start}[0]
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    Fill Start Values    @{start}[1]
+    Fit Image
+    ${log}=    Get Fitting Log
+    Run Keyword And Continue On Failure    Fit Should Be Least Squares    ${log}    ${TEST_FOLDER}/faint.fits    ${start}
+    # the known values are within the uncertainties, which agree with the ones from the residuals of SciPy
+    Uncertainties Should Be Realistic    ${log}    ${TEST_FOLDER}/faint.fits    ${two}    0.2
     [Teardown]    Teardown Image Fitting Test
 
 Fit With Background
@@ -1120,26 +787,10 @@ Regions And Text Files Of Fit
     ${log}=    Get Text    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
     Click Output Button    th
     Exported Text Should Be    two.fits-2D_Fitting_Full_Log    ${log}
-    # the semi-axes of the ellipses are a half of the FWHM
     Click Output Button    circle
     Dismiss Toast    Created 2 ellipse regions.
     Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
-    FOR    ${index}    ${component}    IN ENUMERATE    @{two}
-        Open Region Dialog From Region List    ${{${index} + 2}}
-        ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
-        Click Element    ${dialog}//*[contains(text(), "Image")]
-        ${values}=    Create List
-        FOR    ${field}    IN    X Coordinate    Y Coordinate    Semi-major    Semi-minor    P.A.
-            ${value}=    Get Value    ${dialog}//input[@placeholder="${field}"]
-            Append To List    ${values}    ${value}
-        END
-        ${name}=    Get Value    ${dialog}//input[@placeholder="Enter a region name"]
-        Should Be Equal    ${name}    Fitting result: Component #${{${index} + 1}}
-        Click Element    data:testid:region-dialog-header-close-button
-        ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}=    Set Variable    ${component}
-        Values Should Match    ${values}[:4]    ${{[$x, $y, $major / 2, $minor / 2]}}    0.2
-        Values Should Match    ${values}[4:]    ${{[$angle]}}    2
-    END
+    Regions Of Fit Should Be    ${two}
     [Teardown]    Teardown Image Fitting Test
 
 Restore Fitting Settings From Workspace
@@ -1288,6 +939,45 @@ Fit Image
     ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
     RETURN    ${result}
 
+Get Fitting Log
+    [Documentation]    Return the text in the tab with the full log, and go back to the result.
+    Click Element    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB_TITLE}
+    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+    ${log}=    Get Text    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}
+    Click Element    //*[@role="tab" and normalize-space()="Fitting Result"]
+    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    RETURN    ${log}
+
+Lock Parameters
+    [Documentation]    Lock only these parameters of the component: x, y, amplitude, major, minor and angle.
+    [Arguments]    @{names}
+    FOR    ${name}    ${button}    IN    x    ${IMAGE_FITTING_DIALOG_CENTER_X_LOCK}    y    ${IMAGE_FITTING_DIALOG_CENTER_Y_LOCK}
+    ...    amplitude    ${IMAGE_FITTING_DIALOG_AMPLITUDE_LOCK}    major    ${IMAGE_FITTING_DIALOG_FWHM_X_LOCK}
+    ...    minor    ${IMAGE_FITTING_DIALOG_FWHM_Y_LOCK}    angle    ${IMAGE_FITTING_DIALOG_PA_LOCK}
+        ${icon}=    Set Variable    css:[data-testid="${{$button.split(':')[-1]}}"]
+        ${is_locked}=    Get Element Count    ${icon} [data-icon="lock"]
+        IF    bool(${is_locked}) != ($name in $names)    Click Element    ${button}
+        Wait Until Page Contains Element    ${icon} [data-icon="${{'lock' if $name in $names else 'unlock'}}"]
+    END
+
+Fitting Result Should Have Units
+    [Documentation]    Compare the units of the parameters, which are in the order of the result.
+    [Arguments]    ${result}    @{units}
+    ${results}    ${background}=    Get Fit Results    ${result}
+    FOR    ${component}    IN    @{results}
+        Should Be Equal    ${{[unit for value, error, unit in $component.values()]}}    ${units}
+    END
+
+Fitting Result Should Have Locks
+    [Documentation]    Only the values that are not locked have an uncertainty. The flux has one if the amplitude or the size does.
+    [Arguments]    ${result}    ${locked}
+    ${results}    ${background}=    Get Fit Results    ${result}
+    FOR    ${component}    ${names}    IN ZIP    ${results}    ${locked}
+        ${fixed}=    Evaluate    [error is None for value, error, unit in $component.values()]
+        ${expected}=    Evaluate    [name in $names for name in ('x', 'y', 'amplitude', 'major', 'minor', 'angle')]
+        Should Be Equal    ${fixed}    ${{[*$expected, all($expected[2:5])]}}
+    END
+
 Fitting Log Should Contain
     [Documentation]    Check the text in the tab with the full log, and go back to the result.
     [Arguments]    @{texts}
@@ -1297,6 +987,28 @@ Fitting Log Should Contain
         Element Should Contain    ${IMAGE_FITTING_DIALOG_FULL_LOG_TAB}    ${text}
     END
     Click Element    //*[@role="tab" and normalize-space()="Fitting Result"]
+
+Regions Of Fit Should Be
+    [Documentation]    Compare the ellipses from the fit with the components. The semi-axes of an ellipse are a half of the FWHM.
+    [Arguments]    ${components}    ${tolerance}=0.2    ${angle_tolerance}=2
+    FOR    ${index}    ${component}    IN ENUMERATE    @{components}
+        Open Region Dialog From Region List    ${{${index} + 2}}
+        ${dialog}=    Set Variable    //*[@data-testid="region-dialog"]
+        Click Element    ${dialog}//*[contains(text(), "Image")]
+        ${values}=    Create List
+        FOR    ${field}    IN    X Coordinate    Y Coordinate    Semi-major    Semi-minor    P.A.
+            ${value}=    Get Value    ${dialog}//input[@placeholder="${field}"]
+            Append To List    ${values}    ${value}
+        END
+        ${name}=    Get Value    ${dialog}//input[@placeholder="Enter a region name"]
+        Should Be Equal    ${name}    Fitting result: Component #${{${index} + 1}}
+        Click Element    data:testid:region-dialog-header-close-button
+        ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}=    Set Variable    ${component}
+        Values Should Match    ${values}[:4]    ${{[$x, $y, $major / 2, $minor / 2]}}    ${tolerance}
+        # an ellipse is the same after 180 degrees
+        ${difference}=    Evaluate    (${values}[4] - ${angle} + 90) % 180 - 90
+        Values Should Match    ${{[$difference]}}    ${{[0]}}    ${angle_tolerance}
+    END
 
 Click Output Button
     [Documentation]    Click a button that is only visible when the mouse is over the result.

@@ -800,6 +800,31 @@ Size In Pixels At Sky Position In ds9 Region File
     Regions Should Be    Ellipse 30 40 5 5 0    Ellipse 60 40 5 5 0
     [Teardown]    Teardown Load Image Test
 
+Regions In Other Projections
+    [Documentation]    The backend converts the sky coordinates of a region file to pixels. Compare the pixels with the formulas of the FITS standard.
+    ...                The first images are rotated by 30 degrees, and have pixels of 0.1 x 0.15 degrees. The others cover the sky with pixels of 2.5 degrees.
+    [Setup]    Setup Generated Image Test
+    Enlarge Region List
+    &{rotated}=    Create Dictionary    CDELT1=-0.1    CDELT2=0.15    PC1_1=0.866025403784    PC1_2=-0.5    PC2_1=0.5    PC2_2=0.866025403784
+    &{all_sky}=    Create Dictionary    CDELT1=-2.5    CDELT2=2.5
+    FOR    ${projection}    ${latitude}    ${cards}    IN    SIN    85    ${rotated}    ZEA    85    ${rotated}    NCP    85    ${rotated}    CAR    40    ${rotated}
+    ...    MOL    0    ${all_sky}    AIT    0    ${all_sky}    HPX    0    ${all_sky}
+        ${name}=    Set Variable    ${projection}.fits
+        ${header}=    Evaluate    {**$SKY_IMAGE_HEADER, **$cards, 'CTYPE1': "'RA---${projection}'", 'CTYPE2': "'DEC--${projection}'", 'CRVAL2': '${latitude}.0'}
+        Create FITS File    ${TEST_FOLDER}/${name}    -32    x    100    80    &{header}
+        Load Generated Image    ${name}
+        Create Region File    ${TEST_FOLDER}/${projection}.reg    icrs    point(<62,31>)    circle(<41,52>, 1200")    image=${TEST_FOLDER}/${name}
+        Import Region File    ${projection}.reg
+        FOR    ${number}    ${x}    ${y}    IN    1    62    31    2    41    52
+            Open Region Dialog    ${number}
+            ${fields}=    Get Region Fields
+            Close Region Dialog
+            Run Keyword And Continue On Failure    Values Should Match    ${{[$fields['X Coordinate'], $fields['Y Coordinate']]}}    ${{[${x}, ${y}]}}    0.02
+        END
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 Invalid Regions In ds9 Region File
     [Documentation]    CARTA imports the valid regions, and shows a message if there are none.
     [Setup]    Setup Region Test
