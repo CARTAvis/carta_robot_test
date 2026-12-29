@@ -161,6 +161,8 @@ Histogram rendering styling
     Capture Element Screenshot    //*[@id="root"]/div/div[17]/div/div/div[2]/div/div/div[2]/div/div[1]/div/canvas    check_after_${key}.png
 
     PNG Images Should Be Different    check_before_${key}.png    check_after_${key}.png
+    # the styling does not change the data
+    Histogram Should Be    S255_CH3CN_subcube.fits    image[0, 0]    folder=${INITIAL_IMAGE_FOLDER}
     # check line
     PNG Pixel XY Should Match RGBA    check_after_${key}.png    337,99,33,93,176,255
     # check mean/rms marker
@@ -239,6 +241,11 @@ Polarization Computed Component Histogram Caching
     # screenshots should be the same
     PNG Pixel XY Should Match RGBA    histogram_1_${key}.png    582,95,140,170,212,255
     PNG Pixel XY Should Match RGBA    histogram_2_${key}.png    582,95,140,170,212,255
+    # the region covers the whole image
+    FOR    ${widget}    IN    0    1
+        Histogram Should Be    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.fits    np.sqrt(image[1, 3] ** 2 + image[2, 3] ** 2 + image[3, 3] ** 2)
+        ...    channel=3    widget=${widget}    folder=${INITIAL_IMAGE_FOLDER}
+    END
     Remove Files    histogram_1_${key}.png    histogram_2_${key}.png
     [Teardown]    Kill carta_backend And Close Browser
 

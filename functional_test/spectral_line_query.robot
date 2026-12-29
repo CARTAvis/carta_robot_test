@@ -90,7 +90,7 @@ Line Table Filtering And Shifting
     Input Text    ${SPECTRAL_LINE_QUERY_FREQUENCY_SHIFT_INPUT}    4    True
     Click Element    ${SPECTRAL_LINE_QUERY_FILTER_BUTTON}
     # verify shifted frequency
-    Element Should Contain    data:testid:filterable-table-0-3    349388.6352976394
+    Element Text Should Be    data:testid:filterable-table-0-3    349388.6352976394
     # switch from velocity to redshift
     Click Element    ${SPECTRAL_LINE_QUERY_FREQUENCY_SHIFT_REFERENCE}
     Click Element    //*[@data-testid="spectral-line-query-frequency-shift-reference"]/option[contains(text(), "Redshift")]
@@ -99,7 +99,7 @@ Line Table Filtering And Shifting
     Input Text    ${SPECTRAL_LINE_QUERY_FREQUENCY_SHIFT_INPUT}    0.000013342652821046741    True
     Click Element    ${SPECTRAL_LINE_QUERY_FILTER_BUTTON}
     # verify shifted frequency
-    Element Should Contain    data:testid:filterable-table-0-3    349388.63532873924
+    Element Text Should Be    data:testid:filterable-table-0-3    349388.63532873924
     # add another filter to "shifted frequency"
     Input Text    data:testid:filterable-table-filter-input-3    349420..349423
     Click Element    ${SPECTRAL_LINE_QUERY_FILTER_BUTTON}

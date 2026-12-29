@@ -41,7 +41,7 @@ Cursor Info For Matched And Unmatched Images
     Element Should Contain    data:testid:simple-table-0-3    -
     Element Should Contain    data:testid:simple-table-0-4    -
     Element Should Contain    data:testid:simple-table-0-5    LSRK 220.4009 GHz\n-2.9720 km/s
-    Element Should Contain    data:testid:simple-table-0-6    0
+    Element Text Should Be    data:testid:simple-table-0-6    0
     Element Should Contain    data:testid:simple-table-0-7    Stokes I
     Element Should Contain    data:testid:simple-table-1-0    HD163296_C18O_2-1_subimage.fits
     Element Should Contain    data:testid:simple-table-1-1    -
@@ -49,7 +49,7 @@ Cursor Info For Matched And Unmatched Images
     Element Should Contain    data:testid:simple-table-1-3    -
     Element Should Contain    data:testid:simple-table-1-4    -
     Element Should Contain    data:testid:simple-table-1-5    LSRK 219.5708 GHz\n-14.3044 km/s
-    Element Should Contain    data:testid:simple-table-1-6    0
+    Element Text Should Be    data:testid:simple-table-1-6    0
     Element Should Contain    data:testid:simple-table-1-7    Stokes I
     Element Should Contain    data:testid:simple-table-2-0    HD163296_CO_2_1_subimage.fits
     Element Should Contain    data:testid:simple-table-2-1    -4.95158e-3\nJy/beam
@@ -57,7 +57,7 @@ Cursor Info For Matched And Unmatched Images
     Element Should Contain    data:testid:simple-table-2-3    17:56:21.218\n-21:57:22.06
     Element Should Contain    data:testid:simple-table-2-4    161.500\n124.980
     Element Should Contain    data:testid:simple-table-2-5    LSRK 230.5121 GHz\n33.7063 km/s
-    Element Should Contain    data:testid:simple-table-2-6    0
+    Element Text Should Be    data:testid:simple-table-2-6    0
     Element Should Contain    data:testid:simple-table-2-7    Stokes I
     Set Selenium Speed    ${DELAY}
     # click the top-right panel to make HD163296_C18O_2-1_subimage.fits
@@ -74,7 +74,7 @@ Cursor Info For Matched And Unmatched Images
     Element Should Contain    data:testid:simple-table-0-3    17:56:21.385\n-21:57:23.05
     Element Should Contain    data:testid:simple-table-0-4    114.044\n88.243
     Element Should Contain    data:testid:simple-table-0-5    LSRK 220.4009 GHz\n-2.9720 km/s
-    Element Should Contain    data:testid:simple-table-0-6    0
+    Element Text Should Be    data:testid:simple-table-0-6    0
     Element Should Contain    data:testid:simple-table-0-7    Stokes I
     Element Should Contain    data:testid:simple-table-1-0    HD163296_C18O_2-1_subimage.fits
     Element Should Contain    data:testid:simple-table-1-1    -2.48593e-3\nJy/beam
@@ -82,7 +82,7 @@ Cursor Info For Matched And Unmatched Images
     Element Should Contain    data:testid:simple-table-1-3    17:56:21.385\n-21:57:23.05
     Element Should Contain    data:testid:simple-table-1-4    71.044\n86.243
     Element Should Contain    data:testid:simple-table-1-5    LSRK 219.5625 GHz\n-2.9710 km/s
-    Element Should Contain    data:testid:simple-table-1-6    34
+    Element Text Should Be    data:testid:simple-table-1-6    34
     Element Should Contain    data:testid:simple-table-1-7    Stokes I
     Element Should Contain    data:testid:simple-table-2-0    HD163296_CO_2_1_subimage.fits
     Element Should Contain    data:testid:simple-table-2-1    -
@@ -90,7 +90,7 @@ Cursor Info For Matched And Unmatched Images
     Element Should Contain    data:testid:simple-table-2-3    -
     Element Should Contain    data:testid:simple-table-2-4    -
     Element Should Contain    data:testid:simple-table-2-5    LSRK 230.5121 GHz\n33.7063 km/s
-    Element Should Contain    data:testid:simple-table-2-6    0
+    Element Text Should Be    data:testid:simple-table-2-6    0
     Element Should Contain    data:testid:simple-table-2-7    Stokes I
     # test workspace snapshot
     Test Workspace Snapshot
@@ -195,6 +195,27 @@ Coordinate Systems And Formats
     [Teardown]    Teardown Load Image Test
 
 
+Coordinates Near The Pole In All Projections
+    [Documentation]    Compare the coordinates with the formulas of the FITS standard. The images are rotated by 30 degrees, and have pixels of
+    ...                0.1 x 0.15 degrees, so that the projections differ by more than a pixel. The pole is in the images with the declination 85 degrees.
+    [Setup]    Setup Generated Image Test
+    &{cards}=    Create Dictionary    CDELT1=-0.1    CDELT2=0.15    PC1_1=0.866025403784    PC1_2=-0.5    PC2_1=0.5    PC2_2=0.866025403784
+    FOR    ${projection}    ${latitude}    IN    SIN    85    TAN    85    ZEA    85    ARC    85    NCP    85    SFL    40    CAR    40
+        Coordinates In Projection Should Match Header    ${projection}    ${latitude}    5    &{cards}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Coordinates In All-Sky Projections
+    [Documentation]    Compare the coordinates with the formulas of the FITS standard. The images cover the sky with pixels of 2.5 x 2.5 degrees. The
+    ...                position is only known within 0.0005 pixels, which are 5 arcsec.
+    [Setup]    Setup Generated Image Test
+    FOR    ${projection}    ${latitude}    IN    SFL    0    CAR    0    MOL    0    AIT    0    HPX    0    ZEA    90
+        Coordinates In Projection Should Match Header    ${projection}    ${latitude}    15    CDELT1=-2.5    CDELT2=2.5
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 Images Without Sky Coordinates
     [Documentation]    An image without coordinates, a position-velocity image, and a cube with a linear axis.
     [Setup]    Setup Generated Image Test
@@ -280,6 +301,33 @@ Spatially Matched Images
     Hover Over Pixel    57    52
     Row Should Be    1    value=-    system=-    world=-    xy=-
     Cursor Values Should Match Image    2    small.fits    x + 1000 * y
+    [Teardown]    Teardown Load Image Test
+
+
+Matched Image With Rotation
+    [Documentation]    The second image is rotated by 30 degrees, and has pixels of 0.72 arcsec. The images are at a declination of 80 degrees. The
+    ...                positions in both images must have the same sky coordinates. CARTA does not match images with pixels that are not square.
+    [Setup]    Setup Generated Image Test
+    Create Test Image    a.fits    CRVAL2=80.0
+    Create Test Image    rotated.fits    CRVAL2=80.0    CDELT1=-0.0002    CDELT2=0.0002    PC1_1=0.866025403784    PC1_2=-0.5    PC2_1=0.5    PC2_2=0.866025403784
+    Create Test Image    wide.fits    CRVAL2=80.0    CDELT2=0.000208333333333
+    Load Images Of Test    a.fits    rotated.fits    wide.fits
+    Select Image In List    0
+    Click Matching Button    1    XY
+    Click Matching Button    2    XY
+    Matching Should Be    XY=reference,matched,-
+    FOR    ${x}    ${y}    IN    57    52    72    44    45    65    80    60
+        Hover Over Pixel    ${x}    ${y}
+        Cursor Should Be At Pixel    0    a.fits    ${x}    ${y}    tolerance=1
+        Cursor Values Should Match Image    0    a.fits    x + 1000 * y
+        Cursor Values Should Match Image    1    rotated.fits    x + 1000 * y
+        ${position}=    Get Cursor Position    0
+        ${other_position}=    Get Cursor Position    1
+        ${expected}=    Get Coordinates At Position    ${TEST_FOLDER}/a.fits    @{position}
+        ${actual}=    Get Coordinates At Position    ${TEST_FOLDER}/rotated.fits    @{other_position}
+        ${distance}=    Evaluate    3600 * math.hypot(($actual[0] - $expected[0]) * math.cos(math.radians(80)), $actual[1] - $expected[1])    modules=math
+        Should Be True    ${distance} < 0.05    msg=The positions ${position} and ${other_position} are ${distance} arcsec apart
+    END
     [Teardown]    Teardown Load Image Test
 
 
@@ -573,6 +621,33 @@ Cursor Should Be At Pixel
     ${world}=    Get Cell    ${row}    world
     # the last digit is 0.36 arcsec for degrees
     Sky Coordinates Should Be Close    @{world.split()}    ${sky}    0.3
+
+Coordinates In Projection Should Match Header
+    [Documentation]    Create an image, and compare the coordinates at four places. The tolerance is in arcsec.
+    [Arguments]    ${projection}    ${latitude}    ${tolerance}    &{cards}
+    ${name}=    Set Variable    ${projection}.fits
+    Create Test Image    ${name}    CTYPE1='RA---${projection}'    CTYPE2='DEC--${projection}'    CRVAL2=${latitude}.0    &{cards}
+    Load Generated Image    ${name}
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    data:testid:simple-table-0-0
+    IF    not ${is_open}    Open Cursor Info
+    FOR    ${x}    ${y}    IN    64    47    45    60    80    62    72    33
+        Hover Over Pixel    ${x}    ${y}
+        # it is another position if the pixels are not square, but the value and the coordinates belong to it
+        Run Keyword And Continue On Failure    Wait Until Keyword Succeeds    3s    0.3s    Coordinates Should Match Header    ${name}    ${tolerance}
+    END
+
+Coordinates Should Match Header
+    [Documentation]    Compare the value and the sky coordinates with the ones of the position in the same row.
+    [Arguments]    ${name}    ${tolerance}
+    Cursor Values Should Match Image    0    ${name}    x + 1000 * y
+    ${position}=    Get Cursor Position    0
+    ${expected}=    Get Coordinates At Position    ${TEST_FOLDER}/${name}    @{position}
+    ${world}=    Get Cell    0    world
+    TRY
+        Sky Coordinates Should Be Close    @{world.split()}    ${expected}    ${tolerance}
+    EXCEPT    AS    ${error}
+        Fail    ${name} at ${position}: ${error}
+    END
 
 Cursor Value Should Be
     [Documentation]    Compare a value and its unit. A "*" after an old value is an error. The widget shows six digits.

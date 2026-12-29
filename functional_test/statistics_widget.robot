@@ -82,10 +82,7 @@ Region Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    1    RMS
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    4.734417312403e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    1    SumSq
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.847135621611e+0 (Jy/beam)^2
-    # dirty workaround for rounding error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.84713562161
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+0 (Jy/beam)^2
+    Statistics Should Be    SumSq=4.847135621611e+0 (Jy/beam)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    1    Median
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -1.255573079106e-5 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    1    Q1
@@ -99,7 +96,7 @@ Region Statistics
 
     Set Selenium Speed    ${DELAY}
     Click Element    //*[contains(text(), "Region List")]
-    # select the point region in the region list
+    # select the point region in the region list. CARTA shows the statistics of the whole image for a point
     Click Element    data:testid:region-list-table-row-2
     Wait Until Page Does Not Contain    No stats data
     #Sleep    0.5
@@ -116,10 +113,7 @@ Region Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    4.523611068726e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    4.523611068726e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    4.734417312403e-3 Jy/beam
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.847135621611e+0 (Jy/beam)^2    
-    # dirty workaround for rounding error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    4.84713562161
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+0 (Jy/beam)^2
+    Statistics Should Be    SumSq=4.847135621611e+0 (Jy/beam)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    -1.255573079106e-5 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -2.361791906878e-3 Jy/beam   
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    2.317330334336e-3 Jy/beam
@@ -275,10 +269,7 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    -3.334778070450e+0 K
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    3.350127696991e+0 K
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    3.350127696991e+0 K
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    9.770677980386e-1 K
-    # dirty workaround for rounding error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    9.77067798038
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    e-1 K
+    Statistics Should Be    RMS=9.770677980386e-1 K
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    3.910293430125e+3 (K)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    3.851861110888e-3 K
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    -6.655132174492e-1 K
@@ -348,10 +339,7 @@ Image Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    2.969475269318e+0 Jy/beam.km/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    2.969475269318e+0 Jy/beam.km/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.224632020120e-1 Jy/beam.km/s
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    9.228773143240e+3 (Jy/beam.km/s)^2
-    # dirty workaround for rounding error  
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    9.2287731432  
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    e+3 (Jy/beam.km/s)^2
+    Statistics Should Be    SumSq=9.228773143240e+3 (Jy/beam.km/s)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    15    2    7.054757699370e-2 Jy/beam.km/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    16    2    4.758770391345e-2 Jy/beam.km/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    17    2    1.045941635966e-1 Jy/beam.km/s
@@ -503,10 +491,7 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    8    2    2.763405628502e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    2.763405628502e-2 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    6.820606777622e-3 Jy/beam
-    # mac mini m1 CI workaround for rounding error
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    7.240943346245e-1 (Jy/beam)^2 
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    7.24094334624
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    e-1 (Jy/beam)^2
+    Statistics Should Be    SumSq=7.240943346245e-1 (Jy/beam)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    4.613921511918e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    2.890440169722e-3 Jy/beam
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    7.531846407801e-3 Jy/beam
@@ -537,6 +522,7 @@ Polarization Statistics
     Click Element    ${ANIMATOR_NEXT_BUTTON}
     Wait Until Page Does Not Contain    No stats data
     #Sleep    0.5
+    # CARTA has no lower limit for Stokes I in the fractional polarizations, so pixels with little emission dominate their statistics
     # computed component: PFtotal
     Set Selenium Speed    0
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    2    2    1.556500000000e+4 pixel(s)
@@ -589,10 +575,7 @@ Polarization Statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    -8.999253082275e+1 degree
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    8    2    8.999803161621e+1 degree
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    8.999803161621e+1 degree
-    # workaround for rounding error on mac mini m1 CI
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    5.203670794649e+1 degree
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    5.2036707946
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    e+1 degree
+    Statistics Should Be    RMS=5.203670794649e+1 degree
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    4.214720232889e+7 (degree)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    3.032717108727e-1 degree
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -4.510334777832e+1 degree
@@ -646,14 +629,8 @@ Compressed FITS fz statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    -3.041755104065e+1 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    8    2    7.419943847656e+2 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    7.419943847656e+2 counts/s
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    2.319402466841e+0 counts/s
-    # dirty workaround for CI numberic error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    2.31940246684
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    e+0 counts/s    
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    1.203994271231e+8 (counts/s)^2
-    # dirty workaround for CI numberic error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    1.20399427123
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    e+8 (counts/s)^2
+    Statistics Should Be    RMS=2.319402466841e+0 counts/s
+    Statistics Should Be    SumSq=1.203994271231e+8 (counts/s)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -5.502498149872e-2 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -3.053911030293e-1 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.008294910192e-1 counts/s
@@ -677,14 +654,8 @@ Compressed FITS gz statistics
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    7    2    -3.041755104065e+1 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    8    2    7.419943847656e+2 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    9    2    7.419943847656e+2 counts/s
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    2.319402466841e+0 counts/s
-    # dirty workaround for CI numberic error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    2.31940246684
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    10    2    e+0 counts/s
-    #Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    1.203994271231e+8 (counts/s)^2
-    # dirty workaround for CI numberic error
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    1.20399427123
-    Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    11    2    e+8 (counts/s)^2
+    Statistics Should Be    RMS=2.319402466841e+0 counts/s
+    Statistics Should Be    SumSq=1.203994271231e+8 (counts/s)^2
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    12    2    -5.502498149872e-2 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    13    2    -3.053911030293e-1 counts/s
     Table Cell Should Contain    ${STATISTICS_WIDGET_TABLE}    14    2    2.008294910192e-1 counts/s

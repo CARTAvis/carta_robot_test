@@ -12,6 +12,7 @@ Library           String
 Library           Collections
 Library           utilities/SystemMonitor.py
 Library           utilities/OcrLibrary.py
+Library           utilities/PixelTesting.py
 
 *** Variables ***
 ############ edit the following only to fit your env ######################
@@ -576,8 +577,7 @@ Compare Images To Be Identical
    ${RESULT}        Evaluate    ${OUTPUT} < ${Allowed_Threshold}
    Should be True   ${RESULT}
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 Compare Images To Be Different
@@ -592,8 +592,7 @@ Compare Images To Be Different
    ${RESULT}        Evaluate    ${OUTPUT} > ${Allowed_Threshold}
    Should be True   ${RESULT}
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 PNG Images Should Be Different
@@ -610,8 +609,7 @@ PNG Images Should Be Different
    Should Be Equal As Integers    ${RC}    0    msg=Image comparison script failed: ${OUTPUT}    values=False
    Should Contain   ${OUTPUT}    different
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 PNG Images Should Be Identical
@@ -626,8 +624,7 @@ PNG Images Should Be Identical
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    identical
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 PNG Pixel XY Should Match RGBA
@@ -641,8 +638,7 @@ PNG Pixel XY Should Match RGBA
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    identical
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 
@@ -657,8 +653,7 @@ PNG Two Pixels Should Have Matched RGBA
    Log              Return Output: ${OUTPUT}       
    Should Contain   ${OUTPUT}    identical
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 PNG Two Pixels Should Not Have Matched RGBA
@@ -674,8 +669,7 @@ PNG Two Pixels Should Not Have Matched RGBA
    Should Be Equal As Integers    ${RC}    0    msg=Image comparison script failed: ${OUTPUT}    values=False
    Should Contain   ${OUTPUT}    different
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 OCR Test
@@ -687,8 +681,7 @@ OCR Test
    Log              Return Output: ${OUTPUT}
    Should Contain   ${OUTPUT}    Identical
    ELSE
-       Log    Pixel testing is disabled.
-       Log To Console    Pixel testing is disabled.
+       Leave Out Pixel Check
    END
 
 
@@ -1029,8 +1022,9 @@ Get Exported Data
     RETURN    ${data}
 
 Show Widget
+    [Documentation]    The title is replaced when a workspace or a layout is applied, so the click is repeated if that happens in between.
     [Arguments]    ${id}
-    Click Element    data:testid:${id}-header-title
+    Wait Until Keyword Succeeds    5x    0.3s    Click Element    data:testid:${id}-header-title
 
 Create Rectangle Region
     [Arguments]    ${x}    ${y}    ${width}    ${height}
@@ -1199,12 +1193,12 @@ Wait Until File Browser Is Closed
 Images Should Be
     [Documentation]    Check the names in the image list, and which image is active.
     [Arguments]    @{names}    ${active}
-    Show Widget    layer-list-0
     Wait Until Keyword Succeeds    10s    0.2s    Images Should Be Now    ${names}
     Wait Until Keyword Succeeds    5s    0.2s    Element Text Should Be    ${VIEWER_TAB_TITLE}    ${active}
 
 Images Should Be Now
     [Arguments]    ${names}
+    Show Widget    layer-list-0
     ${elements}=    Get WebElements    css:[data-testid^="image-list-"][data-testid$="-image-name"]
     ${actual}=    Evaluate    [element.text for element in $elements]
     Should Be Equal    ${actual}    ${names}
@@ -1245,11 +1239,11 @@ Get Cursor Value
 Cursor Values Should Be
     [Documentation]    Compare the values of the active image with a numpy expression, such as "a[0] + b" with the files "a=cube.fits" and
     ...                "b=image.fits[1]". See the keyword "Get Values At Positions" of FitsLibrary.py, which the suite has to import.
-    [Arguments]    ${expression}    ${folder}=${INITIAL_IMAGE_FOLDER}    &{files}
+    [Arguments]    ${expression}    ${folder}=${INITIAL_IMAGE_FOLDER}    ${tolerance}=1e-5    &{files}
     ${files}=    Evaluate    {name: $folder + '/' + file for name, file in $files.items()}
     ${positions}    ${values}=    Get Cursor Values
     ${expected}=    Get Values At Positions    ${positions}    ${expression}    &{files}
-    Numbers Should Be Close    ${values}    ${expected}
+    Numbers Should Be Close    ${values}    ${expected}    ${tolerance}
 
 Alert Should Be
     [Documentation]    Wait for an alert that contains the message, and close it.

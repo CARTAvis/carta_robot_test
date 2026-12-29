@@ -17,6 +17,8 @@ ${RECOVERY_DIALOG}    css:.workspace-restore-dialog
 ${REPORT_DIALOG}    css:.workspace-restore-report-dialog
 # the number of the widget is different after the workspace is opened
 ${RESTORED_CATALOG_TITLE}    css:[data-testid^="catalog-overlay-component-"][data-testid$="-header-title"]
+${SHARE_BUTTON}    //a[.//*[@data-icon="share"]]
+${SHARE_DIALOG}    //*[contains(@class, "share-workspace-dialog")]
 # replace NAME with the name of the file
 ${WORKSPACE_FILE}    //*[@data-testid="workspace-info-file" and .//*[normalize-space(text())="NAME"]]
 ${ARITHMETIC_INPUT}    //input[@placeholder="Enter an image arithmetic expression"]
@@ -71,7 +73,26 @@ Workspace - Image Viewer
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
 
+    Show Widget    region-list-0
+    ${rows}=    Get Region List
+    ${region}=    Set Variable    ${rows}[-1]
     Test Workspace Snapshot
+    # the settings are the ones that were entered
+    ${contours}=    Get Numbers In Dialog    data:testid:contour-dialog-button    contour-dialog
+    Should Contain    ${contours}    ${10.0}    msg=The contour level is wrong
+    Element Attribute Value Should Be    data:testid:contour-thickness-input    value    5
+    Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
+    ${vectors}=    Get Numbers In Dialog    data:testid:vector-dialog-button    vector-overlay-dialog
+    Should Contain    ${vectors}    ${16.5}    msg=The threshold of the vectors is wrong
+    Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
+    # the images are still the ones of the two HDUs, and the region is at the same place
+    Show Widget    region-list-0
+    ${rows}=    Get Region List
+    Should Be Equal    ${rows}[-1]    ${region}
+    FOR    ${index}    ${hdu}    IN    0    1    1    7
+        Select Image In List    ${index}
+        Cursor Values Should Be    a    a=spire500_ext.fits[${hdu}]
+    END
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -104,6 +125,9 @@ Workspace - Multicolor Blending
 
     Mouse Over    ${VIEWER_11_CANVAS}
     Test Workspace Snapshot
+    # the layers and their opacity
+    ${layers}=    Execute Javascript    return [...document.querySelectorAll('.layer-config')].map(layer => layer.innerText.split('\\n').pop() + ' ' + layer.querySelector('input').value);
+    Should Be Equal    ${layers}    ${{['disk_0.fits 1', 'disk_1.fits 0.5', 'disk_2.fits 1']}}
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -226,6 +250,11 @@ Workspace - Stokes QU Visualization
     Drag And Drop By Offset    data:testid:profiler-plot    100    50
 
     Test Workspace Snapshot
+    # the settings are the ones that were entered
+    Click Element    css:[data-testid^="stokes-"][data-testid$="-header-settings-button"]
+    Element Attribute Value Should Be    data:testid:profiler-settings-line-width-input    value    3
+    List Selection Should Be    data:testid:smoothing-settings-method-dropdown    Binning
+    Element Attribute Value Should Be    data:testid:smoothing-settings-binning-width-input    value    4
     [Teardown]    Kill carta_backend And Close Browser
 
 Workspace - Custom Restfreq For Spectral Matching
@@ -837,6 +866,44 @@ Opening Workspace From URL With Missing File
     [Teardown]    Teardown Load Image Test
 
 
+Sharing Workspace
+    [Documentation]    A server that can share workspaces gives them an id, and returns a key for the link. carta_backend does neither of them, so the
+    ...                test writes an id to the file, and answers the request for the key in the browser.
+    [Setup]    Setup Region Test
+    Save Workspace As    session
+    Page Should Not Contain Element    ${SHARE_BUTTON}
+    ${text}=    Get File    ${PRIVATE_HOME}/${WORKSPACES}/session.json
+    Create Changed Workspace    session    ${text}    id=id-1    editable=${True}
+    Go To Workspace    session
+    Wait Until Images Are Loaded
+    Click Element    ${SHARE_BUTTON}
+    Wait Until Element Contains    ${SHARE_DIALOG}    Share Workspace: session
+    Click Element    ${SHARE_DIALOG}//a[normalize-space()="Generate link"]
+    Wait Until Page Contains    Could not generate a sharing link.
+    Page Should Not Contain Element    ${SHARE_DIALOG}//input[@readonly]
+    Click Element    ${SHARE_DIALOG}//button[@aria-label="Close"]
+    Wait Until Page Does Not Contain Element    ${SHARE_DIALOG}
+    # the regions that are new in the session are in the file, if it is saved before
+    Show Widget    region-list-0
+    Create Region File    ${TEST_FOLDER}/box.reg    image    box(51,41,20,10,0)
+    Open File Browser    Import Regions
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    Select Files    box.reg    box.reg
+    Click File Browser Button    Load region
+    Answer Request For Key    key-1
+    Click Element    ${SHARE_BUTTON}
+    Click Element    ${SHARE_DIALOG}//label[contains(., "Save workspace before sharing")]
+    Click Element    ${SHARE_DIALOG}//a[normalize-space()="Generate link"]
+    Wait Until Page Contains Element    ${SHARE_DIALOG}//input[@readonly]
+    ${link}=    Get Value    ${SHARE_DIALOG}//input[@readonly]
+    Should Be Equal    ${link}    ${LOGIN URL}/?key=key-1
+    ${request}=    Execute Javascript    return window.requestForKey
+    Should Be Equal    ${request}    POST /api/database/share/workspace/id-1
+    ${workspace}=    Get Workspace From File    session
+    ${regions}=    Evaluate    [region['id'] for file in $workspace['files'] for region in file.get('regionsSet', {}).get('regions', []) if region['id'] > 0]
+    Length Should Be    ${regions}    1
+    [Teardown]    Teardown Load Image Test
+
 Files Changed After Saving Workspace
     [Setup]    Setup Generated Image Test
     Load Sky Image
@@ -1184,6 +1251,19 @@ Message Should Match Saved File
     ${is_saved}=    Evaluate    $name + '.json' in $files
     Should Be Equal    ${{'Workspace saved' in $message}}    ${is_saved}    The message is "${message}", but the file exists: ${is_saved}    values=False
 
+Answer Request For Key
+    [Documentation]    Answer the request for the key of a shared workspace in the browser. The method and the path are kept in window.requestForKey.
+    [Arguments]    ${key}
+    Execute Javascript
+    ...    const open = XMLHttpRequest.prototype.open;
+    ...    const answer = URL.createObjectURL(new Blob([JSON.stringify({success: true, shareKey: arguments[0]})], {type: 'application/json'}));
+    ...    XMLHttpRequest.prototype.open = function (method, url, ...options) {
+    ...        if (!url.includes('/share/workspace/')) return open.call(this, method, url, ...options);
+    ...        window.requestForKey = method.toUpperCase() + ' ' + url;
+    ...        return open.call(this, 'GET', answer, ...options);
+    ...    };
+    ...    ARGUMENTS    ${key}
+
 Create Sky Cube
     [Documentation]    Create a cube with the sky coordinates of "Load Sky Image".
     [Arguments]    ${name}    ${expression}    ${channels}
@@ -1222,6 +1302,16 @@ Capture Panels
     FOR    ${panel}    IN    0-0    1-0    0-1    1-1
         Capture Image View    ${name}_${panel}.png    css:#image-panel-${panel} .region-stage
     END
+
+Get Numbers In Dialog
+    [Documentation]    Open a dialog, and return the numbers in its input fields and tags.
+    [Arguments]    ${button}    ${class}
+    Mouse Over    ${VIEWER_DIV}
+    Click Element    ${button}
+    Wait Until Page Contains Element    css:.${class} input
+    ${texts}=    Execute Javascript    return [...document.querySelectorAll('.${class} input, .${class} .bp6-tag')].map(field => field.value || field.innerText);
+    ${numbers}=    Evaluate    [float(text) for text in $texts if re.fullmatch(r'[-+.\\de]+', text)]    modules=re
+    RETURN    ${numbers}
 
 Get Channels Of Images
     [Documentation]    Return the channels in the image list.

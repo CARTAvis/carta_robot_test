@@ -1,6 +1,9 @@
 """Robot Framework keywords which compute expected values from the images on the disk."""
 import gzip
 import math
+import os
+import re
+import struct
 import urllib.parse
 import urllib.request
 
@@ -36,6 +39,21 @@ def get_values_in_image(path, expression):
     polarization (if there is one), channel, y and x, and numpy as ``np``. Example: ``image[15, 25, 10:41]`` is a part of
     the row 25 in the channel 15."""
     return np.asarray(eval(expression, {"image": _open_fits(path)[1], "np": np}), dtype=float).tolist()
+
+
+def get_block_averages(path, size, *expressions):
+    """Return the averages of numpy ``expressions`` in blocks of ``size`` x ``size`` pixels, as in `Get Values In Image`. Each item is the
+    center x and y of a block, and one average for each expression. The blocks with a blank pixel are left out."""
+    size, names = int(size), {"image": _open_fits(path)[1], "np": np}
+    planes = [np.asarray(eval(expression, names), dtype=float) for expression in expressions]
+    rows, columns = (length // size for length in planes[0].shape)
+    blocks = [plane[: rows * size, : columns * size].reshape(rows, size, columns, size).mean(axis=(1, 3)) for plane in planes]
+    return [
+        (x * size + (size - 1) / 2, y * size + (size - 1) / 2, *(float(block[y, x]) for block in blocks))
+        for y in range(rows)
+        for x in range(columns)
+        if all(np.isfinite(block[y, x]) for block in blocks)
+    ]
 
 
 def values_should_match(actual, expected, tolerance):
@@ -147,12 +165,37 @@ def _rotation(axis, angle):
 _TO_GALACTIC = _rotation("z", np.pi - _POLE_LONGITUDE) @ _rotation("y", np.pi / 2 - _POLE_DEC) @ _rotation("z", _POLE_RA)
 
 
+def _read_miriad_header(path):
+    """Return the header of a MIRIAD image with the angles in degrees, as in a FITS file."""
+    with open(os.path.join(path, "header"), "rb") as file:
+        content = file.read()
+    header, start = {}, 0
+    while start < len(content):
+        # the name and the size of the item, which starts with its type
+        name, size = content[start : start + 12].split(b"\0")[0].decode(), content[start + 15]
+        kind, value = struct.unpack(">i", content[start + 16 : start + 20])[0], content[start + 20 : start + 16 + size]
+        # the types are 1: text, 2: integer, 4: float and 5: double, which starts after 4 empty bytes
+        form = {2: ">i", 4: ">f", 5: ">4xd"}.get(kind)
+        value = struct.unpack(form, value[: struct.calcsize(form)])[0] if form else value.decode("latin-1").strip()
+        is_angle = name in ("crval1", "crval2", "cdelt1", "cdelt2", "bmaj", "bmin")
+        header[name.upper()] = str(math.degrees(value) if is_angle else value)
+        start += -(-(16 + size) // 16) * 16
+    return header
+
+
+def _get_header(path):
+    """Return the header of the primary image of a FITS file, or the one of a MIRIAD image."""
+    if os.path.isdir(path):
+        return _read_miriad_header(path)
+    with open(path, "rb") as file:
+        return _read_header(file)
+
+
 class _SkyImage:
     """The sky coordinates of an image with a SIN or TAN projection, and without rotation in the header."""
 
     def __init__(self, path):
-        with open(path, "rb") as file:
-            header = _read_header(file)
+        header = _get_header(path)
         get = lambda name, default=None: float(header.get(name, default))
         self.projection = header["CTYPE1"].strip("' ")[-3:]
         if self.projection not in ("SIN", "TAN") or any(get(name, 0) for name in ("PC1_2", "PC2_1", "PC01_02", "PC02_01", "CROTA2")):
@@ -207,8 +250,77 @@ def get_position_at_coordinates(path, longitude, latitude):
     return tuple(float(value) for value in image.to_pixel(direction @ _TO_GALACTIC if image.is_galactic else direction))
 
 
+def _to_native_sphere(projection, x, y):
+    """Return the native longitude and latitude in degrees at the projected coordinates in degrees (Calabretta & Greisen 2002)."""
+    if projection in ("TAN", "SIN", "ZEA", "ARC", "STG"):
+        radius = math.radians(math.hypot(x, y))
+        distance = {
+            "TAN": lambda: math.atan(radius),
+            "SIN": lambda: math.asin(radius),
+            "ZEA": lambda: 2 * math.asin(radius / 2),
+            "ARC": lambda: radius,
+            "STG": lambda: 2 * math.atan(radius / 2),
+        }[projection]()
+        return math.degrees(math.atan2(x, -y)), 90 - math.degrees(distance)
+    if projection == "CAR":
+        return x, y
+    if projection == "SFL":
+        return x / math.cos(math.radians(y)), y
+    if projection == "MOL":
+        angle = math.asin(math.radians(y) / math.sqrt(2))
+        return math.pi * x / (2 * math.sqrt(2) * math.cos(angle)), math.degrees(math.asin((2 * angle + math.sin(2 * angle)) / math.pi))
+    if projection == "AIT":
+        u, v = math.radians(x), math.radians(y)
+        z = math.sqrt(1 - (u / 4) ** 2 - (v / 2) ** 2)
+        return 2 * math.degrees(math.atan2(z * u / 2, 2 * z**2 - 1)), math.degrees(math.asin(v * z))
+    if projection == "HPX":
+        # HEALPix with H = 4 and K = 3
+        if abs(y) <= 45:
+            return x, math.degrees(math.asin(y / 67.5))
+        sigma = 2 - abs(y) / 45
+        center = -180 + (2 * math.floor((x + 180) / 90) + 1) * 45
+        return center + (x - center) / sigma, math.copysign(math.degrees(math.asin(1 - sigma**2 / 3)), y)
+    raise ValueError(f"the projection {projection} is not supported")
+
+
+def _get_coordinates_in_any_projection(header, x, y):
+    """The general version of ``_SkyImage.to_sky``, with a rotation in the header. It returns degrees."""
+    get = lambda name, default: float(header.get(name, default))
+    longitude, latitude = get("CRVAL1", 0), get("CRVAL2", 0)
+    widths = get("CDELT1", 1), get("CDELT2", 1)
+    if "CROTA2" in header:
+        cos, sin = math.cos(math.radians(get("CROTA2", 0))), math.sin(math.radians(get("CROTA2", 0)))
+        matrix = [[cos, -sin * widths[1] / widths[0]], [sin * widths[0] / widths[1], cos]]
+    else:
+        matrix = [[get("PC1_1", 1), get("PC1_2", 0)], [get("PC2_1", 0), get("PC2_2", 1)]]
+    x, y = np.array(matrix) @ [float(x) + 1 - get("CRPIX1", 1), float(y) + 1 - get("CRPIX2", 1)] * widths
+    projection = header["CTYPE1"].strip("' ")[-3:]
+    if projection == "NCP":
+        # the projection of an east-west interferometer
+        u, v, center = math.radians(x), math.radians(y), math.radians(latitude)
+        offset = math.atan2(u, math.cos(center) - v * math.sin(center))
+        new_latitude = math.copysign(math.acos((math.cos(center) - v * math.sin(center)) / math.cos(offset)), center)
+        return (longitude + math.degrees(offset)) % 360, math.degrees(new_latitude)
+    phi, theta = _to_native_sphere(projection, x, y)
+    # the coordinates of the native pole, and its native longitude, with the defaults of LONPOLE and LATPOLE
+    if projection in ("TAN", "SIN", "ZEA", "ARC", "STG"):
+        pole_longitude, pole_latitude, pole_phi = longitude, latitude, 0 if latitude >= 90 else 180
+    elif latitude >= 0:
+        pole_longitude, pole_latitude, pole_phi = longitude + 180, 90 - latitude, 0
+    else:
+        pole_longitude, pole_latitude, pole_phi = longitude, 90 + latitude, 180
+    phi, theta, pole = math.radians(phi - pole_phi), math.radians(theta), math.radians(pole_latitude)
+    new_latitude = math.asin(max(-1, min(1, math.sin(theta) * math.sin(pole) + math.cos(theta) * math.cos(pole) * math.cos(phi))))
+    offset = math.atan2(-math.cos(theta) * math.sin(phi), math.sin(theta) * math.cos(pole) - math.cos(theta) * math.sin(pole) * math.cos(phi))
+    return (pole_longitude + math.degrees(offset)) % 360, math.degrees(new_latitude)
+
+
 def get_coordinates_at_position(path, x, y):
-    """Return the longitude and the latitude in degrees at a position, in the coordinate system of the image."""
+    """Return the longitude and the latitude in degrees at a position, in the coordinate system of the image. The projection can also be ZEA,
+    ARC, STG, NCP, CAR, SFL, MOL, AIT or HPX."""
+    header = _get_header(path)
+    if header["CTYPE1"].strip("' ")[-3:] not in ("SIN", "TAN") or any(float(header.get(name, 0)) for name in ("PC1_2", "PC2_1", "CROTA2")):
+        return _get_coordinates_in_any_projection(header, x, y)
     image = _SkyImage(path)
     direction = image.to_sky(float(x), float(y))
     x, y, z = _TO_GALACTIC @ direction if image.is_galactic else direction
@@ -236,14 +348,47 @@ def _read_hdu(path, hdu):
         return np.memmap(file, dtype=kind, mode="r", offset=file.tell(), shape=tuple(shape))
 
 
+def _read_casa_array(path, is_mask=False):
+    """Return the array of a CASA table with one array in tiles, such as the pixels of an image or its mask. The first axis is the last
+    one of the image. The file "table.f0" has the shapes of the array and of a tile, and "table.f0_TSM0" has the tiles."""
+    with open(os.path.join(path, "table.f0"), "rb") as file:
+        description = file.read()
+    if b"TiledCellStMan" not in description:
+        raise ValueError(f"{path} does not have the pixels in tiles")
+    shapes = []
+    for match in re.finditer(rb"\0\0\0\x09IPosition\0\0\0\x01", description):
+        (length,) = struct.unpack_from(">i", description, match.end())
+        shapes.append(struct.unpack_from(f">{length}i", description, match.end() + 4))
+    shape, tile = shapes[-2:]
+    is_big_endian = description[description.index(b"TiledStMan\0\0\0\x02") + 14]
+    size = math.prod(tile)
+    tiles = np.fromfile(os.path.join(path, "table.f0_TSM0"), dtype="u1" if is_mask else (">f4" if is_big_endian else "<f4"))
+    if is_mask:
+        # each tile starts with a new byte
+        tiles = np.unpackbits(tiles.reshape(-1, -(-size // 8)), axis=1, bitorder="little")[:, :size].astype(bool)
+    numbers = [-(-length // width) for length, width in zip(shape, tile)]
+    # the first axis of the image changes first in the file, for the tiles and for the pixels in a tile
+    grid = tiles.reshape(*numbers[::-1], *tile[::-1])
+    n_axes = len(shape)
+    array = grid.transpose([axis for pair in zip(range(n_axes), range(n_axes, 2 * n_axes)) for axis in pair])
+    array = array.reshape([number * width for number, width in zip(numbers[::-1], tile[::-1])])
+    return array[tuple(slice(length) for length in shape[::-1])]
+
+
+def _read_casa_image(path):
+    """Return the pixels of a CASA image. The ones outside of the mask are NaN."""
+    pixels, mask = _read_casa_array(path), os.path.join(path, "mask0")
+    return np.where(_read_casa_array(mask, is_mask=True), pixels, np.nan) if os.path.isdir(mask) else pixels
+
+
 def get_values_at_positions(positions, expression, **files):
     """Return the values of a numpy ``expression`` at a list of positions x and y. The expression gives a two-dimensional image. It can
-    use each file by its name, without the axes that have only one pixel, and numpy as ``np``. The number of an HDU can follow the path.
-    Example: ``a[5] + b`` with ``a=/path/cube.fits`` and ``b=/path/image.fits[1]``."""
+    use each file by its name, without the axes that have only one pixel, and numpy as ``np``. A file is a FITS file or a CASA image. The
+    number of an HDU can follow the path. Example: ``a[5] + b`` with ``a=/path/cube.fits`` and ``b=/path/image.fits[1]``."""
     images = {}
     for name, path in files.items():
         path, _, hdu = path.partition("[")
-        images[name] = _read_hdu(path, hdu.rstrip("]") or 0).squeeze()
+        images[name] = (_read_casa_image(path) if os.path.isdir(path) else _read_hdu(path, hdu.rstrip("]") or 0)).squeeze()
     with np.errstate(all="ignore"):
         plane = eval(expression, {"np": np, **images})
     if np.ndim(plane) != 2:

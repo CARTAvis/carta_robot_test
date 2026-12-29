@@ -54,7 +54,7 @@ Load Catalog File In VOTable Format
     Element Should Contain    data:testid:filterable-table-header-2    MAIN_ID
     Element Should Contain    data:testid:filterable-table-header-3    OTYPE_S
     
-    Element Should Contain    data:testid:filterable-table-0-1    1.2400000095367432
+    Element Text Should Be    data:testid:filterable-table-0-1    1.2400000095367432
     Element Should Contain    data:testid:filterable-table-0-2    ZFOURGE COSMOS 5366
     Element Should Contain    data:testid:filterable-table-0-3    Galaxy
     
@@ -104,7 +104,7 @@ Load Catalog File In FITS Format
     Element Should Contain    data:testid:filterable-table-header-2    MAIN_ID
     Element Should Contain    data:testid:filterable-table-header-3    OTYPE_S
     
-    Element Should Contain    data:testid:filterable-table-0-1    1.2400000095367432
+    Element Text Should Be    data:testid:filterable-table-0-1    1.2400000095367432
     Element Should Contain    data:testid:filterable-table-0-2    ZFOURGE COSMOS 5366
     Element Should Contain    data:testid:filterable-table-0-3    Galaxy
     
@@ -127,13 +127,13 @@ Load And Manage Two Catalog Files
     Drag And Drop By Offset    ${DEFAULT_LAYOUT_MIDDLE_VERTICAL_LAYOUT_RESIZER}    -200    0
 
     Element Should Contain    ${CATALOG_WIDGET_TITLE}    Catalog : cosmos_mega_simbad.xml 
-    Element Should Contain    ${CATALOG_WIDGET_FILE_DROPDOWN}    1
+    Element Text Should Be    ${CATALOG_WIDGET_FILE_DROPDOWN}    1
     Element Should Contain    ${CATALOG_WIDGET_SYSTEM_DROPDOWN_ACTIVE_CONTEXT}    ICRS
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of total 100000 entries
     
     Load Catalog File    cosmos_0_simbad.xml
     Element Should Contain    ${CATALOG_WIDGET_TITLE}    Catalog : cosmos_0_simbad.xml 
-    Element Should Contain    ${CATALOG_WIDGET_FILE_DROPDOWN}    2
+    Element Text Should Be    ${CATALOG_WIDGET_FILE_DROPDOWN}    2
     Element Should Contain    ${CATALOG_WIDGET_SYSTEM_DROPDOWN_ACTIVE_CONTEXT}    ICRS
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of total 20000 entries    
 
@@ -143,7 +143,7 @@ Load And Manage Two Catalog Files
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of total 100000 entries    
     Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
     Element Should Contain    ${CATALOG_WIDGET_TITLE}    Catalog : cosmos_0_simbad.xml
-    Element Should Contain    ${CATALOG_WIDGET_FILE_DROPDOWN}    2
+    Element Text Should Be    ${CATALOG_WIDGET_FILE_DROPDOWN}    2
     Element Should Contain    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    Showing 1 to 50 of total 20000 entries    
     Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
     # check for the non-ideal state of the catalog widget 

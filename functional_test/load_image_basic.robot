@@ -15,6 +15,7 @@ Load FITS image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a[0]    a=M17_SWex.fits
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -27,6 +28,7 @@ Load CASA image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a[0]    a=M17_SWex.image
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -39,6 +41,7 @@ Load HDF5 image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a[0]    a=M17_SWex.fits
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -51,6 +54,7 @@ Load MIRIAD image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a[0]    a=M17_SWex.fits
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -63,6 +67,7 @@ Load FITS gz image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a    a=tu2310418.fits.gz
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -75,6 +80,7 @@ Load FITS fz image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a    a=tu2310418.fits.gz
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -87,6 +93,7 @@ Load FITS pv image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a    a=carta_pv.fits
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -99,6 +106,7 @@ Load CASA pv image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a    a=casa_pv.image
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -111,11 +119,12 @@ Load CASA uv image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a[0]    a=UVamp.image
     [Teardown]    Kill carta_backend And Close Browser
 
 
 Load CASA boolean image
-    Pass Execution    Not yet supported...
+    Skip    Not yet supported. The test "Files That Cannot Be Opened" checks the message
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    boolean.image
     ${key}=    Generate Random String    8
@@ -217,7 +226,7 @@ Load CASA complex image as imaginary
 
 
 Load CASA integer image
-    Pass Execution    Not yet supported...
+    Skip    Not yet supported. The test "Files That Cannot Be Opened" checks the message
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    integer.image
     ${key}=    Generate Random String    8
@@ -238,6 +247,7 @@ Load CASA componentlist image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a    a=componentlist.image
     [Teardown]    Kill carta_backend And Close Browser
 
 
@@ -250,6 +260,7 @@ Load CASA concatenated image
     Capture Element Screenshot    ${VIEWER_DIV}    rerendered_${key}.png
     PNG Images Should Be Different    initial_${key}.png    rerendered_${key}.png
     Remove Files    initial_${key}.png    rerendered_${key}.png
+    Cursor Values Should Be    a[0]    a=concatenated.image/test_linear_1.0.n1.residual
     [Teardown]    Kill carta_backend And Close Browser
 
 

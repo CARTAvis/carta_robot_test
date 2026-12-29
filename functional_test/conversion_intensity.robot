@@ -495,6 +495,50 @@ Flux Density Of Region In All Units
     [Teardown]    Teardown Load Image Test
 
 
+Flux Density With Non-Square Pixels
+    [Documentation]    The number of pixels in the beam depends on the area of a pixel, which is 0.5 x 1 arcsec.
+    [Setup]    Setup Generated Image Test
+    ${changed}=    Copy Dictionary    ${HEADER}
+    Set To Dictionary    ${changed}    CDELT2=0.000277777777778
+    ${name}=    Create Cube    Jy/beam    &{changed}    &{BEAM}
+    Load Generated Image    ${name}
+    # it covers 11 x 7 pixels
+    Create Rectangle Region    30    25    11    7
+    Open Spectral Profiler    statistic=fluxdensity
+    FOR    ${new_unit}    IN    Jy/beam    MJy/sr    K
+        Select From List By Value    ${UNIT_DROPDOWN}    ${new_unit}
+        ${flux_unit}    ${expected}=    Get Flux Densities    ${{[77 * value for value in range(1, 5)]}}    Jy/beam    ${new_unit}    ${FREQUENCIES}    ${{[4, 2]}}    ${{[0.5, 1]}}
+        Spectral Profile Should Be    y=${expected}    y_label=(${flux_unit})    tolerance=2e-4
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Statistics Of Region In Another Unit
+    [Documentation]    The standard deviation, the RMS and the other statistics have the unit of the pixels. The sum of squares has the square of it,
+    ...                so that its factor is a square as well. The left half of the region has twice the value of the right half.
+    [Setup]    Setup Generated Image Test
+    Create FITS File    ${TEST_FOLDER}/halves.fits    -32    (${CUBE}) * np.where(x < 30, 2, 1)    60    50    4    &{HEADER}    &{BEAM}    BUNIT='Jy/beam'
+    Load Generated Image    halves.fits
+    # it covers 10 x 7 pixels, of which 35 are in each half
+    Create Rectangle Region    29.5    25    10    7
+    Open Spectral Profiler
+    FOR    ${statistic}    ${value}    ${power}    IN
+    ...    rms    ${{2.5 ** 0.5}}    1    stddev    ${{(70 * 0.25 / 69) ** 0.5}}    1    mean    1.5    1    sum    105    1    max    2    1    sumsq    175    2
+        # bring the profiler to the front of its settings
+        Click Element    data:testid:spectral-profiler-0-header-title
+        Click Element    data:testid:spectral-profiler-statistic-dropdown
+        Click Element    data:testid:spectral-profiler-statistic-dropdown-${statistic}
+        FOR    ${new_unit}    IN    Jy/beam    mJy/beam    MJy/sr    K
+            Wait Until Keyword Succeeds    5s    0.2s    Select From List By Value    ${UNIT_DROPDOWN}    ${new_unit}
+            ${factors}=    Convert Intensities    ${{[1, 1, 1, 1]}}    Jy/beam    ${new_unit}    ${FREQUENCIES}    ${{[4, 2]}}    ${{[0.5, 0.5]}}
+            ${expected}=    Evaluate    [${value} * (channel * factor) ** ${power} for channel, factor in enumerate($factors, 1)]
+            ${label}=    Set Variable If    ${power} == 2    (${new_unit})^2    (${new_unit})
+            Run Keyword And Continue On Failure    Spectral Profile Should Be    y=${expected}    y_label=${label}    tolerance=4e-4
+        END
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 Spellings Of Intensity Units And Spectral Axes
     [Documentation]    The conversion must work for other spellings of the units, and if the frequency is in GHz or comes from the velocity.
     [Setup]    Setup Generated Image Test
