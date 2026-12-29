@@ -764,6 +764,8 @@ Test Workspace Snapshot
     Click Element    //*[normalize-space(text())='File']
     Click Element    //*[normalize-space(text())='Open Workspace']
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    # the dialog moves while it opens
+    Wait Until Element Stops Moving    //*[normalize-space(text())='tmp_${key_workspace}']
     Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
     Sleep    0.2
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
@@ -828,6 +830,8 @@ Delete Workspace
     Click Element    //*[normalize-space(text())='File']
     Click Element    //*[normalize-space(text())='Open Workspace']
     Input Text    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[2]/div[2]/input    tmp_${key_workspace}
+    # the dialog moves while it opens
+    Wait Until Element Stops Moving    //*[normalize-space(text())='tmp_${key_workspace}']
     Click Element    //*[normalize-space(text())='tmp_${key_workspace}']
     Sleep    0.2
     Click Element    //*[@id="root"]/div/div[10]/div/div[1]/div[3]/div/div[3]/div/a[1]
@@ -1083,7 +1087,12 @@ Click Matching Button
     Click Element    data:testid:image-list-${index}-matching-${button.lower()}
 
 Open Cursor Info
+    [Documentation]    Show the widget in place of the render configuration. The drag has no effect if a dialog is still closing.
+    Wait Until Keyword Succeeds    3x    0.5s    Drag Cursor Info To Render Configuration
+
+Drag Cursor Info To Render Configuration
     Drag And Drop    ${CURSOR_INFO_WIDGET_BUTTON}    data:testid:render-config-0-header-title
+    Wait Until Page Contains Element    data:testid:cursor-info-0-header-title    timeout=5
 
 Region Should Be
     [Documentation]    Compare the region of the active image. The length and the angle have a lower precision, since the scale is not
