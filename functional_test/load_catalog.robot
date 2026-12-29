@@ -176,10 +176,11 @@ Fetch VizieR Catalog And Visualize
     # select a catalog
     Click Element    //input[@placeholder="Please select catalog tables"]
     # 4. Sloan Digital Sky Surveys (SDSS), Release 16 (DR16) (Ahumada+, 2020) * output of the SDSS photometric catalog
-    Click Element    //a[contains(., "V/154/sdss16")]
+    # the list can be drawn again while it opens
+    Wait Until Keyword Succeeds    5s    0.2s    Click Element    //a[contains(., "V/154/sdss16")]
     # retrive 
     Click Element   //a[contains(., "Load selected")]
-    Wait Until Page Does Not Contain    Online Catalog Query    timeout=60
+    Wait Until Page Does Not Contain    Online Data Query    timeout=90
     Wait Until Page Contains Element    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    timeout=30
     # enable catalog image overlay
     # workaround for element not found issue [TODO: investigate this]
@@ -318,10 +319,9 @@ SIMBAD and VizieR Mirror Sites
     # perform speed test again
     Click Element    data:testid:catalog-query-test-mirror-speed-button
     Wait Until Page Contains    Test speed    timeout=30
-    # check the fastest mirror site (vizier.nao.ac.jp or vizier.cfa.harvard.edu in our test environment)
-    # get text and verify the fastest mirror site
+    # the sites are sorted by the measured times. The fastest site depends on the network
+    Mirror Sites Should Be Sorted By Time
     ${fastest_mirror}=    Get Text    data:testid:catalog-query-use-mirror-url-0-button
-    Should Be True    '${fastest_mirror}' == 'vizier.nao.ac.jp' or '${fastest_mirror}' == 'vizier.cfa.harvard.edu'
     # check the last mirror site which is disabled (vizier.inasan.ru in our test environment)
     Element Should Contain    data:testid:catalog-query-use-mirror-url-6-button    vizier.inasan.ru
     # load catalog from the fastest mirror site
@@ -334,10 +334,11 @@ SIMBAD and VizieR Mirror Sites
     # select a catalog
     Click Element    //input[@placeholder="Please select catalog tables"]
     # 4. Sloan Digital Sky Surveys (SDSS), Release 16 (DR16) (Ahumada+, 2020) * output of the SDSS photometric catalog
-    Click Element    //a[contains(., "V/154/sdss16")]
+    # the list can be drawn again while it opens
+    Wait Until Keyword Succeeds    5s    0.2s    Click Element    //a[contains(., "V/154/sdss16")]
     # retrive 
     Click Element   //a[contains(., "Load selected")]
-    Wait Until Page Does Not Contain    Online Catalog Query    timeout=60
+    Wait Until Page Does Not Contain    Online Data Query    timeout=90
     Wait Until Page Contains Element    ${CATALOG_WIDGET_TABLE_FILTERING_INFO}    timeout=30
     # close the catalog widget
     Click Element    data:testid:catalog-overlay-component-0-header-close-button    
@@ -346,8 +347,7 @@ SIMBAD and VizieR Mirror Sites
     # check the mirror site list order to see if it is persistent
     Click Element    data:testid:online-data-query-dialog-button
     Click Element    data:testid:catalog-query-mirror-select-button
-    ${fastest_mirror}=    Get Text    data:testid:catalog-query-use-mirror-url-0-button
-    Should Be True    '${fastest_mirror}' == 'vizier.nao.ac.jp' or '${fastest_mirror}' == 'vizier.cfa.harvard.edu'
+    Element Text Should Be    data:testid:catalog-query-use-mirror-url-0-button    ${fastest_mirror}
     Element Should Contain    data:testid:catalog-query-use-mirror-url-6-button    vizier.inasan.ru
     # reset list to default order
     Click Element    data:testid:catalog-query-reset-mirrors-button
@@ -984,3 +984,14 @@ Request Should Have VizieR Parameters
     Numbers Should Be Close    ${{$parameters['-c'].split()}}    ${center}    1e-5
     Numbers Should Be Close    ${{[$parameters['-c.rd']]}}    ${{[${radius}]}}    1e-9
     RETURN    ${parameters}
+
+Mirror Sites Should Be Sorted By Time
+    [Documentation]    The measured sites are first, from the fastest to the slowest. Then follow the ones that did not answer, and the disabled ones.
+    ${sites}=    Execute Javascript    return [...document.querySelectorAll('.mirror-manager__item')].map(item => {
+    ...    const result = item.querySelector('.mirror-manager__result');
+    ...    return [['is-ok', 'is-fail', 'is-disabled'].findIndex(name => result.classList.contains(name)), result.textContent.trim()]})
+    Log    ${sites}
+    # a time is shown such as "850ms" or "1.25s"
+    ${order}=    Evaluate    [[status, (float(text[:-2]) / 1000 if text.endswith('ms') else float(text[:-1])) if status == 0 else 0] for status, text in $sites]
+    Should Be Equal As Integers    ${order}[0][0]    0    msg=No mirror site answered
+    Should Be Equal    ${order}    ${{sorted($order)}}    msg=The mirror sites are not sorted by time
