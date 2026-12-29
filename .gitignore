@@ -1,4 +1,5 @@
 *.html
+!functional_test/known_failed_tests.html
 *.xml
 *.png
 .DS_Store
