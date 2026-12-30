@@ -45,7 +45,7 @@ The paths are at the top of `resource.robot`. Edit them, or give your own values
 | `CARTA_BACKEND_EXECUTABLE` | the `carta_backend` executable to test |
 | `CARTA_FRONTEND_FOLDER` | the `build` folder of the frontend to test |
 | `CARTA_PYTHON_FOLDER` | the folder with the source code of carta-python to test |
-| `INITIAL_IMAGE_FOLDER` | the folder with the test images. The images of ASKAP surveys are in its subfolder `set_ASKAP` |
+| `INITIAL_IMAGE_FOLDER` | the folder with the test images. The images of ASKAP, VLA and MeerKAT are in its subfolders `set_ASKAP`, `set_VLA` and `set_MeerKAT` |
 | `DOWNLOAD_FOLDER` | the folder in which Chrome saves files |
 | `PYTHON3_EXECUTABLE` | the Python with the packages above |
 | `CHROMEDRIVER_PATH` | the chromedriver, in single quotes |

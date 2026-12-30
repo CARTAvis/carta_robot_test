@@ -3,6 +3,7 @@ Documentation     Load an image and check if the image is loaded properly
 ...               The tests from "Pixel Values Of Stokes Hypercube" on compare the pixels with the values in the image files.
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
 Library           ../utilities/HipsLibrary.py
 
 
@@ -775,6 +776,99 @@ Computed Polarization Without Spectral Axis
     [Teardown]    Teardown Load Image Test
 
 
+Survey Cube With Planes Of Intensity And Spectral Index
+    [Documentation]    Surveys with MeerKAT have cubes in which the first plane is the intensity, the second one is the spectral index, and the others are the
+    ...                sub-bands. The third axis has the type SPECLNMF, and the file is compressed. The intensity is shown as a contour on the spectral index.
+    [Setup]    Setup Generated Image Test
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "colormap": "greys", "contourThickness": 3}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    # a source with the radii 20 and 12 pixels at a half of the maximum. The index goes from -0.9 to -0.5, and is blank where the source is faint
+    ${intensity}=    Set Variable    0.01 * np.exp(-np.log(2) * (((x - 50) / 20) ** 2 + ((y - 40) / 12) ** 2))
+    ${index}=    Set Variable    (-0.9 + 0.004 * x)
+    ${planes}=    Set Variable    [${intensity}, np.where(${intensity} > 0.0005, ${index}, np.nan), *[${intensity} * f ** ${index} for f in (0.7, 0.83, 1, 1.24)]]
+    Create FITS File    ${TEST_FOLDER}/survey.fits    -32    np.array([plane[0, 0] for plane in ${planes}])    100    80    6    1    &{SKY_IMAGE_HEADER}
+    ...    BMAJ=0.004    BMIN=0.004    BPA=0.0    CTYPE3='SPECLNMF'    CRVAL3=1.29505E9    CRPIX3=1.0    CDELT3=1E7    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0
+    ...    NTERM=2    NSPEC=4    RESTFREQ=0.0    FREQ0001=9.065E8    FREQ0002=1.0749E9    FREQ0003=1.29505E9    FREQ0004=1.6059E9
+    Evaluate    pathlib.Path($TEST_FOLDER, 'survey.fits.gz').write_bytes(gzip.compress(pathlib.Path($TEST_FOLDER, 'survey.fits').read_bytes()))    modules=gzip,pathlib
+    Load Generated Image    survey.fits.gz
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Cursor Values Should Be    a[0]    folder=${TEST_FOLDER}    a=survey.fits
+    # the values of a pixel in all planes
+    Create Point Region    60    44
+    Click Element    id:SpectralProfilerButton
+    ${values}=    Get Values In Image    ${TEST_FOLDER}/survey.fits    image[0, :, 44, 60]
+    Spectral Profile Should Be    y=${values}
+    Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    Show Widget    region-list-0
+    Delete All Regions
+    Show Contours    0.005    color=0000FF
+    # the same file again, with the plane of the spectral index
+    Load Generated Image    survey.fits.gz    Append Image    Append
+    Click Matching Button    1    XY
+    Matching Should Be    XY=reference,matched
+    Go To Channel    1
+    Cursor Values Should Be    a[1]    folder=${TEST_FOLDER}    a=survey.fits
+    Click Element    id:StatisticsWidgetButton
+    ${expected}=    Get Statistics Of Pixels    a[1]    ${EMPTY}    a=${TEST_FOLDER}/survey.fits
+    Statistics Should Have Numbers    @{expected}
+    Click Element    data:testid:stats-0-header-close-button
+    Zoom Image To Fit
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    1
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/index.png
+    ${center}    ${zoom}=    Get Screen Positions    ${{[(50, 40)]}}
+    ${ellipse}=    Get Ellipse Path    @{center}[0]    ${{20 * $zoom}}    ${{12 * $zoom}}
+    Color Should Follow Paths    ${TEST_FOLDER}/index.png    0,0,255    ${{[$ellipse]}}    tolerance=3
+    [Teardown]    Teardown Load Image Test
+
+
+Cube With Blank First Channels
+    [Documentation]    Channels with interference are blank in many cubes, often the first ones. The channel that is shown first has no values then. The other ones
+    ...                must have the right clip values, statistics and colors after that, and the profile the right channels.
+    [Setup]    Setup Generated Image Test
+    # the channels 0 to 3 and 7 are blank
+    ${channel}=    Set Variable    np.indices(x.shape)[0]
+    ${source}=    Set Variable    (1 + 0.1 * ${channel}) * np.exp(-((x - 40) ** 2 + (y - 30) ** 2) / 300)
+    Create FITS File    ${TEST_FOLDER}/cube.fits    -32    np.where(np.isin(${channel}, [0, 1, 2, 3, 7]), np.nan, ${source})    100    80    12    &{SKY_IMAGE_HEADER}
+    ...    &{FREQUENCY_AXIS}
+    Create FITS File    ${TEST_FOLDER}/channel_5.fits    -32    1.5 * np.exp(-((x - 40) ** 2 + (y - 30) ** 2) / 300)    100    80    &{SKY_IMAGE_HEADER}
+    # the picture of the channel as an image
+    Load Generated Image    channel_5.fits
+    Capture Channel    reference
+    ${levels}=    Get Clip Values
+    Load Generated Image    cube.fits
+    Hover Over Image    0    0
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    NaN
+    Click Element    id:StatisticsWidgetButton
+    ${statistics}=    Get Statistics
+    Should Not Contain    ${{str($statistics.get('Max', 'NaN'))}}    Jy
+    Go To Channel    5
+    @{expected}=    Get Statistics Of Pixels    a    Jy/beam    a=${TEST_FOLDER}/channel_5.fits
+    Statistics Should Be    @{expected}    tolerance=1e-6
+    Click Element    data:testid:stats-0-header-close-button
+    Cursor Values Should Be    a[5]    folder=${TEST_FOLDER}    a=cube.fits
+    ${values}=    Get Clip Values
+    Numbers Should Be Close    ${values}    ${levels}    1e-5
+    Capture Channel    channel
+    Images Should Show The Same    ${TEST_FOLDER}/channel.png    ${TEST_FOLDER}/reference.png
+    # another blank channel, and the next one
+    Go To Channel    2
+    Hover Over Image    0    0
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    NaN
+    Go To Channel    1
+    Cursor Values Should Be    a[8]    folder=${TEST_FOLDER}    a=cube.fits
+    # the profile only has the channels with values
+    Create Point Region    40    30
+    Click Element    id:SpectralProfilerButton
+    ${x}    ${y}    ${labels}=    Wait Until Keyword Succeeds    5s    0.3s    Export Spectral Profile
+    ${valid}=    Evaluate    [(a, b) for a, b in zip($x, $y) if b == b]
+    Numbers Should Be Close    ${{[a for a, b in $valid]}}    ${{[100 + 0.001 * i for i in (4, 5, 6, 8, 9, 10, 11)]}}    1e-9
+    Numbers Should Be Close    ${{[b for a, b in $valid]}}    ${{[1 + 0.1 * i for i in (4, 5, 6, 8, 9, 10, 11)]}}    1e-6
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Create Polarization Images
     [Documentation]    Create images of Stokes Q and U, and a cube with the same pixels and Stokes I. The arguments are the sizes of the axes of the cube after
@@ -859,3 +953,19 @@ Get Colors Of Image Panel
     ${colors}=    Evaluate    numpy.asarray(PIL.Image.open($file).convert('RGB')).astype(int)[60:-40, 60:-60]    modules=numpy,PIL.Image
     Remove File    ${file}
     RETURN    ${colors}
+
+Get Clip Values
+    [Documentation]    Return the clip values of the active image.
+    Sleep    0.5
+    ${minimum}=    Get Element Attribute    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value
+    ${maximum}=    Get Element Attribute    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value
+    RETURN    ${{[float($minimum), float($maximum)]}}
+
+Capture Channel
+    [Documentation]    Take a screenshot of the image without the text on it.
+    [Arguments]    ${name}
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    0.7
+    Execute Javascript    document.querySelectorAll('[data-testid="viewer-cursor-info-bar"]').forEach(bar => bar.style.visibility = 'hidden');
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/${name}.png
+    Execute Javascript    document.querySelectorAll('[data-testid="viewer-cursor-info-bar"]').forEach(bar => bar.style.visibility = '');

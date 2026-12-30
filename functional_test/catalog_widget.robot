@@ -5,6 +5,7 @@ Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
 Library           ../utilities/PixelLibrary.py
 Library           ../utilities/CatalogLibrary.py
+Library           ../utilities/RegionLibrary.py
 
 *** Variables ***
 ${MAGIC_INDEX}    17
@@ -1171,6 +1172,58 @@ Catalogs Of Source Finders
     Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    dec
     Plot Catalog
     Sources Should Be At    ${WIDE_GRID}
+    [Teardown]    Teardown Load Image Test
+
+Catalog And Regions Of PyBDSF
+    [Documentation]    PyBDSF, the source finder of many surveys with MeerKAT, writes a FITS table with the sizes in degrees, and a DS9 file with an ellipse for each
+    ...                source. Both must show the sources at the same places with the right sizes and position angles.
+    [Setup]    Setup Region Test    RADESYS='FK5'
+    # major axis, minor axis and position angle in arcsec and degrees. The DS9 file has a point for the first source
+    ${ellipses}=    Create List    ${{(48, 48, 0)}}    ${{(60, 30, 0)}}    ${{(60, 30, 90)}}    ${{(60, 24, 30)}}    ${{(54, 27, 120)}}    ${{(36, 18, 45)}}
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${WIDE_GRID}
+    # the DS9 file has the full axes, and the angle from the x axis
+    ${lines}=    Evaluate    [f'ellipse({ra},{dec},{major}",{minor}",{angle + 90.0}) # text={{image_i{i}_s{i}_g{i}}}' for i, ((ra, dec), (major, minor, angle)) in enumerate(zip($sky, $ellipses))]
+    ${point}=    Evaluate    f'point({$sky[0][0]},{$sky[0][1]}) # point=cross width=2 text={{image_i0_s0_g0}}'
+    ${header}=    Set Variable    global color=green font="helvetica 10 normal" select=1 highlite=1 edit=1 move=1 delete=1 include=1 fixed=0 source
+    Create File    ${TEST_FOLDER}/image.pybdsf.srl.reg    ${{'\n'.join(['# Region file format: DS9 version 4.0', $header, 'fk5', $point, *$lines[1:], ''])}}
+    Import Region File    image.pybdsf.srl.reg
+    ${expected}=    Evaluate    ['Point 20 20 0'] + [f'Ellipse {x} {y} {major / 3.6:.4f} {minor / 3.6:.4f} {angle}' for (x, y), (major, minor, angle) in list(zip($WIDE_GRID, $ellipses))[1:]]
+    Regions Should Be    @{expected}
+    Region Names Should Be    @{{[f'image_i{i}_s{i}_g{i}' for i in range(6)]}}
+    # start again with the default layout, which has space for the catalog
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+    Load Generated Image    sky.fits
+    # the table with the columns of PyBDSF, which has the peaks at other positions
+    @{fields}=    Create List    Source_id int    Isl_id int    RA double deg    E_RA double deg    DEC double deg    E_DEC double deg    Total_flux double Jy
+    ...    E_Total_flux double Jy    Peak_flux double Jy/beam    E_Peak_flux double Jy/beam    RA_max double deg    E_RA_max double deg    DEC_max double deg    E_DEC_max double deg
+    ...    Maj double deg    E_Maj double deg    Min double deg    E_Min double deg    PA double deg    E_PA double deg    DC_Maj double deg    DC_Min double deg    DC_PA double deg
+    ...    Isl_rms double Jy/beam    S_Code char
+    ${rows}=    Evaluate    [[i, i, ra, 1e-5, dec, 1e-5, 0.02, 1e-4, 0.01, 1e-4, ra + 0.004, 1e-5, dec + 0.004, 1e-5, major / 3600, 1e-5, minor / 3600, 1e-5, angle, 1.0, 0.0, 0.0, 0.0, 2e-5, 'S'] for i, ((ra, dec), (major, minor, angle)) in enumerate(zip($sky, $ellipses))]
+    Create FITS Table    ${TEST_FOLDER}/image.pybdsf.srl.fits    ${fields}    ${rows}
+    Load Generated Catalog    image.pybdsf.srl.fits
+    Dock Catalog Widget
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    RA
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    DEC
+    Plot Catalog
+    Sources Should Be At    ${WIDE_GRID}
+    # only the columns that are displayed can be used
+    Display Columns    14    16    18
+    Open Marker Settings    size
+    Click Element    ${SETTINGS_PANEL}//a[normalize-space()="Angular size"]
+    Fill Input Field    data:testid:catalog-settings-thickness-input    4
+    Click Element    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="Unit"]]//button[normalize-space()="arcsec"]
+    Click Element    //*[contains(@class, "bp6-popover-content")]//a[normalize-space()="deg" or normalize-space()="degree"]
+    Select In Long Dropdown    data:testid:catalog-settings-major-size-column-dropdown    Maj
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-ellipse-lined
+    Select In Long Dropdown    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="Minor"]]//button    Min
+    Click Element    data:testid:catalog-settings-orientation-tab-title
+    Select In Long Dropdown    data:testid:catalog-settings-orientation-column-dropdown    PA
+    Close Marker Settings
+    Markers Should Be Ellipses    ${ellipses}
+    Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
     [Teardown]    Teardown Load Image Test
 
 

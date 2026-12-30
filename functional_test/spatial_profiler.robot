@@ -810,6 +810,38 @@ Averaging Across Line Region
     [Teardown]    Kill carta_backend And Close Browser
 
 
+Intensity And Spectral Index Across Filaments
+    [Documentation]    A line region crosses the filaments of the Galactic center in a mosaic of MeerKAT. The image of the spectral index has blank pixels, no beam and no
+    ...                unit, and its grid is shifted by 0.2 pixels. Its profile and its statistics must be at the same places on the sky.
+    [Setup]    Setup Generated Image Test
+    ${intensity}=    Set Variable    MeerKAT_Galactic_Centre_I_cutout.fits
+    ${index}=    Set Variable    MeerKAT_Galactic_Centre_alpha_cutout.fits
+    Load Image From Folder    ${MEERKAT_FOLDER}    _I_    ${intensity}
+    Load Image From Folder    ${MEERKAT_FOLDER}    alpha    ${index}    Append Image    Append
+    Click Matching Button    1    XY
+    Matching Should Be    XY=reference,matched
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Select First Image
+    Create Line Region    100    60    100    240
+    Set Computation Width    1
+    Create Rectangle Region    100    200    41    61
+    Click Element    id:StatisticsWidgetButton
+    Select In Statistics Widget    region    Region 2
+    FOR    ${number}    ${name}    ${unit}    IN    0    ${intensity}    Jy/beam    1    ${index}    ${EMPTY}
+        ${file}=    Set Variable    ${MEERKAT_FOLDER}/${name}
+        # the selection of a region also selects the image
+        Select From List By Value    css:[data-testid="spatial-profiler-0-content"] [data-testid="image-dropdown"]    ${number}
+        Select In Spatial Profiler    region    Region 1
+        ${expected}=    Get Values At Positions    ${{[(100, y) for y in range(60, 241)]}}    a    a=${file}
+        Wait Until Keyword Succeeds    8s    0.5s    Line Profile Of Mosaic Should Be    ${name}    ${expected}
+        Select From List By Value    css:[data-testid="stats-0-content"] [data-testid="image-dropdown"]    ${number}
+        Select In Statistics Widget    region    Region 2
+        @{expected}=    Get Statistics Of Pixels    a[170:231, 80:121]    ${unit}    a=${file}
+        IF    $unit    Statistics Should Be    @{expected}    tolerance=1e-6    ELSE    Statistics Should Have Numbers    @{expected}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Select Region And Thicken Profile
     [Documentation]    Load a wide image with regions, and select one of them. Then draw its profile with a thicker line, so
@@ -1148,3 +1180,16 @@ Two Widgets Should Have Their Own Settings
     Textfield Value Should Be    data:testid:spatial-profiler-line-width-input    1
     Close Spatial Profiler Settings    widget=1
     Line Export Should Be    ${ROW_5}    widget=1
+
+Line Profile Of Mosaic Should Be
+    [Documentation]    Check the values from the start to the end of a line with a length of 180 pixels of 1.1 arcsec. A blank pixel is not a number, or it is
+    ...                not in the file. The offset is zero at the center, and negative towards the end.
+    [Arguments]    ${name}    ${expected}
+    ${profiles}=    Export Spatial Profiles
+    ${data}=    Get Exported Data    ${profiles}    ${name} profile
+    # CARTA selects the unit
+    ${pixel}=    Evaluate    1.1 / 60 if any('arcmin' in line for line in $profiles[$name + ' profile']) else 1.1
+    ${actual}=    Evaluate    {90 - round(offset / $pixel): value for offset, value in $data if value == value}
+    ${valid}=    Evaluate    {position: value for position, value in enumerate($expected) if value == value}
+    Should Be Equal    ${{sorted($actual)}}    ${{sorted($valid)}}    msg=other pixels are blank
+    Numbers Should Be Close    ${{[$actual[position] for position in $valid]}}    ${{list($valid.values())}}    1e-5

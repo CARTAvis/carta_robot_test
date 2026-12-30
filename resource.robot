@@ -46,6 +46,9 @@ ${FILE_LIST}    data:testid:file-list
 ${QA_FOLDER}    //*[contains(text(), "set_QA_e2e_v2")]
 # unchanged files of ASKAP surveys, and cutouts of them
 ${ASKAP_FOLDER}    ${INITIAL_IMAGE_FOLDER}/set_ASKAP
+# images of the VLA, two of them written by AIPS and unchanged, and cutouts of a mosaic of MeerKAT
+${VLA_FOLDER}    ${INITIAL_IMAGE_FOLDER}/set_VLA
+${MEERKAT_FOLDER}    ${INITIAL_IMAGE_FOLDER}/set_MeerKAT
 # replace NAME with the name of a file or a folder
 ${FILE_LIST_ENTRY}    //*[@data-testid="file-list"]//*[normalize-space(text())="NAME"]
 ${FILE_INFO_TEXT}    css:[data-testid="file-info"] .header-list
@@ -53,6 +56,8 @@ ${FILE_FILTER}    //input[@placeholder="Filter by filename with fuzzy search"]
 ${FILE_FILTER_UNIX_PATTERN}    //input[@placeholder="Filter by filename using unix-style pattern"]         
 ${FILE_FILTER_REGEX}    //input[@placeholder="Filter by filename using regular expression"]
 
+${NAME_OF_FILE}    css:.file-browser-dialog input[placeholder="Enter file name"]
+${SAVE_BUTTON}    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="Save"]
 ${LOAD_BUTTON}    //*[contains(text(), "Load")]
 ${APPEND_BUTTON}    //*[contains(text(), "Append")]
 ${CLOSE_BUTTON}    //*[contains(text(), "Close")]
@@ -1226,6 +1231,19 @@ Wait Until File Browser Is Closed
     Wait Until Page Does Not Contain Element    css:.file-browser-dialog    timeout=20
     Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
 
+Save Image
+    [Documentation]    Save the image with the settings in the open file browser.
+    [Arguments]    ${name}
+    Fill Name Of File    ${name}
+    Click Element    ${SAVE_BUTTON}
+    Dismiss Toast    ${name} saved.
+    Wait Until File Browser Is Closed
+
+Fill Name Of File
+    [Arguments]    ${name}
+    Clear Input Field    ${NAME_OF_FILE}
+    Input Text    ${NAME_OF_FILE}    ${name}
+
 Images Should Be
     [Documentation]    Check the names in the image list, and which image is active.
     [Arguments]    @{names}    ${active}
@@ -1563,10 +1581,18 @@ Check Sources
 Load ASKAP Image
     [Documentation]    Load an image from the folder with the ASKAP data. The names are long, so the filter is only a part of the name.
     [Arguments]    ${filter}    ${name}
+    Load Image From Folder    ${ASKAP_FOLDER}    ${filter}    ${name}
+
+Load Image From Folder
+    [Documentation]    Load an image from a folder. The file browser remembers this folder, and "Load Generated Image" goes back to the private one.
+    [Arguments]    ${folder}    ${filter}    ${name}    ${item}=Open Image    ${button}=Load
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${FILE_LIST}
+    IF    not ${is_open}    Open File Browser    ${item}
     Wait Until Page Contains Element    ${FILE_LIST}
-    Go To Folder In File Browser    ${ASKAP_FOLDER}
+    Go To Folder In File Browser    ${folder}
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
     Select Files    ${filter}    ${name}
-    Click File Browser Button    Load
+    Click File Browser Button    ${button}
     Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}    timeout=20
 
 Load Generated Images

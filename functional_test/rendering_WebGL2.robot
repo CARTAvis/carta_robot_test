@@ -1209,6 +1209,37 @@ Clip Lines Of Histogram
     [Teardown]    Kill carta_backend And Close Browser
 
 
+Vectors From Angle Image In Radians
+    [Documentation]    Angle images of polarization surveys can be in radians, as the one of the MeerKAT survey of the Large Magellanic Cloud. The same angles in degrees
+    ...                must give the same vectors. This test fails because of an issue of CARTA: the unit is ignored, and the manual asks for degrees.
+    [Setup]    Setup Generated Image Test
+    # the angle is 10, 25, 40 ... degrees in blocks of 20 columns
+    ${angle}=    Set Variable    10.0 + x // 20 * 15
+    Create FITS File    ${TEST_FOLDER}/deg.fits    -32    ${angle}    100    80    &{SKY_IMAGE_HEADER}    BUNIT='deg'
+    Create FITS File    ${TEST_FOLDER}/rad.fits    -32    np.radians(${angle})    100    80    &{SKY_IMAGE_HEADER}    BUNIT='rad'
+    FOR    ${name}    IN    deg    rad
+        Load Generated Image    ${name}.fits
+        Change Raster Colormap    greys
+        Click Element    ${VECTOR_FIELD_RENDERING_DIALOG_BUTTON}
+        # the angles are the pixel values, and all vectors have the same length
+        Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN}
+        Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN_NONE}
+        Fill Input    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}    20
+        Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
+        Fill Input    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+        Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
+        Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
+        Mouse Over    data:testid:image-view-header-title
+        Sleep    1    reason=wait for the vector data
+        # the column that is left out has a gray that is too similar to the color of the vectors
+        ${positions}    ${zoom}=    Get Screen Positions    ${{[(x, y) for x in (9.5, 29.5, 49.5, 89.5) for y in (29.5, 49.5)]}}
+        Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/${name}.png
+        ${vectors}=    Evaluate    [(*position, angle) for position, angle in zip($positions, (10, 10, 25, 25, 40, 40, 70, 70))]
+        Vectors Should Have Angles    ${TEST_FOLDER}/${name}.png    ${CONTOUR_COLOR}    ${vectors}    tolerance=5
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Capture Viewer
     [Documentation]    Take a screenshot of the image viewer without the mouse on it, and return the file name.

@@ -897,6 +897,27 @@ Regions In Workspace
     Region Fields Should Be    3    Color=rgb(255, 255, 0)    Line width=3    Dash length=6
     [Teardown]    Teardown Load Image Test
 
+Coordinates And Regions At VLBI Scale
+    [Documentation]    A pixel has 18 microarcsec, as in images of jets with very long baselines. The regions of a file in pixels are exported with sky coordinates
+    ...                and imported again, and must have the same positions and sizes. This test fails because of an issue of CARTA: the sizes in a CRTF or DS9 file
+    ...                have only four decimal places of an arcsec, so 0.00036" are 0.0004" afterwards. The positions in a CRTF file are rounded to 36 microarcsec.
+    [Setup]    Setup Region Test    CDELT1=-5E-9    CDELT2=5E-9    BMAJ=3E-8    BMIN=2E-8    BPA=20.0
+    @{regions}=    Create List    Rectangle 43 40 20 10 0    Ellipse 33 60 10 5 300    Line 70 65 22.3607 116.6    Point 20 20 0
+    Import Regions    regions.reg    image    box(44,41,20,10,0)    ellipse(34,61,10,5,30)    line(61,61,81,71)    point(21,21)
+    Regions Should Be    @{regions}    scale=1.8e-5
+    Region Fields Should Be    1    Width=0.0003600000"    Height=0.0001800000"    coordinates=World    tolerance=1e-9
+    FOR    ${name}    IN    world.crtf    world.reg
+        Export Region File    ${name}    World
+        ${content}=    Get File    ${TEST_FOLDER}/${name}
+        Log    ${content}
+        Delete All Regions
+        Import Region File    ${name}
+        # the positions in the file may be rounded to 0.1 pixels
+        Run Keyword And Continue On Failure    Regions Should Be    @{regions}    scale=1.8e-5    tolerance=0.15
+        Import Regions    regions.reg    image    box(44,41,20,10,0)    ellipse(34,61,10,5,30)    line(61,61,81,71)    point(21,21)
+    END
+    [Teardown]    Teardown Load Image Test
+
 
 *** Keywords ***
 Regions Of File 004 Should Be Loaded

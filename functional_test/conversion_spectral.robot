@@ -632,6 +632,77 @@ Cursor Information Of Wavelength
     [Teardown]    Teardown Load Image Test
 
 
+Velocity Axes Of AIPS Cubes
+    [Documentation]    AIPS has its own names for velocity axes. FELO is the optical and VELO the radio velocity, and HEL, LSR or OBS is the reference frame. The
+    ...                channels of FELO have equal steps in frequency. This test fails because of issues of CARTA: FELO-LSR and FELO-OBS are not used as
+    ...                velocities, FELO-HEL neither if the header is long, VELO-HEL has no sky coordinates, and the optical velocities are up to 0.8 km/s off.
+    [Setup]    Setup Generated Image Test
+    # the numbers of the cube of the VLA that is the first file below, for generated cubes with 56 channels and a short header
+    &{axis}=    Create Dictionary    CRVAL3=2260000.0    CDELT3=-10462.39258    CRPIX3=29.0    RESTFREQ=1420405752.0    EPOCH=2000.0
+    @{generated}=    Create List
+    FOR    ${type}    ${reference}    IN    FELO-HEL    2    FELO-LSR    1    VELO-HEL    258
+        Create FITS File    ${TEST_FOLDER}/${type}.fits    -32    1.0 + np.indices(x.shape)[0]    60    50    56    &{SKY}    &{axis}    CTYPE3='${type}'    VELREF=${reference}
+        Append To List    ${generated}    ${TEST_FOLDER}    ${type}.fits    ${type}    ${2260000.0}    ${-10462.39258}    ${29}    ${56}
+    END
+    FOR    ${folder}    ${name}    ${type}    ${velocity}    ${step}    ${reference_channel}    ${channels}    IN
+    ...    ${VLA_FOLDER}    N520CD.NAT20.LMV.fits    FELO-HEL    ${2260000.0}    ${-10462.39258}    ${29}    ${56}
+    ...    ${VLA_FOLDER}    N4038_LMV_cutout.fits    FELO-OBS    ${1937360.4375}    ${-5207.520996}    ${-9}    ${91}
+    ...    @{generated}
+        Load Image From Folder    ${folder}    ${name}    ${name}
+        Run Keyword And Continue On Failure    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    WCS:    message=${name} has no sky coordinates
+        ${frequencies}=    Get Frequencies Of AIPS Axis    ${type}    ${velocity}    ${step}    ${reference_channel}    ${channels}
+        Run Keyword And Continue On Failure    Spectral Axis Should Have Frequencies    ${name}    ${frequencies}    ${1420405752.0}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Rest Frequency In RESTFREQ Keyword
+    [Documentation]    AIPS and other older programs write the rest frequency to RESTFREQ, and the FITS standard has the name RESTFRQ. Both must give the same axes and
+    ...                the same mean velocities. This test fails because of an issue of CARTA: RESTFREQ is only used for the cursor info. The spectral profile of a cube
+    ...                in frequency cannot be shown in velocity and the other way round, and the image of the mean velocity is in Hz.
+    [Setup]    Setup Generated Image Test
+    # the line has its maximum near the channel 20, and moves by 0.1 channels per pixel
+    ${line}=    Set Variable    np.exp(-(np.indices(x.shape)[0] - 20 - 0.1 * (x - 30)) ** 2 / 20)
+    &{frequency_axis}=    Create Dictionary    CTYPE3='FREQ'    CRVAL3=1.41E9    CRPIX3=1.0    CDELT3=48000.0    CUNIT3='Hz'    SPECSYS='LSRK'
+    &{velocity_axis}=    Create Dictionary    CTYPE3='VRAD'    CRVAL3=2200000.0    CRPIX3=1.0    CDELT3=-10000.0    CUNIT3='m/s'    SPECSYS='LSRK'
+    ${from_frequency}=    Evaluate    [1.41e9 + 48000 * channel for channel in range(56)]
+    ${from_velocity}=    Evaluate    [1420405752 * (1 - (2.2e6 - 1e4 * channel) / 299792458) for channel in range(56)]
+    # the mean velocity in km/s, where "a" has the pixels
+    ${velocity}=    Set Variable    299792.458 * (1 - (1.41e9 + 48000 * np.indices(a.shape)[0]) / 1420405752)
+    ${mean_velocity}=    Set Variable    (a * ${velocity}).sum(axis=0) / a.astype(float).sum(axis=0)
+    @{keywords}=    Create List    RESTFRQ    RESTFREQ
+    FOR    ${keyword}    IN    @{keywords}
+        Create FITS File    ${TEST_FOLDER}/${keyword}_velocity.fits    -32    ${line}    60    50    56    &{SKY}    &{velocity_axis}    ${keyword}=1420405752.0
+        Create FITS File    ${TEST_FOLDER}/${keyword}_frequency.fits    -32    ${line}    60    50    56    &{SKY}    &{frequency_axis}    ${keyword}=1420405752.0
+        FOR    ${name}    ${frequencies}    ${text}    IN    ${keyword}_velocity.fits    ${from_velocity}    Frequency: 1409.9822 MHz
+        ...    ${keyword}_frequency.fits    ${from_frequency}    Velocity: 2196.2499 km/s
+            Load Generated Image    ${name}
+            Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    ${text}
+            Run Keyword And Continue On Failure    Spectral Axis Should Have Frequencies    ${name}    ${frequencies}    ${1420405752.0}
+        END
+    END
+    # the mean velocity of the cube in frequency
+    FOR    ${keyword}    IN    @{keywords}
+        ${name}=    Set Variable    ${keyword}_frequency.fits
+        Load Generated Image    ${name}
+        Click Element    id:SpectralProfilerButton
+        # the tooltip of the button can cover the widget
+        Move Mouse Off The Plots
+        Open Moment Generator
+        ${value}=    Get Element Attribute    ${MOMENT_TAB}//input[@placeholder="Rest frequency"]    value
+        Run Keyword And Continue On Failure    Should Be Equal    ${value}    1.420405752    msg=The rest frequency of ${keyword}
+        Select Moments    weighted_coord
+        Generate Moments
+        Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}.moment.weighted_coord
+        Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+        Click Element    id:StatisticsWidgetButton
+        @{expected}=    Get Statistics Of Pixels    ${mean_velocity}    km/s    a=${TEST_FOLDER}/${name}
+        Run Keyword And Continue On Failure    Statistics Should Be    @{expected}    tolerance=1e-4
+        Click Element    data:testid:stats-0-header-close-button
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Load Spectral Cube
     [Documentation]    Create and load a cube with four channels. Open the settings of the spectral profiler for the first one.
@@ -682,3 +753,34 @@ Cursor Wavelength Should Be
     ${value}    ${unit}=    Evaluate    re.search(r'wavelength \\(LSRK\\): (\\S+) (\\w+)', $text).groups()    modules=re
     ${wavelength}=    Evaluate    float($value) * {'m': 1, 'mm': 1e-3, 'um': 1e-6, 'nm': 1e-9, 'Angstrom': 1e-10}[$unit]
     Numbers Should Be Close    ${{[$wavelength]}}    ${{[$expected]}}    1e-3
+
+Get Frequencies Of AIPS Axis
+    [Documentation]    Return the frequencies of all channels in Hz. The velocity and the step in m/s belong to the reference channel. The values are the same as
+    ...                the ones of WCSLIB.
+    [Arguments]    ${type}    ${velocity}    ${step}    ${reference_channel}    ${channels}    ${rest_frequency}=${1420405752.0}
+    ${beta}=    Evaluate    ${velocity} / 299792458
+    IF    $type.startswith('FELO')
+        ${frequency}=    Evaluate    ${rest_frequency} / (1 + ${beta})
+        ${width}=    Evaluate    -${step} / 299792458 * ${rest_frequency} / (1 + ${beta}) ** 2
+    ELSE
+        ${frequency}=    Evaluate    ${rest_frequency} * (1 - ${beta})
+        ${width}=    Evaluate    -${step} / 299792458 * ${rest_frequency}
+    END
+    RETURN    ${{[$frequency + $width * (channel + 1 - $reference_channel) for channel in range($channels)]}}
+
+Spectral Axis Should Have Frequencies
+    [Documentation]    Check the x axis of the spectral profile in three conventions. The optical velocities may be off by 0.01 km/s.
+    [Arguments]    ${name}    ${frequencies}    ${rest_frequency}
+    Open Spectral Profiler
+    ${optical}=    Convert Spectral Values    ${frequencies}    Frequency    Hz    Optical velocity    km/s    ${rest_frequency}
+    ${radio}=    Convert Spectral Values    ${frequencies}    Frequency    Hz    Radio velocity    km/s    ${rest_frequency}
+    FOR    ${label}    ${expected}    ${tolerance}    IN    Optical velocity (km/s)    ${optical}    5e-6    Radio velocity (km/s)    ${radio}    5e-6
+    ...    Frequency (GHz)    ${{[frequency / 1e9 for frequency in $frequencies]}}    3e-8
+        Select Spectral Option    ${COORDINATE_DROPDOWN}    ${label}
+        Spectral Profile Should Be    x=${expected}    x_label=${label}    tolerance=${tolerance}
+    END
+    [Teardown]    Close Spectral Profiler And Settings
+
+Close Spectral Profiler And Settings
+    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-close-button
+    Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}

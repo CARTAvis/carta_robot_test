@@ -1,5 +1,5 @@
 *** Settings ***
-Documentation     Workflows with several widgets, as in papers with ALMA and ASKAP data. The images are generated, so that the results are known.
+Documentation     Workflows with several widgets, as in papers with ALMA, ASKAP, VLA and MeerKAT data. The images are generated, so that the results are known.
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
 Library           ../utilities/FittingLibrary.py
@@ -324,6 +324,148 @@ HI Contours From Source Mask On Optical Image
     [Teardown]    Teardown Load Image Test
 
 
+Magnetic Field Vectors On Rotated Optical Image
+    [Documentation]    The magnetic field is perpendicular to the polarization, so its vectors have an offset of 90 degrees. They are drawn with contours of the total
+    ...                intensity, first on the radio image, and then on an optical image that is rotated by 30 degrees. This test fails because of an issue of
+    ...                CARTA: the vectors do not turn with the image.
+    [Setup]    Setup Generated Image Test
+    # thick lines on a gray image, so that their colors are not in the image
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "colormap": "greys", "contourThickness": 3, "vectorOverlayThickness": 3, "vectorOverlayColor": "#FF0000"}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    # the galaxy is elongated, and the polarization angle is 5, 15, 25 ... degrees in blocks of 10 columns
+    ${intensity}=    Set Variable    np.exp(-np.log(2) * (((x - 50) / 30) ** 2 + ((y - 40) / 16) ** 2))
+    ${angle}=    Set Variable    2 * np.radians(5 + x // 10 * 10)
+    ${stokes}=    Set Variable    np.indices(x.shape)[0]
+    Create FITS File    ${TEST_FOLDER}/radio.fits    -32    ${intensity} * np.choose(${stokes}, [1, 0.3 * np.cos(${angle}), 0.3 * np.sin(${angle})])    100    80    3
+    ...    &{SKY_IMAGE_HEADER}    &{BEAM}    CTYPE3='STOKES'    CRVAL3=1.0    CRPIX3=1.0    CDELT3=1.0
+    # the optical image has pixels that are 1.25 times larger
+    ${cos}    ${sin}=    Evaluate    math.cos(math.radians(30)), math.sin(math.radians(30))    modules=math
+    Create FITS File    ${TEST_FOLDER}/optical.fits    -32    np.exp(-((x - 50) ** 2 + (y - 40) ** 2) / 90)    100    80    &{SKY_IMAGE_HEADER}    CTYPE1='RA---TAN'
+    ...    CTYPE2='DEC--TAN'    CDELT1=-0.00125    CDELT2=0.00125    PC1_1=${cos}    PC1_2=${{-${sin}}}    PC2_1=${sin}    PC2_2=${cos}    BUNIT='counts'
+    Load Generated Image    radio.fits
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    # a half of the maximum is on an ellipse with the radii 30 and 16 pixels
+    Show Contours    0.5    color=0000FF
+    Click Element    ${VECTOR_FIELD_RENDERING_DIALOG_BUTTON}
+    # vectors with the same length
+    Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN}
+    Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN_NONE}
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}    10
+    Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_ROTATION_OFFSET_INPUT}    90
+    Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
+    Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
+    # the blocks inside of the contour, and the angle of the magnetic field from the north through the east
+    ${vectors}=    Evaluate    [(x, y, 95 + x // 10 * 10) for x in range(4, 100, 10) for y in range(4, 80, 10) if ((x - 49.5) / 30) ** 2 + ((y - 39.5) / 16) ** 2 < 0.65]
+    ${positions}    ${zoom}=    Get Screen Positions    ${{[(x + 0.5, y + 0.5) for x, y, angle in $vectors]}}
+    ${center}    ${zoom}=    Get Screen Positions    ${{[(50, 40)]}}
+    Overlays Should Be Drawn    radio    ${positions}    ${{[angle for x, y, angle in $vectors]}}    ${center}[0]    ${{30 * $zoom}}    ${{16 * $zoom}}    0
+    Load Generated Image    optical.fits    Append Image    Append
+    Set Matching Reference    1    Set as spatial reference
+    Click Matching Button    0    XY
+    Zoom Image To Fit
+    # the north is 30 degrees to the right in the optical image
+    ${pixels}=    Evaluate    [(50 + 0.8 * ($cos * (x - 49.5) + $sin * (y - 39.5)), 40 + 0.8 * (-$sin * (x - 49.5) + $cos * (y - 39.5))) for x, y, angle in $vectors]
+    ${positions}    ${zoom}=    Get Screen Positions    ${pixels}
+    ${center}    ${zoom}=    Get Screen Positions    ${{[(50, 40)]}}
+    Overlays Should Be Drawn    optical    ${positions}    ${{[angle - 30 for x, y, angle in $vectors]}}    ${center}[0]    ${{24 * $zoom}}    ${{12.8 * $zoom}}    30
+    [Teardown]    Teardown Load Image Test
+
+
+HI Column Density From Moment Image
+    [Documentation]    The column density of neutral hydrogen comes from a moment 0 image that is saved and multiplied by a large constant in image arithmetic. Its
+    ...                values are close to 1E21 per cm^2. The contours of 1E20 and 1E21 are ellipses.
+    [Setup]    Setup Generated Image Test
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "colormap": "greys", "contourThickness": 3}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    # the maximum of the integral is 0.4 Jy/beam km/s, and a half of it is on an ellipse with the radii 20 and 12 pixels
+    ${galaxy}=    Set Variable    np.exp(-np.log(2) * (((x - 50) / 20) ** 2 + ((y - 40) / 12) ** 2))
+    Create FITS File    ${TEST_FOLDER}/hi.fits    -32    0.04 * (abs(np.indices(x.shape)[0] - 19.5) < 5) * ${galaxy}    100    80    41    &{SKY_IMAGE_HEADER}    &{BEAM}
+    ...    &{{{**$VELOCITY_AXIS, 'RESTFRQ': 1420405751.768}}}
+    Load Generated Image    hi.fits
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Dock Spectral Profiler
+    Click Element    ${STAGE}
+    Open Moment Generator
+    Select Moments    integrated
+    Generate Moments
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    hi.fits.moment.integrated
+    Open File Browser    Save Image
+    Save Image    mom0.fits
+    # the factor for Jy/beam km/s and a beam in arcsec
+    Load Expression    1.106E24*"mom0.fits"/(14.4*14.4)
+    ${density}=    Set Variable    1.106e24 / 14.4 ** 2 * a.astype(float).sum(axis=0)
+    Cursor Values Should Be    ${density}    folder=${TEST_FOLDER}    a=hi.fits
+    Click Element    id:StatisticsWidgetButton
+    ${expected}=    Get Statistics Of Pixels    ${density}    ${EMPTY}    a=${TEST_FOLDER}/hi.fits
+    Statistics Should Have Numbers    @{expected}
+    Click Element    data:testid:stats-0-header-close-button
+    Show Contours    1E20,1E21    color=0000FF
+    Zoom Image To Fit
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    1
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/density.png
+    ${center}    ${zoom}=    Get Screen Positions    ${{[(50, 40)]}}
+    @{ellipses}=    Create List
+    FOR    ${level}    IN    1E20    1E21
+        ${radius}=    Evaluate    math.sqrt(math.log2(1.106e24 / 14.4 ** 2 * 0.4 / ${level}))    modules=math
+        ${ellipse}=    Get Ellipse Path    @{center}[0]    ${{20 * $radius * $zoom}}    ${{12 * $radius * $zoom}}
+        Append To List    ${ellipses}    ${ellipse}
+    END
+    Color Should Follow Paths    ${TEST_FOLDER}/density.png    0,0,255    ${ellipses}    tolerance=3
+    [Teardown]    Teardown Load Image Test
+
+
+Velocity Contours On Integrated Intensity
+    [Documentation]    The moments 0 and 1 of a rotating disk are generated for a range of velocities, which leaves out a cloud in front of it. The contours of the
+    ...                velocity field are drawn on the image of the integrated intensity.
+    [Setup]    Setup Generated Image Test
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "colormap": "greys", "contourThickness": 3}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    # the velocity is 1000 km/s at x = 50 and changes by 0.2 km/s per pixel. The cloud is brighter, and has 1035 km/s
+    ${channel}=    Set Variable    np.indices(x.shape)[0]
+    ${disk}=    Set Variable    np.exp(-(${channel} - 20 - 0.2 * (x - 50)) ** 2 / 8) * np.exp(-((x - 50) ** 2 + (y - 40) ** 2) / 900)
+    Create FITS File    ${TEST_FOLDER}/disk.fits    -32    0.01 * ${disk} + 0.1 * np.exp(-(${channel} - 55) ** 2 / 4) * np.exp(-((x - 35) ** 2 + (y - 45) ** 2) / 200)
+    ...    100    80    61    &{SKY_IMAGE_HEADER}    &{BEAM}    &{{{**$VELOCITY_AXIS, 'CRVAL3': 980000.0, 'RESTFRQ': 1420405751.768}}}
+    Load Generated Image    disk.fits
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Dock Spectral Profiler
+    Click Element    ${STAGE}
+    Open Moment Generator
+    Select Moments    integrated    weighted_coord
+    Set Moment Range    spectral    980    1020
+    Generate Moments
+    Matching Should Be    XY=reference,matched,matched
+    FOR    ${index}    ${moment}    IN    1    integrated    2    weighted_coord
+        Select Image In List    ${index}
+        Wait Until Element Contains    ${VIEWER_TAB_TITLE}    disk.fits.moment.${moment}
+        ${row}    ${column}=    Get Values In Moment Image    ${TEST_FOLDER}/disk.fits    ${moment}    35    45    channels=${{[0, 40]}}
+        Create Point Region    35    45
+        Profile Of Active Image Should Be    X    ${row}    ${{0.01 if $moment == 'weighted_coord' else 1e-5}}
+        Delete All Regions
+    END
+    Show Contours    994,1000,1006    color=0000FF
+    Select Image In List    1
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    disk.fits.moment.integrated
+    Zoom Image To Fit
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    1
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/disk.png
+    # the lines of the same velocity are vertical
+    ${lines}    ${zoom}=    Get Screen Positions    ${{[(x, y) for y in (25, 40, 55) for x in (20, 50, 80, 0, 99)]}}
+    FOR    ${line}    IN    ${lines}[:5]    ${lines}[5:10]    ${lines}[10:]
+        Color Should Cross Line At    ${TEST_FOLDER}/disk.png    row ${{round($line[0][1])}}    0,0,255    ${{[x for x, y in $line[:3]]}}    ${line}[3][0]    ${line}[4][0]
+        ...    width=3
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Dock Spectral Profiler
     [Documentation]    Dock the widget next to the region list, so that it does not cover the image.
@@ -357,3 +499,15 @@ Exported Polarization Angles Should Be
     Numbers Should Be Close    ${squares}    ${{[(299792458 / frequency) ** 2 for frequency in $frequencies]}}    1e-6
     Values Should Match    ${angles}    ${{[math.degrees(math.atan2(*pair)) / 2 for pair in zip($u, $q)]}}    0.001
     RETURN    ${squares}    ${angles}
+
+Overlays Should Be Drawn
+    [Documentation]    Check the directions of the red vectors at positions in pixels of the screen, and that the blue contour is an ellipse. The angles of the
+    ...                vectors are counterclockwise from the top, and the one of the ellipse is clockwise. The vectors cover small parts of the contour.
+    [Arguments]    ${name}    ${positions}    ${angles}    ${center}    ${radius_x}    ${radius_y}    ${ellipse_angle}
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    1
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/${name}.png
+    ${ellipse}=    Get Ellipse Path    @{center}    ${radius_x}    ${radius_y}    ${ellipse_angle}
+    Run Keyword And Continue On Failure    Color Should Follow Paths    ${TEST_FOLDER}/${name}.png    0,0,255    ${{[$ellipse]}}    tolerance=4
+    ${vectors}=    Evaluate    [(*position, angle) for position, angle in zip($positions, $angles)]
+    Run Keyword And Continue On Failure    Vectors Should Have Angles    ${TEST_FOLDER}/${name}.png    255,0,0    ${vectors}    tolerance=5

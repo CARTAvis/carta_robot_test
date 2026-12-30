@@ -2,6 +2,7 @@
 Documentation     Check the features in the spectral profiler
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/FittingLibrary.py
 Library           ../utilities/ProfileLibrary.py
 Suite Setup       Use Private Download Folder
 Suite Teardown    Remove Private Download Folder
@@ -1644,6 +1645,53 @@ Light Curve Of Cube With Time Axis
     [Teardown]    Teardown Load Image Test
 
 
+Fitting Of Ammonia Hyperfine Lines
+    [Documentation]    The line NH3 (1,1) has a main group and four satellites at known velocities. They are fit together, first without any condition,
+    ...                and for a faint line with locked velocities. The ratios of the integrals give the optical depth.
+    [Setup]    Setup Generated Image Test
+    # the offsets of the groups in km/s, and their intensities in the optically thin case. The source has a velocity of 5 km/s and a FWHM of 1.5 km/s
+    @{offsets}=    Evaluate    [-19.4, -7.7, 0.0, 7.7, 19.4]
+    @{weights}=    Evaluate    [0.22, 0.28, 1.0, 0.28, 0.22]
+    ${velocity}=    Set Variable    (-20 + 0.2 * np.indices(x.shape)[0])
+    ${lines}=    Evaluate    ' + '.join(f'{weight} * np.exp(-4 * np.log(2) * (${velocity} - {5 + offset}) ** 2 / 1.5 ** 2)' for offset, weight in zip($offsets, $weights))
+    # the peak is 0.05 Jy/beam in the first cube with a signal-to-noise ratio of 100, and 0.01 Jy/beam in the other one with a ratio of 20
+    FOR    ${name}    ${peak}    IN    bright    0.05    faint    0.01
+        Create FITS File    ${TEST_FOLDER}/${name}.fits    -32    ${peak} * (${lines}) + np.random.default_rng(3).normal(0, 0.0005, x.shape)    30    24    251    &{SKY_IMAGE_HEADER}
+        ...    CTYPE3='VRAD'    CRVAL3=-20000.0    CRPIX3=1.0    CDELT3=200.0    CUNIT3='m/s'    RESTFRQ=2.3694496E10    SPECSYS='LSRK'
+        Load Generated Image    ${name}.fits
+        Create Point Region    15    12
+        Click Element    id:SpectralProfilerButton
+        Open Spectral Profiler Settings Beside Plot    Fitting
+        # the start values of the bright line are 0.4 km/s off
+        FOR    ${number}    ${offset}    IN ENUMERATE    @{offsets}
+            IF    ${number}
+                Click Element    data:testid:profile-fitting-component-input-increment-button
+                Select Spectral Component    ${{$number + 1}}
+            END
+            Enter Initial Guess    ${{round(5 + $offset + (0.4 if $name == 'bright' else 0), 1)}}    ${{0.4 * ${peak}}}    2
+            ${field}=    Spectral Settings Field    Center
+            IF    $name == 'faint'    Click Element    ${field}//*[@data-icon="unlock"]
+        END
+        Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+        ${components}=    Wait Until Keyword Succeeds    8s    0.3s    Get Fitted Components    5
+        ${start}=    Evaluate    [[round(5 + offset, 1), ${peak} * weight, 1.5] for offset, weight in zip($offsets, $weights)]
+        Spectral Lines Should Be Least Squares    ${components}    ${{[round(-20 + 0.2 * channel, 1) for channel in range(251)]}}    ${TEST_FOLDER}/${name}.fits    15    12
+        ...    ${start}    has_fixed_centers=${{$name == 'faint'}}
+        # the lines of the bright spectrum are where they were put, within four times the uncertainty
+        IF    $name == 'bright'
+            FOR    ${component}    ${offset}    IN ZIP    ${components}    ${offsets}
+                Values Should Match    ${{[$component['Center'], $component['FWHM']]}}    ${{[5 + $offset, 1.5]}}    ${{4 * $component['FWHM Error']}}
+            END
+        END
+        # the ratio of the main group to the four satellites
+        ${integrals}=    Evaluate    [component['Integral'] for component in $components]
+        Values Should Match    ${{[sum($integrals) / $integrals[2]]}}    ${{[2]}}    ${{0.02 if $name == 'bright' else 0.1}}
+        Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+        Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Load IQU Cube With Cursor At Center
     Load Initial Image    image_IQU.fits
@@ -2103,3 +2151,27 @@ Get Velocity In Profile
     ${lines}=    Get Spectral Info
     ${velocity}=    Evaluate    float(re.search(r'Data: \\((-?[0-9.]+)', $lines[0]).group(1))    modules=re
     RETURN    ${velocity}
+
+Select Spectral Component
+    [Documentation]    Move the slider in the fitting tab to a component with the arrow keys.
+    [Arguments]    ${number}
+    ${slider}=    Set Variable    ${SPECTRAL_PROFILER_SETTINGS}//*[contains(@class, "components-slider")]//*[@role="slider"]
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    ${steps}=    Evaluate    int(${number}) - int(${current})
+    IF    ${steps}
+        Click Element    ${slider}
+        Repeat Keyword    ${{abs(${steps})}}    Press Keys    None    ${{'ARROW_RIGHT' if ${steps} > 0 else 'ARROW_LEFT'}}
+    END
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    Should Be Equal As Integers    ${current}    ${number}
+
+Get Fitted Components
+    [Documentation]    Return the center, the amplitude, the FWHM and the integral of all components in the result, sorted by the center.
+    [Arguments]    ${number}
+    ${text}=    Get Text    ${PROFILE_FITTING_RESULT_TAB}
+    ${components}=    Evaluate    [{name: float(value) for name, value in re.findall(r'^([\\w ]+?) ~?= ([-+.\\de]+)', part, re.M)} for part in $text.split('Component #')[1:]]    modules=re
+    Length Should Be    ${components}    ${number}
+    FOR    ${component}    IN    @{components}
+        Dictionary Should Contain Key    ${component}    Integral
+    END
+    RETURN    ${{sorted($components, key=lambda component: component['Center'])}}

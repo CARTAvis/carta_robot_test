@@ -587,6 +587,45 @@ Polarization On Inactive Images
     [Teardown]    Teardown Load Image Test
 
 
+Sky Axes In Arcsec
+    [Documentation]    The unit of the sky axes can be arcsec, as in images of the Sun, which have helioprojective coordinates. The coordinates, the beam area and the
+    ...                flux density must be the same as for a header in degrees. This test fails because of an issue of CARTA: the unit is ignored, so that
+    ...                arcsec are used as degrees.
+    [Setup]    Setup Generated Image Test
+    # the center of the Sun is at the pixel 60, 50, and a pixel has 2.5 arcsec. The other image has pixels of 0.5 arcsec
+    @{images}=    Evaluate    [('solar', 'HPLN-TAN', 'HPLT-TAN', 0.0, 0.0, 2.5, 2.5), ('sky', 'RA---SIN', 'DEC--SIN', 150.0, 40.0, -0.5, 0.5)]
+    FOR    ${name}    ${x_type}    ${y_type}    ${x_center}    ${y_center}    ${width}    ${height}    IN    @{{[value for image in $images for value in image]}}
+        # FITS has the beam always in degrees
+        &{cards}=    Create Dictionary    CTYPE1='${x_type}'    CTYPE2='${y_type}'    BMAJ=${{abs($width) * 6 / 3600}}    BMIN=${{abs($width) * 4 / 3600}}    BPA=0.0
+        Create Test Image    ${name}_deg.fits    x + 1000.0 * y    &{cards}    CRVAL1=${x_center}    CRVAL2=${y_center}
+        ...    CDELT1=${{$width / 3600}}    CDELT2=${{$height / 3600}}
+        Create Test Image    ${name}_arcsec.fits    x + 1000.0 * y    &{cards}    CRVAL1=${{$x_center * 3600}}    CRVAL2=${{$y_center * 3600}}    CDELT1=${width}
+        ...    CDELT2=${height}    CUNIT1='arcsec'    CUNIT2='arcsec'
+        Load Generated Image    ${name}_deg.fits
+        IF    $name == 'solar'    Open Cursor Info
+        Hover Over Pixel    33    71
+        ${x}    ${y}=    Get Cursor Position    0
+        Values Should Match    ${{[$x, $y]}}    ${{[33, 71]}}    0.4
+        ${world}=    Get Cell    0    world
+        ${sky}=    Get Coordinates At Position    ${TEST_FOLDER}/${name}_deg.fits    ${x}    ${y}
+        IF    $name == 'solar'
+            # the text in degrees has three decimal places for 359.981
+            Sky Coordinates Should Be Close    @{world.split()}    ${sky}    2
+        ELSE
+            Sky Coordinates Should Be Close    @{world.split()}    ${sky}    0.3
+        END
+        Load Generated Image    ${name}_arcsec.fits
+        Hover Over Pixel    33    71
+        Run Keyword And Continue On Failure    Row Should Be    0    world=${world}
+        Click Element    id:StatisticsWidgetButton
+        ${area}=    Evaluate    math.pi / 4 / math.log(2) * 24    modules=math
+        @{expected}=    Get Statistics Of Pixels    a    Jy/beam    flux_factor=${{1 / $area}}    a=${TEST_FOLDER}/${name}_arcsec.fits
+        Run Keyword And Continue On Failure    Statistics Should Be    BeamAreaPixels=${{f'{$area:.12e}'}} pixel(s)    @{expected}    tolerance=1e-6
+        Click Element    data:testid:stats-0-header-close-button
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Create Test Image
     [Documentation]    The image has 120 x 100 pixels. The names in the header replace the ones of SKY_HEADER.
