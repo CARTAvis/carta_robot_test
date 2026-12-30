@@ -23,6 +23,9 @@ ${BAR_COLOR}    33,93,176
 # the bars that are not selected, if others are
 ${UNSELECTED_BAR_COLOR}    140,169,211
 
+# the components of an ASKAP image of the Galactic plane
+${SELAVY_CATALOG}    selavy-image.i.GASKAP_GP_OH_A.SB23442.cont.restored.conv.components.xml
+
 *** Test Cases ***
 Catalog Filtering And Sorting
     [Setup]    Setup carta_backend And Open Browser To CARTA
@@ -1105,6 +1108,72 @@ Selected Sources Only
     Sources Should Be At    ${{[position for position, value in zip($GRID, $values) if value >= 20]}}    minimum_size=7
     [Teardown]    Teardown Load Image Test
 
+Catalogs Of Source Finders
+    [Documentation]    The catalogs of Selavy, which ASKAP uses, and of SoFiA have the positions in several columns. The columns are found by their names, so the
+    ...                sources can be plotted directly. The first catalog has 3180 radio sources of an ASKAP image.
+    [Setup]    Setup Generated Image Test
+    # a field with six elongated sources in pixels of 1 arcsec
+    Load Sky Image    RADESYS='FK5'    CRVAL1=250.3058    CRVAL2=-46.1879    CDELT1=${{-1 / 3600}}    CDELT2=${{1 / 3600}}
+    Open File Browser    Import Catalog
+    Go To Folder In File Browser    ${ASKAP_FOLDER}
+    Select Files    components    ${SELAVY_CATALOG}
+    Click File Browser Button    Load catalog
+    Wait Until Element Contains    ${CATALOG_TITLE}    ${SELAVY_CATALOG}
+    Catalog Info Should Be    Showing 1 to 50 of total 3180 entries
+    Element Text Should Be    data:testid:catalog-system-dropdown    FK5
+    ${sources}=    Read VOTable    ${ASKAP_FOLDER}/${SELAVY_CATALOG}    ra_deg_cont    dec_deg_cont    maj_axis    min_axis    pos_ang
+    ${positions}=    Create List
+    ${ellipses}=    Create List
+    FOR    ${source}    IN    @{{[row for row in $sources if abs(row[0] - 250.3058) < 0.0195 and abs(row[1] + 46.1879) < 0.0105]}}
+        ${position}=    Get Position At Coordinates    ${TEST_FOLDER}/sky.fits    ${source}[0]    ${source}[1]
+        Append To List    ${positions}    ${position}
+        Append To List    ${ellipses}    ${source}[2:]
+    END
+    Length Should Be    ${positions}    6
+    Dock Catalog Widget
+    Plot Catalog
+    # the text in hours has a precision of 1.5 arcsec
+    ${column}=    Get Text    data:testid:catalog-rendering-column-x-dropdown
+    Should Match Regexp    ${column}    ^ra_(deg|hms)_cont$
+    ${zoom}=    Get Screen Positions    ${positions}
+    Sources Should Be At    ${positions}    tolerance=${{1.5 + 1.1 * $zoom[1]}}
+    Select In Dropdown    catalog-rendering-column-x-dropdown    ra_deg_cont
+    Select In Dropdown    catalog-rendering-column-y-dropdown    dec_deg_cont
+    Plot Catalog
+    Sources Should Be At    ${positions}
+    # the size and the orientation of the fitted sources. Only the columns that are displayed can be used
+    Display Columns    14    15    16
+    Open Marker Settings    size
+    Click Element    ${SETTINGS_PANEL}//a[normalize-space()="Angular size"]
+    Fill Input Field    data:testid:catalog-settings-thickness-input    4
+    Select In Long Dropdown    data:testid:catalog-settings-major-size-column-dropdown    maj_axis
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-ellipse-lined
+    Select In Long Dropdown    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="Minor"]]//button    min_axis
+    Click Element    data:testid:catalog-settings-orientation-tab-title
+    Select In Long Dropdown    data:testid:catalog-settings-orientation-column-dropdown    pos_ang
+    Close Marker Settings
+    Markers Should Be Ellipses    ${ellipses}    ${positions}    pixel=1
+    Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
+    # SoFiA 2 also has the positions in pixels and the ones of the peaks, and it does not write the coordinate system
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${WIDE_GRID}
+    @{fields}=    Create List    name char    id int    x double pix    y double pix    z double pix    x_min int pix    x_max int pix    n_pix int    f_sum double Jy/beam*Hz
+    ...    rel double    rms double Jy/beam    w20 double Hz    w50 double Hz    ell_maj double pix    ell_min double pix    ell_pa double deg    kin_pa double deg
+    ...    ra double deg    dec double deg    freq double Hz    x_peak int pix    y_peak int pix    z_peak int pix    ra_peak double deg    dec_peak double deg    freq_peak double Hz
+    ${rows}=    Evaluate    [[f'SoFiA J{i}', i, x, y, 5, x - 3, x + 3, 90, 2.5, 1, 0.1, 2e5, 1e5, 6, 4, 30, 200, ra, dec, 1.42e9, x + 2, y + 2, 5, ra + 0.001, dec + 0.001, 1.42e9] for i, ((x, y), (ra, dec)) in enumerate(zip($WIDE_GRID, $sky))]
+    Create VOTable    ${TEST_FOLDER}/sofia_cat.xml    ${fields}    ${rows}    ${EMPTY}
+    Open File Browser    Import Catalog
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    Select Files    sofia_cat    sofia_cat.xml
+    Click File Browser Button    Load catalog
+    Wait Until Element Contains    ${CATALOG_TITLE}    sofia_cat.xml
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    ra
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    dec
+    Plot Catalog
+    Sources Should Be At    ${WIDE_GRID}
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Enter Column Filter
     [Documentation]    Type a filter for a column. It is used after a click on "Apply filter".
@@ -1165,6 +1234,42 @@ Open Marker Settings
     Click Element    data:testid:catalog-${tab}-button
     Wait Until Page Contains Element    ${SETTINGS_PANEL}
 
+Display Columns
+    [Documentation]    Turn on the switches in the table of the columns, which has only the visible rows on the page.
+    [Arguments]    @{indices}
+    FOR    ${index}    IN    @{indices}
+        ${switch}=    Set Variable    css:[data-testid="catalog-header-table-switch-${index}"]
+        Scroll Table Of Columns    0
+        Wait Until Keyword Succeeds    50x    0s    Switch Should Be In Table    ${switch}
+        Checkbox Should Not Be Selected    ${switch}
+        Click Element    ${switch} + span
+        Checkbox Should Be Selected    ${switch}
+    END
+
+Scroll Table Of Columns
+    [Arguments]    ${position}
+    Execute Javascript    const table = document.querySelector('[data-testid^="catalog-header-table-switch-"]').closest('.bp6-table-quadrant-scroll-container'); table.scrollTop = ${position};
+    Sleep    0.1
+
+Switch Should Be In Table
+    [Documentation]    Scroll down by about two rows if the switch is not there.
+    [Arguments]    ${switch}
+    ${is_visible}=    Run Keyword And Return Status    Element Should Be Visible    ${switch} + span
+    IF    not ${is_visible}    Scroll Table Of Columns    table.scrollTop + 50
+    Should Be True    ${is_visible}
+
+Select In Long Dropdown
+    [Documentation]    Filter the menu before the selection, since only its first items are visible.
+    [Arguments]    ${button}    ${item}
+    ${entry}=    Set Variable    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+    Click Element    ${button}
+    Wait Until Element Is Visible    css:.catalog-select input
+    Input Text    css:.catalog-select input    ${item}
+    Wait Until Element Is Visible    ${entry}
+    Click Element    ${entry}
+    Wait Until Page Does Not Contain Element    ${entry}
+    Element Text Should Be    ${button}    ${item}
+
 Close Marker Settings
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     Wait Until Page Does Not Contain Element    ${SETTINGS_PANEL}
@@ -1208,16 +1313,16 @@ Check Brightness Of Markers
     END
 
 Markers Should Be Ellipses
-    [Documentation]    Each ellipse has a major axis, a minor axis and a position angle.
-    [Arguments]    ${ellipses}
-    Wait Until Keyword Succeeds    6x    0.5s    Check Ellipses    ${ellipses}
+    [Documentation]    Each ellipse has a major axis, a minor axis and a position angle. The size of a pixel is in arcsec.
+    [Arguments]    ${ellipses}    ${grid}=${WIDE_GRID}    ${pixel}=3.6
+    Wait Until Keyword Succeeds    6x    0.5s    Check Ellipses    ${ellipses}    ${grid}    ${pixel}
 
 Check Ellipses
-    [Arguments]    ${ellipses}
-    ${positions}    ${zoom}=    Get Screen Positions    ${WIDE_GRID}
+    [Arguments]    ${ellipses}    ${grid}    ${pixel}
+    ${positions}    ${zoom}=    Get Screen Positions    ${grid}
     ${paths}=    Create List
     FOR    ${position}    ${ellipse}    IN ZIP    ${positions}    ${ellipses}
-        ${major}    ${minor}=    Evaluate    [axis / 2 / 3.6 * ${zoom} - 2 for axis in $ellipse[:2]]
+        ${major}    ${minor}=    Evaluate    [axis / 2 / ${pixel} * ${zoom} - 2 for axis in $ellipse[:2]]
         # the angle of the keyword is from the right, and the y axis of the screenshot points down
         ${path}=    Get Ellipse Path    @{position}    ${major}    ${minor}    ${{-90 - $ellipse[2]}}
         Append To List    ${paths}    ${path}

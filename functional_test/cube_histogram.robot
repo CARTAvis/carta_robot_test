@@ -241,13 +241,6 @@ Clip Values Should Be Now
     ${maximum}=    Get Value    ${RENDER_CONFIG_CLIP_MAX_CUBE}
     Clip Values Should Be    ${{[$minimum, $maximum]}}    ${path}    ${pixels}    ${percentage}
 
-Go To Channel
-    [Documentation]    Go from the first channel to another one.
-    [Arguments]    ${channel}
-    Show Widget    animator-0
-    Repeat Keyword    ${channel}    Click Element    ${ANIMATOR_NEXT_BUTTON}
-    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
-
 Images Have Their Own Histogram Mode
     [Documentation]    The first image uses the histogram of the cube, and the second one that of the channel.
     Select Image In List    1

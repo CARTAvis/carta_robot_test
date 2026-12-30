@@ -385,6 +385,11 @@ def get_values_at_positions(positions, expression, **files):
     """Return the values of a numpy ``expression`` at a list of positions x and y. The expression gives a two-dimensional image. It can
     use each file by its name, without the axes that have only one pixel, and numpy as ``np``. A file is a FITS file or a CASA image. The
     number of an HDU can follow the path. Example: ``a[5] + b`` with ``a=/path/cube.fits`` and ``b=/path/image.fits[1]``."""
+    plane = _calculate_plane(expression, files)
+    return [float(plane[int(y), int(x)]) for x, y in positions]
+
+
+def _calculate_plane(expression, files):
     images = {}
     for name, path in files.items():
         path, _, hdu = path.partition("[")
@@ -393,7 +398,20 @@ def get_values_at_positions(positions, expression, **files):
         plane = eval(expression, {"np": np, **images})
     if np.ndim(plane) != 2:
         raise ValueError(f"{expression} has {np.ndim(plane)} axes instead of 2")
-    return [float(plane[int(y), int(x)]) for x, y in positions]
+    return plane
+
+
+def get_statistics_of_pixels(expression, unit, flux_factor=None, flux_unit="Jy", **files):
+    """Return the statistics of a two-dimensional image or a part of it as the arguments of "Statistics Should Be". The numpy ``expression``
+    and the ``files`` are the ones of `Get Values At Positions`. Blank pixels are left out. The flux density is only in the list if there is a
+    ``flux_factor``, which is the ratio of the flux density to the sum."""
+    pixels = np.asarray(_calculate_plane(expression, files), dtype=float)
+    pixels = pixels[np.isfinite(pixels)]
+    values = {"Sum": pixels.sum(), "Mean": pixels.mean(), "StdDev": pixels.std(ddof=1), "Min": pixels.min(), "Max": pixels.max()}
+    texts = [f"NumPixels={pixels.size} pixel(s)"] + [f"{name}={value:.12e} {unit}" for name, value in values.items()]
+    if flux_factor is not None:
+        texts.append(f"FluxDensity={values['Sum'] * float(flux_factor):.12e} {flux_unit}")
+    return texts
 
 
 def numbers_should_be_close(actual, expected, tolerance=1e-5):
@@ -412,6 +430,10 @@ def create_fits_file(path, bitpix, expression, *shape, **header):
     pixels = np.broadcast_to(eval(expression, names), shape[::-1]).astype(_TYPES[int(bitpix)])
     history = "".join(f"{f'HISTORY {line}':80}" for line in header.pop("HISTORY", []))
     cards = {"SIMPLE": "T", "BITPIX": bitpix, "NAXIS": len(shape), **{f"NAXIS{i}": size for i, size in enumerate(shape, 1)}, **header}
+    _write_fits(path, pixels, cards, history)
+
+
+def _write_fits(path, pixels, cards, history=""):
     # a text starts in the column 11. The backend does not find the sky axes if there are spaces in front of it
     fields = {key: str(value) if str(value).startswith("'") else f"{value:>20}" for key, value in cards.items()}
     text = "".join(f"{f'{key:8}= {value}':80}" for key, value in fields.items()) + history + f"{'END':80}"
@@ -419,6 +441,23 @@ def create_fits_file(path, bitpix, expression, *shape, **header):
         file.write(text.ljust(-(-len(text) // 2880) * 2880).encode("ascii"))
         file.write(pixels.tobytes())
         file.write(bytes(-pixels.nbytes % 2880))
+
+
+def create_sub_band_image(path, cube, first, last):
+    """Average the channels from ``first`` to ``last`` of Stokes I. The axes of the ``cube`` are x, y, polarization and frequency. Blank channels
+    are left out, and the image has the mean frequency of the others. Return this frequency in Hz."""
+    header, image = _open_fits(cube)
+    channels = np.arange(int(first), int(last) + 1)
+    planes = np.asarray(image[channels, 0], dtype=float)
+    is_used = np.isfinite(planes).any(axis=(1, 2))
+    frequency = float(header["CRVAL4"]) + float(header["CDELT4"]) * float((channels[is_used] + 1 - float(header["CRPIX4"])).mean())
+    pixels = planes[is_used].mean(axis=0)[None].astype(">f4")
+    cards = {"SIMPLE": "T", "BITPIX": -32, "NAXIS": 3, "NAXIS1": pixels.shape[2], "NAXIS2": pixels.shape[1], "NAXIS3": 1}
+    cards.update({name: header[name] for name in ("BUNIT", "RADESYS", "SPECSYS", "RESTFRQ", "LONPOLE", "LATPOLE")})
+    cards.update({f"{name}{axis}": header[f"{name}{axis}"] for name in ("CTYPE", "CRVAL", "CRPIX", "CDELT", "CUNIT") for axis in (1, 2)})
+    cards.update({"CTYPE3": "'FREQ    '", "CRVAL3": f"{frequency:.12g}", "CRPIX3": 1.0, "CDELT3": header["CDELT4"], "CUNIT3": "'Hz      '"})
+    _write_fits(path, pixels, cards)
+    return frequency
 
 
 def append_beam_table(path, beams):

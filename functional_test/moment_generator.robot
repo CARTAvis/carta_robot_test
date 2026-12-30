@@ -15,13 +15,6 @@ ${CO_CUBE}    CO_6_5_z20_cube.fits
 ${CO_WIDE_CUBE}    CO_6_5_z0_vrad_-500kms_cube.fits
 ${IQUV_CUBE}    IRCp10216_sci.spw0.cube.IQUV.manual.pbcor.subimage.fits
 
-${MOMENT_TAB}    //*[@data-testid="moment-generator-tab"]
-${KEEP_SWITCH}    //*[@data-testid="moment-generator-tab"]//label[contains(., "Keep previous moment image(s)")]
-${MOMENT_ITEM}    //*[contains(@class, "bp6-multi-select-popover")]//a[contains(@class, "bp6-menu-item")]
-# the tags in the list of the moments
-&{MOMENT_TAGS}    average=-1    integrated=0    weighted_coord=1    weighted_dispersion_coord=2    median=3    median_coord=4
-...               standard_deviation=5    rms=6    abs_mean_dev=7    maximum=8    maximum_coord=9    minimum=10    minimum_coord=11
-
 
 *** Test Cases ***
 Generate A Moment Image From FITS Cube
@@ -1106,6 +1099,38 @@ Moment Images Of Cube In Optical Velocity
     [Teardown]    Teardown Moment Test
 
 
+Moments Of Cube With Time Axis
+    [Documentation]    The maximum and the standard deviation along the time show the variable sources in a cube of images at different times. This test fails
+    ...                because of an issue of CARTA: the backend crashes if the axis is not a frequency or a velocity.
+    [Setup]    Setup Generated Image Test
+    # a constant source, noise, and a flare that lasts for some of the time steps of 10 s
+    ${flare}=    Set Variable    5 * np.exp(-(np.indices(x.shape)[0] - 12.0) ** 2 / 4) * np.exp(-((x - 40) ** 2 + (y - 30) ** 2) / 20)
+    ${constant}=    Set Variable    3 * np.exp(-((x - 70) ** 2 + (y - 50) ** 2) / 20) + np.random.default_rng(1).normal(0, 0.1, x.shape)
+    Create FITS File    ${TEST_FOLDER}/time.fits    -32    ${constant} + ${flare}    100    80    30
+    ...    &{SKY_IMAGE_HEADER}    CTYPE3='TIME'    CRVAL3=1000.0    CRPIX3=1.0    CDELT3=10.0    CUNIT3='s'
+    Load Generated Image    time.fits
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Drag And Drop    id:SpectralProfilerButton    data:testid:region-list-0-header-title
+    Wait Until Page Contains Element    ${SPECTRAL_PROFILER_PLOT}
+    Click Element    ${STAGE}
+    Open Moment Generator
+    Select Moments    maximum    standard_deviation
+    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    Run Keyword And Ignore Error    Wait Until Page Does Not Contain    Generating moments    timeout=5
+    Page Should Not Contain    You have been disconnected from the server
+    Wait Until Page Does Not Contain    Generating moments    timeout=20
+    Close Moment Generator
+    FOR    ${index}    ${moment}    IN    1    maximum    2    standard_deviation
+        Select Image In List    ${index}
+        Wait Until Element Contains    ${VIEWER_TAB_TITLE}    time.fits.moment.${moment}
+        Create Point Region    40    30
+        ${row}    ${column}=    Get Values In Moment Image    ${TEST_FOLDER}/time.fits    ${moment}    40    30
+        Profile Of Active Image Should Be    X    ${row}    1e-5
+        Profile Of Active Image Should Be    Y    ${column}    1e-5
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Setup Moment Test
     [Documentation]    The workspaces are saved in the home folder, so the tests use their own one for CARTA.
@@ -1125,14 +1150,6 @@ Open Image With Profiler
     Drag And Drop    id:SpectralProfilerButton    data:testid:region-list-0-header-title
     Wait Until Page Contains Element    ${SPECTRAL_PROFILER_PLOT}
 
-Open Moment Generator
-    [Documentation]    Open the dialog for the first image. The active image is another one after an image is generated.
-    Show Widget    spectral-profiler-0
-    Click Element    ${MOMENT_GENERATOR_BUTTON}
-    Wait Until Page Contains Element    ${MOMENT_TAB}
-    Move Moment Dialog To Top
-    Select From List By Index    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]    1
-
 Select Intensity Unit
     [Documentation]    Select the unit of the profile in another tab of the open dialog.
     [Arguments]    ${unit}
@@ -1141,27 +1158,10 @@ Select Intensity Unit
     Select From List By Value    data:testid:spectral-profiler-settings-intensity-unit-dropdown    ${unit}
     Click Element    ${dialog}//*[@role="tab" and normalize-space()="Moments"]
 
-Close Moment Generator
-    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
-    Wait Until Page Does Not Contain Element    ${MOMENT_TAB}
-    Move Mouse Off The Plots
-
-Move Moment Dialog To Top
-    [Documentation]    The position where the dialog opens varies. Move it up, so that the button "Generate" is in the window.
-    ${title}=    Set Variable    data:testid:spectral-profiler-0-floating-settings-0-header-title
-    Move Dialog To Height    ${title}    60
-
 Wait Until Moment Images Are Generated
     [Documentation]    Wait until the progress dialog is gone, including its backdrop, which covers the page while it fades out.
     Wait Until Page Does Not Contain Element    css:.task-progress-dialog    timeout=60
     Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
-
-Generate Moments
-    [Documentation]    Generate the images with the settings in the dialog, and close it.
-    Wait Until Keyword Succeeds    5s    0.2s    Generate Button Should Be Enabled    ${True}
-    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating moments    timeout=60
-    Close Moment Generator
 
 Generate Moments Of Region
     [Arguments]    ${region}
@@ -1169,25 +1169,10 @@ Generate Moments Of Region
     Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-region-dropdown"]    ${region}
     Generate Moments
 
-Generate Button Should Be Enabled
-    [Arguments]    ${expected}
-    Wait Until Keyword Succeeds    3s    0.2s    Generate Button Should Have State    ${expected}
-
-Generate Button Should Have State
-    [Arguments]    ${expected}
-    ${is_disabled}=    Get Element Attribute    ${MOMENT_GENERATOR_GENERATE_BUTTON}    aria-disabled
-    Should Be Equal    ${{$is_disabled != 'true'}}    ${expected}    msg=The state of the button "Generate" is wrong
-
 Set Mask
     [Arguments]    ${mask}    ${from}    ${to}
     Select From List By Label    ${MOMENT_TAB}//*[@data-testid="moment-generator-mask-dropdown"]    ${mask}
     Set Moment Range    mask    ${from}    ${to}
-
-Set Moment Range
-    [Documentation]    Fill in the range. The type is "spectral" or "mask".
-    [Arguments]    ${type}    ${from}    ${to}
-    Fill Input Field    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-from-input"]    ${from}
-    Fill Input Field    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-to-input"]    ${to}
 
 Get Moment Range
     [Arguments]    ${type}
@@ -1203,25 +1188,6 @@ Select Moment Range In Profile
     Perform Mouse Actions    ${SPECTRAL_PROFILER_PLOT}    .move_to_element_with_offset($element, ${x1}, ${y1}).click_and_hold().move_to_element_with_offset($element, ${{(${x1} + ${x2}) // 2}}, ${{(${y1} + ${y2}) // 2}}).move_to_element_with_offset($element, ${x2}, ${y2}).release()
     ${from}    ${to}=    Get Moment Range    ${type}
     RETURN    ${from}    ${to}
-
-Open List Of Moments
-    Click Element    ${MOMENT_TAB}//input[contains(@class, "bp6-input-ghost")]
-    Wait Until Element Is Visible    ${MOMENT_ITEM}
-
-Select Moments
-    [Documentation]    Select the moments by their names in the file names, instead of the ones that are selected.
-    [Arguments]    @{moments}
-    # a tooltip can cover the button while an input or a button above it has the focus
-    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-title
-    Click Element    data:testid:moment-generator-clear-select-button
-    IF    $moments
-        Open List Of Moments
-        FOR    ${moment}    IN    @{moments}
-            Click Element    ${MOMENT_ITEM}\[starts-with(normalize-space(), "${MOMENT_TAGS}[${moment}]: ")]
-        END
-    END
-    # close the list
-    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-title
 
 Selected Moments Should Be
     [Arguments]    @{expected}

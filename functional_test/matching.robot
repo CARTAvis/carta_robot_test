@@ -1338,14 +1338,6 @@ Teardown Matching Test
     Kill carta_backend And Close Browser
     Remove Private Preferences
 
-Set Matching Reference
-    [Arguments]    ${index}    ${item}
-    Show Widget    layer-list-0
-    Open Context Menu    data:testid:image-list-${index}-matching-xy
-    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
-    # the menu fades out, and it covers the buttons until then
-    Wait Until Page Does Not Contain Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
-
 Menu Item Should Be Disabled
     [Arguments]    ${item}    ${expected}
     ${class}=    Get Element Attribute    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]    class
@@ -1469,19 +1461,6 @@ Images Of Time Series Should Be
         IF    ${index} > 0    Click Element    ${ANIMATOR_NEXT_BUTTON}
         Wait Until Element Contains    css:.animator-sliders .slider-info    ${name}    timeout=3
     END
-
-Show Contours
-    [Documentation]    Draw one contour of the active image.
-    [Arguments]    ${level}    ${color}=${None}
-    Click Element    ${CONTOUR_CONFIG_DIALOG_BUTTON}
-    Input Text    css:[data-testid="contour-config-level-input-form"] input    ${level}
-    Press Keys    None    RETURN
-    IF    $color
-        Click Element    data:testid:contour-dailog-styling-tab-title
-        Select Color    ${CONTOUR_DIALOG}//button[contains(@class, "color-swatch-button")]    ${color}
-    END
-    Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
-    Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
 
 Click Layer Button
     [Arguments]    ${index}    ${button}

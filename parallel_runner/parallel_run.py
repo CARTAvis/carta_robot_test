@@ -61,6 +61,7 @@ test_suites = {
     3235: "layout.robot",
     3236: "preferences.robot",
     3237: "python_scripting.robot",
+    3238: "science_workflows.robot",
     }
 
 RERUN_THRESHOLD = 20.0  # only rerun when the failed percentage is less than 20% to save time

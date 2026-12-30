@@ -710,7 +710,84 @@ HiPS Query With Simulated Server
     [Teardown]    Run Keywords    Teardown Load Image Test    AND    Stop HiPS Server
 
 
+Spectral Index From Image Arithmetic
+    [Documentation]    The spectral index of a source is the ratio of the Taylor terms of a continuum image, or comes from the images of two sub-bands.
+    ...                Pixels below a limit of the brightness must be blank. The sub-bands are averages of channels of an ASKAP cube.
+    [Setup]    Setup Generated Image Test
+    # the index goes from -0.9 on the left to -0.5 on the right
+    ${source}=    Set Variable    np.exp(-((x - 50) ** 2 + (y - 40) ** 2) / 800)
+    Create FITS File    ${TEST_FOLDER}/tt0.fits    -32    ${source}    100    80    &{SKY_IMAGE_HEADER}
+    Create FITS File    ${TEST_FOLDER}/tt1.fits    -32    (-0.9 + 0.004 * x) * ${source}    100    80    &{SKY_IMAGE_HEADER}
+    ${low}=    Create Sub Band Image    ${TEST_FOLDER}/low.fits    ${ASKAP_FOLDER}/POSSUM_hypercube_IQU_crop.fits    0    47
+    # the channel 124 is blank
+    ${high}=    Create Sub Band Image    ${TEST_FOLDER}/high.fits    ${ASKAP_FOLDER}/POSSUM_hypercube_IQU_crop.fits    96    143
+    Load Expression    ("tt1.fits"/"tt0.fits")["tt0.fits">0.4]
+    ${index}=    Set Variable    np.where(a > 0.4, b / a, np.nan)
+    Cursor Values Should Be    ${index}    folder=${TEST_FOLDER}    a=tt0.fits    b=tt1.fits
+    Click Element    id:StatisticsWidgetButton
+    ${expected}=    Get Statistics Of Pixels    ${index}    ${EMPTY}    a=${TEST_FOLDER}/tt0.fits    b=${TEST_FOLDER}/tt1.fits
+    Run Keyword And Continue On Failure    Statistics Should Have Numbers    @{expected}
+    Load Expression    SPECTRALINDEX("low.fits","high.fits")["low.fits">0.005]
+    ${expected}=    Get Statistics Of Pixels    np.where(a > 0.005, np.log(a / b) / np.log(${low} / ${high}), np.nan)    ${EMPTY}
+    ...    a=${TEST_FOLDER}/low.fits    b=${TEST_FOLDER}/high.fits
+    Statistics Should Have Numbers    @{expected}
+    [Teardown]    Teardown Load Image Test
+
+
+Polarization From Image Arithmetic
+    [Documentation]    The functions AMP and PA give the polarized intensity and the polarization angle from the images of Stokes Q and U. They must be the same
+    ...                as the polarizations that CARTA calculates from a cube with Stokes I, Q and U. Some pixels are blank.
+    [Setup]    Setup Generated Image Test
+    Create Polarization Images    1    3    CTYPE3='FREQ'    CRVAL3=1E9    CRPIX3=1.0    CDELT3=1E6    CUNIT3='Hz'    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0
+    FOR    ${arithmetic}    ${polarization}    ${expression}    IN
+    ...    AMP("pol_Q.fits","pol_U.fits")    Plinear    np.hypot(q, u)
+    ...    PA("pol_U.fits","pol_Q.fits")    Pangle    np.degrees(np.arctan2(u, q)) / 2
+        Load Expression    ${arithmetic}
+        Cursor Values Should Be    ${expression}    folder=${TEST_FOLDER}    q=pol_Q.fits    u=pol_U.fits
+        ${expected}=    Get Statistics Of Pixels    ${expression}    ${EMPTY}    q=${TEST_FOLDER}/pol_Q.fits    u=${TEST_FOLDER}/pol_U.fits
+        Click Element    id:StatisticsWidgetButton
+        Statistics Should Have Numbers    @{expected}
+        Load Generated Image    cube.fits
+        Select In Statistics Widget    polarization    ${polarization}
+        Statistics Should Have Numbers    @{expected}
+        Click Element    data:testid:stats-0-header-close-button
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Computed Polarization Without Spectral Axis
+    [Documentation]    A continuum image can have the polarization as its third axis, and no spectral axis. CARTA shows the computed polarizations in the menus.
+    ...                This test fails because of an issue of CARTA: the backend only calculates them for images with four axes.
+    [Setup]    Setup Generated Image Test
+    Create Polarization Images    3    CTYPE3='STOKES'    CRVAL3=1.0    CRPIX3=1.0    CDELT3=1.0
+    Load Generated Image    cube.fits
+    Click Element    id:StatisticsWidgetButton
+    FOR    ${polarization}    ${expression}    IN    Stokes Q    q    Plinear    np.hypot(q, u)    Pangle    np.degrees(np.arctan2(u, q)) / 2
+        ${expected}=    Get Statistics Of Pixels    ${expression}    ${EMPTY}    q=${TEST_FOLDER}/pol_Q.fits    u=${TEST_FOLDER}/pol_U.fits
+        Select In Statistics Widget    polarization    ${polarization}
+        Run Keyword And Continue On Failure    Statistics Should Have Numbers    @{expected}
+    END
+    Click Element    data:testid:stats-0-header-close-button
+    # after Stokes I, Q and U
+    Go To Next Polarization    3
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Plinear
+    Cursor Values Should Be    np.hypot(q, u)    folder=${TEST_FOLDER}    q=pol_Q.fits    u=pol_U.fits
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
+Create Polarization Images
+    [Documentation]    Create images of Stokes Q and U, and a cube with the same pixels and Stokes I. The arguments are the sizes of the axes of the cube after
+    ...                the first two, and their cards in the header.
+    [Arguments]    @{sizes}    &{axes}
+    ${blank}=    Set Variable    (x - 70) ** 2 + (y - 50) ** 2 < 100
+    ${noise}=    Set Variable    np.random.default_rng(SEED).normal(0, 1, (80, 100))
+    FOR    ${stokes}    ${seed}    IN    Q    1    U    2
+        Create FITS File    ${TEST_FOLDER}/pol_${stokes}.fits    -32    np.where(${blank}, np.nan, ${noise.replace('SEED', '${seed}')})    100    80    &{SKY_IMAGE_HEADER}
+    END
+    ${planes}=    Set Variable    np.stack([np.full((80, 100), 5.0), ${noise.replace('SEED', '1')}, ${noise.replace('SEED', '2')}]).reshape(x.shape)
+    Create FITS File    ${TEST_FOLDER}/cube.fits    -32    np.where(${blank}, np.nan, ${planes})    100    80    @{sizes}    &{SKY_IMAGE_HEADER}    &{axes}
+
 Setup HiPS Test
     [Documentation]    Start the server, and set it as the proxy of the backend. The environment of this robot process stays as it is.
     ${address}=    Start HiPS Server

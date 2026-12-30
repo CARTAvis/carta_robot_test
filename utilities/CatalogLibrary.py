@@ -1,5 +1,6 @@
 """Robot Framework keywords for catalog files with known positions and values."""
 import math
+from xml.etree import ElementTree
 from xml.sax.saxutils import escape, quoteattr
 
 import numpy as np
@@ -37,6 +38,19 @@ def create_votable(path, fields, rows, system="ICRS"):
     """Write the VOTable of "Get Votable" to a file."""
     with open(path, "w", encoding="utf-8") as file:
         file.write(get_votable(fields, rows, system))
+
+
+def read_votable(path, *names):
+    """Return a list with the numbers in the columns with these ``names`` for each row of a VOTable."""
+    rows, fields = [], []
+    for _, element in ElementTree.iterparse(path):
+        tag = element.tag.rpartition("}")[2]
+        if tag == "FIELD":
+            fields.append(element.get("name"))
+        elif tag == "TR":
+            rows.append([float(element[fields.index(name)].text) for name in names])
+            element.clear()
+    return rows
 
 
 def create_fits_table(path, fields, rows):

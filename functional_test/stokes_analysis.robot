@@ -9,16 +9,11 @@ Suite Teardown    Remove Private Download Folder
 ${STOKES_QU_PLOT}    css:[data-testid="stokes-0-content"] .profile-plot-qu [data-testid="profiler-plot"]
 ${STOKES_SCATTER_PLOT}    css:[data-testid="stokes-0-content"] .profile-plot-qvsu
 ${STOKES_INFO}    css:[data-testid="stokes-0-content"] .profiler-info
-${STOKES_TITLE}    data:testid:stokes-0-header-title
 ${STOKES_REGION_DROPDOWN}    css:[data-testid="stokes-0-content"] [data-testid="region-dropdown"]
 ${STOKES_IMAGE_DROPDOWN}    css:[data-testid="stokes-0-content"] [data-testid="image-dropdown"]
 ${STOKES_FRACTIONAL_POL_CHECKBOX}    //*[@data-testid="stokes-0-content"]//*[contains(@class, "stokes-analysis-toolbar")]//input[@type="checkbox"]
 ${STOKES_FRACTIONAL_POL_SWITCH}    ${STOKES_FRACTIONAL_POL_CHECKBOX}/following-sibling::span
 ${STOKES_SMOOTHING_BUTTON}    css:[data-testid="stokes-0-content"] .stokes-analysis-toolbar .profile-buttons a
-${STOKES_SETTINGS_BUTTON}    data:testid:stokes-0-header-settings-button
-${STOKES_SETTINGS_TITLE}    data:testid:stokes-0-floating-settings-0-header-title
-${STOKES_SETTINGS_CLOSE_BUTTON}    data:testid:stokes-0-floating-settings-0-header-close-button
-${STOKES_COORDINATE_DROPDOWN}    data:testid:spectral-profiler-coordinate-dropdown
 ${STOKES_SYSTEM_DROPDOWN}    data:testid:spectral-profiler-system-dropdown
 ${STOKES_SMOOTHING_DROPDOWN}    data:testid:smoothing-settings-method-dropdown
 
@@ -757,12 +752,6 @@ Click Stokes Plot And Check Image Channel
     ${image_info}=    Get Text    ${VIEWER_CURSOR_INFO_BAR}
     ${frequency}=    Evaluate    '%.2f' % float(re.search(r'Frequency \\(LSRK\\): ([0-9.]+) GHz', $image_info).group(1))    modules=re
     Should Contain    ${channel_info}    (${frequency} GHz,
-
-Export Data Of Stokes Plot
-    [Arguments]    ${plot}
-    # the toolbar of a plot shows up when the mouse is on the plot
-    Mouse Over    css:[data-testid="stokes-0-content"] .profile-plot-${plot} .annotation-stage
-    Click Element    css:[data-testid="stokes-0-content"] .profile-plot-${plot} .profiler-toolbar [data-icon="th"]
 
 Get New Stokes TSV Files
     [Arguments]    ${pattern}

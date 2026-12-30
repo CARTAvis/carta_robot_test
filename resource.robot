@@ -44,6 +44,8 @@ ${PROGRESS_CLOUD}    data:testid:progress-cloud
 
 ${FILE_LIST}    data:testid:file-list
 ${QA_FOLDER}    //*[contains(text(), "set_QA_e2e_v2")]
+# unchanged files of ASKAP surveys, and cutouts of them
+${ASKAP_FOLDER}    ${INITIAL_IMAGE_FOLDER}/set_ASKAP
 # replace NAME with the name of a file or a folder
 ${FILE_LIST_ENTRY}    //*[@data-testid="file-list"]//*[normalize-space(text())="NAME"]
 ${FILE_INFO_TEXT}    css:[data-testid="file-info"] .header-list
@@ -142,6 +144,9 @@ ${RENDER_CONFIG_CLIP_MAX_CUBE}    data:testid:clip-max-input
 ${RENDER_CONFIG_HISTOGRAM_MODE_DROPDOWN}    data:testid:histogram-mode-dropdown
 
 
+# a row of the image fitting dialog. Replace LABEL with the start of its label
+${FITTING_ROW}    //*[contains(@class, "fitting-dialog")]//*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "LABEL")]]
+${FITTING_REGION}    ${{$FITTING_ROW.replace('LABEL', 'Region')}}//select
 ${IMAGE_FITTING_DIALOG_BUTTON}    data:testid:fitting-dialog-button
 ${IMAGE_FITTING_DIALOG_CENTER_X}    //input[@placeholder="Center X"]
 ${IMAGE_FITTING_DIALOG_CENTER_Y}    //input[@placeholder="Center Y"]
@@ -210,11 +215,20 @@ ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}    //*[contains(text(), "Auto spatial m
 ${FILE_HEADER_DIALOG_BUTTON}    data:testid:file-info-dialog-button
 ${FILE_HEADER_DIALOG_CLOSE_BUTTON}    data:testid:file-info-dialog-header-close-button
 
+${SPECTRAL_PROFILER_SETTINGS}    //*[@data-testid="spectral-profiler-0-floating-settings-0-content"]
+${SPECTRAL_PROFILER_SETTINGS_TITLE}    data:testid:spectral-profiler-0-floating-settings-0-header-title
+${MOMENT_TAB}    //*[@data-testid="moment-generator-tab"]
+${KEEP_SWITCH}    //*[@data-testid="moment-generator-tab"]//label[contains(., "Keep previous moment image(s)")]
+${MOMENT_ITEM}    //*[contains(@class, "bp6-multi-select-popover")]//a[contains(@class, "bp6-menu-item")]
+# the tags in the list of the moments
+&{MOMENT_TAGS}    average=-1    integrated=0    weighted_coord=1    weighted_dispersion_coord=2    median=3    median_coord=4
+...               standard_deviation=5    rms=6    abs_mean_dev=7    maximum=8    maximum_coord=9    minimum=10    minimum_coord=11
 ${CONTOUR_DIALOG}    //*[contains(@class, "contour-dialog")]
 ${CONTOUR_CONFIG_DIALOG_BUTTON}    data:testid:contour-dialog-button
 ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}    data:testid:contour-config-apply-button
 ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}    data:testid:contour-dialog-header-close-button
 
+${PV_WIDGET}    //*[@data-testid="pv-generator-0-content"]
 ${PV_GENERATOR_GENERATE_BUTTON}    data:testid:pv-generator-generate-button
 ${PV_GENERATOR_CLOSE_BUTTON}    data:testid:pv-generator-0-header-close-button
 ${PV_GENERATOR_PV_CUT_REGION_DROPDOWN}    data:testid:pv-generator-pv-cut-region-dropdown
@@ -227,6 +241,12 @@ ${POLYGON_REGION_SHORTCUT_BUTTON}    data:testid:polygon-region-shortcut-button
 ${POLYLINE_REGION_SHORTCUT_BUTTON}    data:testid:polyline-region-shortcut-button
 
 
+
+${STOKES_TITLE}    data:testid:stokes-0-header-title
+${STOKES_SETTINGS_BUTTON}    data:testid:stokes-0-header-settings-button
+${STOKES_SETTINGS_TITLE}    data:testid:stokes-0-floating-settings-0-header-title
+${STOKES_SETTINGS_CLOSE_BUTTON}    data:testid:stokes-0-floating-settings-0-header-close-button
+${STOKES_COORDINATE_DROPDOWN}    data:testid:spectral-profiler-coordinate-dropdown
 
 ${VECTOR_FIELD_RENDERING_DIALOG_BUTTON}    data:testid:vector-dialog-button
 ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}    data:testid:vector-field-apply-button
@@ -1279,8 +1299,8 @@ Go To Next Polarization
     Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
 
 Get Expected Values
-    [Arguments]    ${file}    ${expression}
-    ${values}=    Get Values In Image    ${INITIAL_IMAGE_FOLDER}/${file}    ${expression}
+    [Arguments]    ${file}    ${expression}    ${folder}=${INITIAL_IMAGE_FOLDER}
+    ${values}=    Get Values In Image    ${folder}/${file}    ${expression}
     RETURN    ${values}
 
 Fill Input Field
@@ -1539,6 +1559,15 @@ Check Sources
     END
     Capture Element Screenshot    ${stage}    ${TEST_FOLDER}/sources.png
     Boxes Of Color Should Be    ${TEST_FOLDER}/sources.png    ${color}    ${boxes}    tolerance=${tolerance}    minimum_size=${minimum_size}
+
+Load ASKAP Image
+    [Documentation]    Load an image from the folder with the ASKAP data. The names are long, so the filter is only a part of the name.
+    [Arguments]    ${filter}    ${name}
+    Wait Until Page Contains Element    ${FILE_LIST}
+    Go To Folder In File Browser    ${ASKAP_FOLDER}
+    Select Files    ${filter}    ${name}
+    Click File Browser Button    Load
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${name}    timeout=20
 
 Load Generated Images
     [Documentation]    Load several images from the private folder together.
@@ -1912,21 +1941,45 @@ Statistics Should Be
     [Documentation]    Wait until a widget shows the given statistics. Pass each one as "name=value unit".
     ...                The relative tolerance is the precision of the 32-bit pixel values, which CARTA also uses
     ...                for the squares in RMS and SumSq.
-    [Arguments]    @{expected}    ${widget}=stats-0
-    Wait Until Keyword Succeeds    10s    0.2s    Statistics Should Match    ${widget}    @{expected}
+    [Arguments]    @{expected}    ${widget}=stats-0    ${tolerance}=1e-7
+    Wait Until Keyword Succeeds    10s    0.2s    Statistics Should Match    ${widget}    @{expected}    tolerance=${tolerance}
 
 Statistics Should Match
-    [Arguments]    ${widget}    @{expected}
+    [Arguments]    ${widget}    @{expected}    ${tolerance}=1e-7
     ${statistics}=    Get Statistics    ${widget}
     FOR    ${item}    IN    @{expected}
         ${name}    ${expected_text}=    Split String    ${item}    =    max_split=1
         Dictionary Should Contain Key    ${statistics}    ${name}
         ${value}    ${unit}=    Evaluate    ($statistics[$name] + ' ').split(' ', 1)
         ${expected_value}    ${expected_unit}=    Evaluate    ($expected_text + ' ').split(' ', 1)
-        ${is_close}=    Evaluate    $value == $expected_value or math.isclose(float($value), float($expected_value), rel_tol=1e-7)    modules=math
+        ${is_close}=    Evaluate    $value == $expected_value or math.isclose(float($value), float($expected_value), rel_tol=${tolerance})    modules=math
         Should Be True    ${is_close}    msg=${name} is ${statistics}[${name}] instead of ${expected_text}
         Should Be Equal    ${unit.strip()}    ${expected_unit.strip()}    msg=Wrong unit of ${name}
     END
+
+Statistics Should Have Numbers
+    [Documentation]    The same as "Statistics Should Be" without the units, for pixels that CARTA calculates from 32-bit numbers.
+    [Arguments]    @{expected}
+    Wait Until Keyword Succeeds    10s    0.2s    Statistics Should Match Numbers    ${expected}
+
+Statistics Should Match Numbers
+    [Arguments]    ${expected}
+    ${statistics}=    Get Statistics
+    ${actual}=    Evaluate    [$statistics[item.split('=')[0]].split(' ')[0] for item in $expected]
+    Numbers Should Be Close    ${actual}    ${{[item.split('=')[1].split(' ')[0] for item in $expected]}}    1e-5
+
+Load Expression
+    [Documentation]    Load the result of image arithmetic with files in the private folder.
+    [Arguments]    ${expression}
+    ${is_open}=    Run Keyword And Return Status    Page Should Contain Element    ${FILE_LIST}
+    IF    not ${is_open}    Open File Browser    Open Image
+    # the file browser can be in another folder
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${True}
+    Switch To Image Arithmetic
+    Input Text    ${ARITHMETIC_INPUT}    ${expression}
+    Click File Browser Button    Load expression
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${expression}
 
 Switch To Image Arithmetic
     Click Element    //*[contains(@class, "file-browser-dialog")]//button[normalize-space()="Filter"]
@@ -1938,3 +1991,235 @@ Open URL
     [Arguments]    ${url}
     Go To    ${url}
     Wait Until Page Contains Element    data:testid:layer-list-0-header-title    timeout=20
+
+Open Moment Generator
+    [Documentation]    Open the dialog for the first image. The active image is another one after an image is generated.
+    Show Widget    spectral-profiler-0
+    Click Element    ${MOMENT_GENERATOR_BUTTON}
+    Wait Until Page Contains Element    ${MOMENT_TAB}
+    Move Moment Dialog To Top
+    Select From List By Index    ${MOMENT_TAB}//*[@data-testid="moment-generator-image-dropdown"]    1
+
+Close Moment Generator
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Wait Until Page Does Not Contain Element    ${MOMENT_TAB}
+    Move Mouse Off The Plots
+
+Move Moment Dialog To Top
+    [Documentation]    The position where the dialog opens varies. Move it up, so that the button "Generate" is in the window.
+    ${title}=    Set Variable    data:testid:spectral-profiler-0-floating-settings-0-header-title
+    Move Dialog To Height    ${title}    60
+
+Generate Moments
+    [Documentation]    Generate the images with the settings in the dialog, and close it.
+    Wait Until Keyword Succeeds    5s    0.2s    Generate Button Should Be Enabled    ${True}
+    Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
+    Wait Until Page Does Not Contain    Generating moments    timeout=60
+    Close Moment Generator
+
+Generate Button Should Be Enabled
+    [Arguments]    ${expected}
+    Wait Until Keyword Succeeds    3s    0.2s    Generate Button Should Have State    ${expected}
+
+Generate Button Should Have State
+    [Arguments]    ${expected}
+    ${is_disabled}=    Get Element Attribute    ${MOMENT_GENERATOR_GENERATE_BUTTON}    aria-disabled
+    Should Be Equal    ${{$is_disabled != 'true'}}    ${expected}    msg=The state of the button "Generate" is wrong
+
+Set Moment Range
+    [Documentation]    Fill in the range. The type is "spectral" or "mask".
+    [Arguments]    ${type}    ${from}    ${to}
+    Fill Input Field    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-from-input"]    ${from}
+    Fill Input Field    ${MOMENT_TAB}//input[@data-testid="moment-generator-${type}-range-to-input"]    ${to}
+
+Open List Of Moments
+    Click Element    ${MOMENT_TAB}//input[contains(@class, "bp6-input-ghost")]
+    Wait Until Element Is Visible    ${MOMENT_ITEM}
+
+Select Moments
+    [Documentation]    Select the moments by their names in the file names, instead of the ones that are selected.
+    [Arguments]    @{moments}
+    # a tooltip can cover the button while an input or a button above it has the focus
+    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-title
+    Click Element    data:testid:moment-generator-clear-select-button
+    IF    $moments
+        Open List Of Moments
+        FOR    ${moment}    IN    @{moments}
+            Click Element    ${MOMENT_ITEM}\[starts-with(normalize-space(), "${MOMENT_TAGS}[${moment}]: ")]
+        END
+    END
+    # close the list
+    Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-title
+
+Show Contours
+    [Documentation]    Draw one contour of the active image.
+    [Arguments]    ${level}    ${color}=${None}
+    Click Element    ${CONTOUR_CONFIG_DIALOG_BUTTON}
+    Input Text    css:[data-testid="contour-config-level-input-form"] input    ${level}
+    Press Keys    None    RETURN
+    IF    $color
+        Click Element    data:testid:contour-dailog-styling-tab-title
+        Select Color    ${CONTOUR_DIALOG}//button[contains(@class, "color-swatch-button")]    ${color}
+    END
+    Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
+    Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
+
+Open Spectral Profiler Settings Beside Plot
+    [Documentation]    Open a tab of the settings dialog. The dialog covers the right part of the plot, but not its center. It is moved up,
+    ...                so that the buttons at its bottom are in the window.
+    [Arguments]    ${tab}
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
+    Move Dialog To Height    ${SPECTRAL_PROFILER_SETTINGS_TITLE}    60    x_offset=560
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@role="tab" and normalize-space()="${tab}"]
+
+Enter Initial Guess
+    [Arguments]    ${center}    ${amplitude}    ${fwhm}
+    FOR    ${parameter}    ${value}    IN    center    ${center}    amplitude    ${amplitude}    fwhm    ${fwhm}
+        Clear Input Field    data:testid:profile-fitting-${parameter}-input
+        Press Keys    None    ${value}    TAB
+    END
+    Initial Guess Should Be    ${center}    ${amplitude}    ${fwhm}
+
+Initial Guess Should Be
+    [Arguments]    ${center}    ${amplitude}    ${fwhm}
+    FOR    ${parameter}    ${expected}    IN    center    ${center}    amplitude    ${amplitude}    fwhm    ${fwhm}
+        ${value}=    Get Value    data:testid:profile-fitting-${parameter}-input
+        ${is_close}=    Evaluate    math.isclose(float($value), float($expected), rel_tol=1e-7)    modules=math
+        Should Be True    ${is_close}    msg=The ${parameter} is ${value} instead of ${expected}
+    END
+
+Fitted Component Should Be
+    [Documentation]    Check values in the fitting result with a single component. Pass each one as "name=value". The default
+    ...                tolerance covers the 6 decimals of the result.
+    [Arguments]    &{expected}
+    Wait Until Keyword Succeeds    5s    0.2s    Fitted Component Should Match    &{expected}
+
+Fitted Component Should Match
+    [Arguments]    &{expected}
+    ${rel_tol}=    Pop From Dictionary    ${expected}    rel_tol    2e-5
+    ${text}=    Get Text    ${PROFILE_FITTING_RESULT_TAB}
+    ${result}=    Evaluate    dict(re.findall(r'^([\\w ]+?) ~?= (\\S+)', $text, re.M))    modules=re
+    FOR    ${name}    ${value}    IN    &{expected}
+        Dictionary Should Contain Key    ${result}    ${name}
+        ${is_close}=    Evaluate    math.isclose(float($result[$name]), float($value), rel_tol=float($rel_tol))    modules=math
+        Should Be True    ${is_close}    msg=${name} is ${result}[${name}] instead of ${value}
+    END
+
+Select In Statistics Widget
+    [Documentation]    Select an option by its label. The dropdown is "image", "region" or "polarization".
+    [Arguments]    ${dropdown}    ${label}    ${widget}=stats-0
+    Select From List By Label    css:[data-testid="${widget}-content"] [data-testid="${dropdown}-dropdown"]    ${label}
+
+Open Image Fitting
+    [Documentation]    Open the dialog to fit the whole image. Turn off the images of the model and the residual if they are not needed.
+    [Arguments]    ${images}=${False}
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
+    Select From List By Label    ${FITTING_REGION}    Image
+    IF    not ${images}
+        FOR    ${label}    IN    Model    Residual
+            Click Element    //*[contains(@class, "fitting-dialog")]//label[normalize-space()="${label}"]
+        END
+    END
+
+Fill Start Values
+    [Documentation]    Enter the values of the selected component.
+    [Arguments]    ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}
+    FOR    ${name}    ${value}    IN    Center X    ${x}    Center Y    ${y}    Amplitude    ${amplitude}    Major axis    ${major}    Minor axis    ${minor}    Position angle    ${angle}
+        Fill Fitting Field    ${name}    ${value}
+    END
+
+Fill Fitting Field
+    [Arguments]    ${name}    ${value}
+    Fill Input Field    //*[contains(@class, "fitting-dialog")]//input[@placeholder="${name}"]    ${value}
+    Sleep    0.2
+
+Select Component
+    [Documentation]    Move the slider to the component with the arrow keys.
+    [Arguments]    ${number}
+    ${slider}=    Set Variable    css:.fitting-dialog .components-slider [role="slider"]
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    Click Element    ${slider}
+    ${steps}=    Evaluate    ${number} - ${current}
+    Repeat Keyword    ${{abs(${steps})}}    Press Keys    None    ${{'ARROW_RIGHT' if ${steps} > 0 else 'ARROW_LEFT'}}
+    Sleep    0.3
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    Should Be Equal As Integers    ${current}    ${number}
+
+Fit Image
+    [Documentation]    Fit the image, and return the text of the result.
+    Fit Button Should Be    enabled
+    ${previous}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
+    # CARTA removes the previous result when the fit starts
+    IF    $previous    Run Keyword And Ignore Error    Wait Until Element Does Not Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background    timeout=0.5
+    Wait Until Element Contains    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background    timeout=20
+    Wait Until Page Does Not Contain    Image fitting processing    timeout=20
+    # the dialog of the progress still covers the page while it fades out
+    Wait Until Page Does Not Contain Element    css:.bp6-overlay-backdrop:not(.minimal-dialog-backdrop)
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
+    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
+    RETURN    ${result}
+
+Fit Button Should Be
+    [Arguments]    ${state}
+    Sleep    0.2
+    ${classes}=    Get Element Attribute    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}    class
+    Should Be Equal    ${{'disabled' if 'bp6-disabled' in $classes else 'enabled'}}    ${state}    msg=Fit button
+
+Select PV Cut
+    [Arguments]    ${label}    ${widget}=0
+    Show Widget    pv-generator-${widget}
+    Select From List By Label    //*[@data-testid="pv-generator-${widget}-content"]//*[@data-testid="pv-generator-pv-cut-region-dropdown"]    ${label}
+
+Set Average Width
+    [Arguments]    ${width}    ${widget}=0
+    ${input}=    Set Variable    //*[@data-testid="pv-generator-${widget}-content"]//label[starts-with(normalize-space(), "Average width")]/following-sibling::div//input
+    Fill PV Input    ${input}    ${width}
+    Textfield Value Should Be    ${input}    ${width}
+
+Generate PV Image
+    [Arguments]    ${expected_name}
+    Show Widget    pv-generator-0
+    Click Element    ${PV_GENERATOR_GENERATE_BUTTON}
+    Wait Until Page Does Not Contain    Generating PV    timeout=30
+    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${expected_name}    timeout=10
+
+PV Image Should Be
+    [Documentation]    Compare one row and one column of the active PV image with the ones in "expression". It gives the expected PV
+    ...                image from the pixels in the file.
+    [Arguments]    ${file}    ${expression}    ${x}    ${y}    ${tolerance}=1e-5    ${folder}=${INITIAL_IMAGE_FOLDER}
+    Create Point Region    ${x}    ${y}
+    ${row}=    Get Expected Values    ${file}    (${expression})[${y}]    ${folder}
+    ${column}=    Get Expected Values    ${file}    (${expression})[:, ${x}]    ${folder}
+    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    X    ${row}    ${tolerance}
+    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    Y    ${column}    ${tolerance}
+
+PV Header Should Be
+    [Arguments]    &{expected}
+    Header Of Active Image Should Be    &{expected}
+
+Fill PV Input
+    [Arguments]    ${input}    ${value}
+    Fill Input Field    ${input}    ${value}
+
+Export Data Of Stokes Plot
+    [Arguments]    ${plot}
+    # the toolbar of a plot shows up when the mouse is on the plot
+    Mouse Over    css:[data-testid="stokes-0-content"] .profile-plot-${plot} .annotation-stage
+    Click Element    css:[data-testid="stokes-0-content"] .profile-plot-${plot} .profiler-toolbar [data-icon="th"]
+
+Set Matching Reference
+    [Arguments]    ${index}    ${item}
+    Show Widget    layer-list-0
+    Open Context Menu    data:testid:image-list-${index}-matching-xy
+    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+    # the menu fades out, and it covers the buttons until then
+    Wait Until Page Does Not Contain Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+
+Go To Channel
+    [Documentation]    Go from the first channel to another one.
+    [Arguments]    ${channel}
+    Show Widget    animator-0
+    Repeat Keyword    ${channel}    Click Element    ${ANIMATOR_NEXT_BUTTON}
+    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
