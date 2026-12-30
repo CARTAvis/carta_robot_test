@@ -30,6 +30,12 @@ The following packages/libraries/modules need to be installed in your test envir
 python3 -m pip install robotframework robotframework-seleniumlibrary numpy scipy Pillow easyocr psutil
 ```
 
+`python_scripting.robot` does not use an installed "carta", but the source code of carta-python in the folder `CARTA_PYTHON_FOLDER`. Take the version that belongs to the frontend, which is the branch `dev` of carta-python for the branch `dev` of carta-frontend. It needs "requests", and one of the tests needs "astropy":
+
+```bash
+python3 -m pip install requests astropy
+```
+
 # How to run tests
 ## Set the paths
 The paths are at the top of `resource.robot`. Edit them, or give your own values on the command line with `--variable NAME:value`.
@@ -38,6 +44,7 @@ The paths are at the top of `resource.robot`. Edit them, or give your own values
 | --- | --- |
 | `CARTA_BACKEND_EXECUTABLE` | the `carta_backend` executable to test |
 | `CARTA_FRONTEND_FOLDER` | the `build` folder of the frontend to test |
+| `CARTA_PYTHON_FOLDER` | the folder with the source code of carta-python to test |
 | `INITIAL_IMAGE_FOLDER` | the folder with the test images |
 | `DOWNLOAD_FOLDER` | the folder in which Chrome saves files |
 | `PYTHON3_EXECUTABLE` | the Python with the packages above |
@@ -68,7 +75,7 @@ cd parallel_runner && python3 parallel_run.py config.txt
 ```
 
 * It first **deletes the results of the last run** in this folder.
-* It shows the backend and the frontend under test: the time of the build, and the commit of the source next to it. A build can be older than its source. The two lines are also in the reports.
+* It shows the backend and the frontend under test: the time of the build, and the commit of the source next to it. A build can be older than its source. It also shows the commit of carta-python. These lines are also in the reports.
 * It shows one line for each suite when it is finished, with the names of the failed tests. The progress of a suite is in `console_parallel_run_<suite>.log`.
 * If less than 20% of the tests fail, it runs the failed tests again. The results are in `report.html` and `report_rerun.html`.
 

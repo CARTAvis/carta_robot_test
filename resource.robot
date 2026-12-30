@@ -18,6 +18,7 @@ Library           utilities/PixelTesting.py
 ############ edit the following only to fit your env ######################
 ${CARTA_BACKEND_EXECUTABLE}    /Users/kswang/carta_build/carta-backend/build/carta_backend
 ${CARTA_FRONTEND_FOLDER}    /Users/kswang/carta_build/carta-frontend/build
+${CARTA_PYTHON_FOLDER}    /Users/kswang/carta_build/carta-python
 ${INITIAL_IMAGE_FOLDER}    /Users/kswang/set_QA_e2e_v2
 ${DOWNLOAD_FOLDER}    /Users/kswang/Downloads
 ${SNAPSHOT_FOLDER}    ./snapshot
