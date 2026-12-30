@@ -132,6 +132,8 @@ ${SELECTED_SOURCE_COLOR}    172,47,51
 # image of "Load Sky Image": 100 x 80 pixels of 0.001 degrees
 &{SKY_IMAGE_HEADER}    CTYPE1='RA---SIN'    CRVAL1=150.0    CRPIX1=51.0    CDELT1=-0.001    CUNIT1='deg'
 ...    CTYPE2='DEC--SIN'    CRVAL2=2.0    CRPIX2=41.0    CDELT2=0.001    CUNIT2='deg'    RADESYS='ICRS'    BUNIT='Jy/beam'
+# the spectral axis of generated cubes: a channel is 1 MHz
+&{FREQUENCY_AXIS}    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E6    CUNIT3='Hz'    RESTFRQ=1E11    SPECSYS='LSRK'
 
 
 ${RENDER_CONFIG_CLIP_MIN_CUBE}    data:testid:clip-min-input
@@ -207,6 +209,7 @@ ${MOMENT_GENERATOR_AUTO_MATCHING_TOGGLE}    //*[contains(text(), "Auto spatial m
 ${FILE_HEADER_DIALOG_BUTTON}    data:testid:file-info-dialog-button
 ${FILE_HEADER_DIALOG_CLOSE_BUTTON}    data:testid:file-info-dialog-header-close-button
 
+${CONTOUR_DIALOG}    //*[contains(@class, "contour-dialog")]
 ${CONTOUR_CONFIG_DIALOG_BUTTON}    data:testid:contour-dialog-button
 ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}    data:testid:contour-config-apply-button
 ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}    data:testid:contour-dialog-header-close-button
@@ -303,6 +306,18 @@ ${IS_FOLDER_OPEN}    ${False}
 # labels of the checkboxes in Preferences > Statistics
 ${QUANTILE_CHECKBOX}    Median, Q1, Q3, Quartile (Q3-Q1)
 ${MAD_CHECKBOX}    MedAbsDevMed
+
+
+# folder in the home folder where CARTA keeps the preferences, layouts, snippets and workspaces
+${CONFIG}    .carta/config
+# replace NAME with the text of the item
+${MENU_ITEM}    //a[contains(@class, "bp6-menu-item") and .//*[normalize-space(text())="NAME"]]
+# replace LABEL with the label of a setting in the preference dialog
+${PREFERENCE}    //*[@data-testid="preference-dialog"]//*[contains(@class, "bp6-form-group")][label[normalize-space()="LABEL"]]
+${ARITHMETIC_INPUT}    //input[@placeholder="Enter an image arithmetic expression"]
+${LAYOUT_DIALOG}    //*[contains(@class, "layout-dialog")]
+# replace TYPE with the short name of the data type, such as "(XY, XY, Z)"
+${LAYOUT_OF_TYPE}    ${LAYOUT_DIALOG}//tr[td[1][normalize-space()="TYPE"]]
 
 
 # image comparsion
@@ -1754,3 +1769,171 @@ Check Region Icons
     ...    return [...document.querySelectorAll('[data-testid^="region-list-table-row-"][data-testid$="-${column}-cell"]')]
     ...    .sort((a, b) => a.dataset.testid.split('-')[4] - b.dataset.testid.split('-')[4]).map(cell => cell.querySelector('[data-icon]').dataset.icon)
     Should Be Equal    ${icons}    ${expected}
+
+Answer Queries Of Spectral Lines
+    [Documentation]    Let the browser return the lines instead of sending a query to Splatalogue. A line has the species, the quantum numbers and the
+    ...                frequency in MHz, and optionally a dictionary with other fields of the answer. The queries are in window.lineQueries.
+    [Arguments]    ${lines}
+    ${answer}=    Evaluate    json.dumps([{'species_id': 1, 'name': name, 'resolved_QNs': numbers, 'orderedFreq': f'{frequency} (0.1)', **dict(*others)} for name, numbers, frequency, *others in $lines])    modules=json
+    Set Answer To Line Queries    data:application/json,${{urllib.parse.quote($answer)}}
+
+Set Answer To Line Queries
+    [Documentation]    Get the URL instead of sending the query, and keep the query.
+    [Arguments]    ${url}
+    Execute Javascript
+    ...    const prototype = XMLHttpRequest.prototype;
+    ...    window.lineQueryAnswer = arguments[0];
+    ...    if (!window.lineQueries) {
+    ...        window.lineQueries = [];
+    ...        const {open, send} = prototype;
+    ...        prototype.open = function(method, url, ...others) {
+    ...            this.isLineQuery = url.includes('splatalogue');
+    ...            return this.isLineQuery ? open.call(this, 'GET', window.lineQueryAnswer, ...others) : open.call(this, method, url, ...others);
+    ...        };
+    ...        prototype.send = function(body) {
+    ...            if (this.isLineQuery) window.lineQueries.push(body);
+    ...            return send.call(this, body);
+    ...        };
+    ...    }
+    ...    ARGUMENTS    ${url}
+
+Open Layout Dialog
+    Click Element    //*[normalize-space(text())='View']
+    Click Element    ${MENU_ITEM.replace('NAME', 'Layout')}
+    Wait Until Page Contains Element    ${LAYOUT_DIALOG}
+
+Save Layout
+    [Documentation]    The dialog stays open. A dynamic layout is used for all images with the axes of the active one.
+    [Arguments]    ${name}    ${is_dynamic}=${False}
+    Open Layout Dialog
+    Input Text    //input[@placeholder="New layout name"]    ${name}
+    IF    ${is_dynamic}    Click Element    ${LAYOUT_DIALOG}//label[contains(@class, "bp6-switch")]
+    Click Element    ${LAYOUT_DIALOG}//a[normalize-space()="Save"]
+
+Apply Layout
+    [Arguments]    ${name}
+    Open Layout Dialog
+    ${row}=    Set Variable    ${LAYOUT_DIALOG}//tr[td[1][normalize-space()="${name}"]]
+    Mouse Over    ${row}
+    Click Element    ${row}//a[normalize-space()="Apply"]
+    Click Element    data:testid:layout-dialog-header-close-button
+    Sleep    0.5
+
+Open Preferences
+    [Documentation]    Open a tab of the preference dialog.
+    [Arguments]    ${tab}
+    Click Element    data:testid:preference-dialog-button
+    Click Element    //*[@data-testid="preference-dialog"]//*[@role="tab" and normalize-space()="${tab}"]
+
+Turn On Preference
+    [Documentation]    Click a switch that is off in the preference dialog.
+    [Arguments]    ${tab}    ${label}
+    Open Preferences    ${tab}
+    Checkbox Should Not Be Selected    ${PREFERENCE.replace('LABEL', '${label}')}//input
+    Click Element    ${PREFERENCE.replace('LABEL', '${label}')}//*[contains(@class, "bp6-control-indicator")]
+    Checkbox Should Be Selected    ${PREFERENCE.replace('LABEL', '${label}')}//input
+    Click Element    data:testid:preference-dialog-header-close-button
+
+Turn Off Preference
+    [Documentation]    Click a switch that is on in the preference dialog.
+    [Arguments]    ${tab}    ${label}
+    Open Preferences    ${tab}
+    Checkbox Should Be Selected    ${PREFERENCE.replace('LABEL', '${label}')}//input
+    Click Element    ${PREFERENCE.replace('LABEL', '${label}')}//*[contains(@class, "bp6-control-indicator")]
+    Checkbox Should Not Be Selected    ${PREFERENCE.replace('LABEL', '${label}')}//input
+    Click Element    data:testid:preference-dialog-header-close-button
+
+Select Preference
+    [Documentation]    Select an item of a list in the preference dialog.
+    [Arguments]    ${tab}    ${label}    ${item}
+    Open Preferences    ${tab}
+    Select From List By Label    ${PREFERENCE.replace('LABEL', '${label}')}//select    ${item}
+    Click Element    data:testid:preference-dialog-header-close-button
+
+Widgets Should Be
+    [Documentation]    Check how many widgets of the types there are.
+    [Arguments]    &{expected}
+    FOR    ${type}    ${number}    IN    &{expected}
+        Wait Until Keyword Succeeds    5s    0.2s    Page Should Contain Element    css:[data-testid^="${type}-"][data-testid$="-header-title"]    limit=${number}
+    END
+
+Get Layouts Of Types
+    ${preferences}=    Evaluate    json.load(open($PRIVATE_HOME + '/${CONFIG}/preferences.json'))    modules=json
+    RETURN    ${preferences}[dynamicLayout]
+
+Select Color
+    [Documentation]    Set a color as a hexadecimal number in the color picker which the button opens.
+    [Arguments]    ${button}    ${color}
+    Click Element    ${button}
+    ${input}=    Set Variable    (//*[contains(@class, "color-picker-popup")]//input)[1]
+    Wait Until Element Is Visible    ${input}
+    Click Element    ${input}
+    ${element}=    Get WebElement    ${input}
+    Execute Javascript    arguments[0].select();    ARGUMENTS    ${element}
+    Press Keys    None    ${color}    TAB
+    Press Keys    None    ESCAPE
+    Wait Until Page Does Not Contain Element    //*[contains(@class, "color-picker-popup")]
+
+Get Cursor Position
+    [Documentation]    Return the position in the image from the cursor information widget. The offset is from the center in screen pixels.
+    [Arguments]    ${x}    ${y}
+    Hover Over Image    ${x}    ${y}
+    ${text}=    Get Text    data:testid:simple-table-0-4
+    RETURN    ${{[float(value) for value in $text.split()]}}
+
+Get View
+    [Documentation]    Return the zoom of the x and the y axis, and the position in the center. They are calculated from two positions,
+    ...                which the cursor information widget must show.
+    [Arguments]    ${x_offset}=100    ${y_offset}=60
+    ${start}=    Get Cursor Position    -${x_offset}    -${y_offset}
+    ${end}=    Get Cursor Position    ${x_offset}    ${y_offset}
+    RETURN    ${{[2 * ${x_offset} / ($end[0] - $start[0]), 2 * ${y_offset} / ($start[1] - $end[1]), ($start[0] + $end[0]) / 2, ($start[1] + $end[1]) / 2]}}
+
+View Should Be
+    [Arguments]    ${x_zoom}    ${y_zoom}    ${x}    ${y}    ${x_offset}=100    ${y_offset}=60
+    ${view}=    Get View    ${x_offset}    ${y_offset}
+    Numbers Should Be Close    ${view}[:2]    ${{[$x_zoom, $y_zoom]}}    0.003
+    # the center can be at a half of a screen pixel
+    Values Should Match    ${view}[2:3]    ${{[$x]}}    ${{0.51 / float($x_zoom) + 0.01}}
+    Values Should Match    ${view}[3:]    ${{[$y]}}    ${{0.51 / float($y_zoom) + 0.01}}
+
+Get Statistics
+    [Documentation]    Return the names and the values of the table in a widget, such as {"Sum": "1.260121268267e+1 Jy/pixel"}.
+    [Arguments]    ${widget}=stats-0
+    # read the table in one step, since it can change between two steps
+    ${rows}=    Execute Javascript
+    ...    return Array.from(document.querySelectorAll('[data-testid="' + arguments[0] + '-content"] [data-testid="statistics-table"] tbody tr')).map(row => Array.from(row.cells).map(cell => cell.textContent.trim()));
+    ...    ARGUMENTS    ${widget}
+    ${statistics}=    Evaluate    dict($rows)
+    RETURN    ${statistics}
+
+Statistics Should Be
+    [Documentation]    Wait until a widget shows the given statistics. Pass each one as "name=value unit".
+    ...                The relative tolerance is the precision of the 32-bit pixel values, which CARTA also uses
+    ...                for the squares in RMS and SumSq.
+    [Arguments]    @{expected}    ${widget}=stats-0
+    Wait Until Keyword Succeeds    10s    0.2s    Statistics Should Match    ${widget}    @{expected}
+
+Statistics Should Match
+    [Arguments]    ${widget}    @{expected}
+    ${statistics}=    Get Statistics    ${widget}
+    FOR    ${item}    IN    @{expected}
+        ${name}    ${expected_text}=    Split String    ${item}    =    max_split=1
+        Dictionary Should Contain Key    ${statistics}    ${name}
+        ${value}    ${unit}=    Evaluate    ($statistics[$name] + ' ').split(' ', 1)
+        ${expected_value}    ${expected_unit}=    Evaluate    ($expected_text + ' ').split(' ', 1)
+        ${is_close}=    Evaluate    $value == $expected_value or math.isclose(float($value), float($expected_value), rel_tol=1e-7)    modules=math
+        Should Be True    ${is_close}    msg=${name} is ${statistics}[${name}] instead of ${expected_text}
+        Should Be Equal    ${unit.strip()}    ${expected_unit.strip()}    msg=Wrong unit of ${name}
+    END
+
+Switch To Image Arithmetic
+    Click Element    //*[contains(@class, "file-browser-dialog")]//button[normalize-space()="Filter"]
+    Click Element    //*[normalize-space(text())='Image arithmetic']
+    Wait Until Page Contains Element    ${ARITHMETIC_INPUT}
+
+Open URL
+    [Documentation]    Open the page, and wait until its widgets are there.
+    [Arguments]    ${url}
+    Go To    ${url}
+    Wait Until Page Contains Element    data:testid:layer-list-0-header-title    timeout=20

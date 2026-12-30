@@ -58,6 +58,8 @@ test_suites = {
     3232: "conversion_time.robot",
     3233: "cursor_info.robot",
     3234: "session.robot",
+    3235: "layout.robot",
+    3236: "preferences.robot",
     }
 
 RERUN_THRESHOLD = 20.0  # only rerun when the failed percentage is less than 20% to save time

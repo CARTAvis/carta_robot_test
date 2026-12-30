@@ -20,6 +20,8 @@ ${HISTOGRAM_PLOT}    data:testid:catalog-histogram-plot
 # colors of the points and the bars
 ${POINT_COLOR}    33,93,176
 ${BAR_COLOR}    33,93,176
+# the bars that are not selected, if others are
+${UNSELECTED_BAR_COLOR}    140,169,211
 
 *** Test Cases ***
 Catalog Filtering And Sorting
@@ -1056,6 +1058,53 @@ Text Filter After Filter Without Matches
     Filtered Column Should Be    name    ${{$names[10:20]}}    40
     [Teardown]    Teardown Load Image Test
 
+Selected Sources Only
+    [Documentation]    The switch "Selected only" hides the other sources in the table and on the image. It works together with a filter and a sorted column, and
+    ...                it follows a new selection.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [(7 * index) % 40 for index in range(40)]
+    Load Sky Catalog    plot.vot    ${GRID}    ${{['value double', 'name char']}}    ${{[(value, f'Source {value}') for value in $values]}}
+    Dock Catalog Widget
+    Enter Column Filter    value    >=10
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Click Column Header    value
+    Click Column Header    value
+    Filtered Column Should Be    value    ${{list(range(39, 9, -1))}}    40
+    Plot Catalog
+    Select In Dropdown    catalog-rendering-type-dropdown    Histogram
+    Select In Dropdown    catalog-rendering-column-x-dropdown    value
+    Plot Catalog
+    Wait Until Page Contains Element    ${HISTOGRAM_PLOT}
+    Select In Dropdown    catalog-plot-widget-stat-dropdown    value
+    Fill Input Field    data:testid:catalog-plot-widget-bin-input    3
+    Click Element    css:[data-testid="catalog-plot-selected-only-switch"] + *
+    # there is no selection yet
+    Catalog Info Should Be    Showing 1 to 30 of 30 filtered entries. Total 40 entries
+    # the bars have the values from 10 to 19, from 20 to 29, and from 30 to 39
+    FOR    ${bar}    ${first}    ${color}    IN    1    20    ${BAR_COLOR}    0    10    ${UNSELECTED_BAR_COLOR}
+        ${selected}=    Evaluate    [float(value) for value in range(${first} + 9, ${first} - 1, -1)]
+        Hover Over Bin    ${bar}    3    ${color}
+        Click Element At Mouse
+        Catalog Info Should Be    Showing 1 to 10 of 30 filtered entries. Total 40 entries
+        Catalog Column Should Be    value    @{selected}[:8]
+        Catalog Column Should Be    name    @{{[f'Source {value:.0f}' for value in $selected[:8]]}}
+        ${statistics}=    Get Column Statistics    ${selected}
+        Wait Until Element Contains    data:testid:catalog-plot-info    value - ${statistics}
+    END
+    Close Catalog Plot
+    ${positions}=    Evaluate    [position for position, value in zip($GRID, $values) if value in $selected]
+    Sources Should Be At    ${{[]}}    minimum_size=7
+    Sources Should Be At    ${positions}    color=${SELECTED_SOURCE_COLOR}
+    # show the others again. The selection stays
+    Plot Catalog
+    Click Element    css:[data-testid="catalog-plot-selected-only-switch"] + *
+    Catalog Info Should Be    Showing 1 to 30 of 30 filtered entries. Total 40 entries
+    Close Catalog Plot
+    Sources Should Be At    ${positions}    color=${SELECTED_SOURCE_COLOR}
+    Sources Should Be At    ${{[position for position, value in zip($GRID, $values) if value >= 20]}}    minimum_size=7
+    [Teardown]    Teardown Load Image Test
+
 *** Keywords ***
 Enter Column Filter
     [Documentation]    Type a filter for a column. It is used after a click on "Apply filter".
@@ -1211,11 +1260,11 @@ Draw In Plot
     Perform Mouse Actions    ${SCATTER_PLOT}    .move_to_element_with_offset($element, *${pixels}[0]).click_and_hold()${moves}.release()
 
 Hover Over Bin
-    [Documentation]    The bars fill the whole width of the plot area.
-    [Arguments]    ${bin}    ${number_of_bins}
+    [Documentation]    The bars fill the whole width of the plot area. The bars have another color if there is a selection.
+    [Arguments]    ${bin}    ${number_of_bins}    ${color}=${BAR_COLOR}
     Mouse Over    ${CATALOG_WIDGET_FILTER_BUTTON}
     Capture Element Screenshot    ${HISTOGRAM_PLOT}    ${TEST_FOLDER}/plot.png
-    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${BAR_COLOR}
+    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${color}    color_tolerance=15
     Skip If    $bounds is None    The position of the bars is unknown without pixel testing.
     ${width}    ${height}=    Get Element Size    ${HISTOGRAM_PLOT}
     ${x}=    Evaluate    round($bounds[0] + (${bin} + 0.5) / ${number_of_bins} * ($bounds[2] - $bounds[0]) - ${width} / 2)

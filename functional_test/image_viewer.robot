@@ -918,28 +918,6 @@ Get Zoom To Fit
     ${width}    ${height}=    Get Element Size    ${STAGE}
     RETURN    ${{min(${width} / 324, ${height} / 273)}}
 
-Get Cursor Position
-    [Documentation]    Return the position in the image from the cursor information widget. The offset is from the center in screen pixels.
-    [Arguments]    ${x}    ${y}
-    Hover Over Image    ${x}    ${y}
-    ${text}=    Get Text    data:testid:simple-table-0-4
-    RETURN    ${{[float(value) for value in $text.split()]}}
-
-Get View
-    [Documentation]    Return the zoom of the x and the y axis, and the position in the center. They are calculated from two positions.
-    [Arguments]    ${x_offset}=100    ${y_offset}=60
-    ${start}=    Get Cursor Position    -${x_offset}    -${y_offset}
-    ${end}=    Get Cursor Position    ${x_offset}    ${y_offset}
-    RETURN    ${{[2 * ${x_offset} / ($end[0] - $start[0]), 2 * ${y_offset} / ($start[1] - $end[1]), ($start[0] + $end[0]) / 2, ($start[1] + $end[1]) / 2]}}
-
-View Should Be
-    [Arguments]    ${x_zoom}    ${y_zoom}    ${x}    ${y}    ${x_offset}=100    ${y_offset}=60
-    ${view}=    Get View    ${x_offset}    ${y_offset}
-    Numbers Should Be Close    ${view}[:2]    ${{[$x_zoom, $y_zoom]}}    0.003
-    # the center can be at a half of a screen pixel
-    Values Should Match    ${view}[2:3]    ${{[$x]}}    ${{0.51 / float($x_zoom) + 0.01}}
-    Values Should Match    ${view}[3:]    ${{[$y]}}    ${{0.51 / float($y_zoom) + 0.01}}
-
 Wheel Should Zoom
     [Documentation]    Turn the mouse wheel. The position under the mouse stays the same. The zoom of an axis does not change with None.
     [Arguments]    ${distance}    ${x_grows}    ${y_grows}    ${key}=${None}

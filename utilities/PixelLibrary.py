@@ -352,6 +352,17 @@ def get_bounds_of_color(image, color, region=None, color_tolerance=60):
     return bounds
 
 
+def get_vertical_lines_of_color(image, color, color_tolerance=60):
+    """Return the horizontal positions of the vertical lines with the color. A line covers more than half of the height.
+
+    The test needs the positions for the next steps, so this also works if the pixel testing is disabled."""
+    mask = _mask(image, color, color_tolerance)
+    flags = mask.sum(axis=0) > mask.shape[0] / 2
+    lines = [float(center) for center, width in _segments(flags)]
+    logger.info(f"The vertical lines with the color {color} in {image} are at {lines}")
+    return lines
+
+
 def color_should_have_bounds(image, color, bounds, region=None, tolerance=1.5, color_tolerance=60):
     """Check the left, top, right and bottom positions of the pixels with the color. A bound that is None is not checked."""
     if _is_disabled():

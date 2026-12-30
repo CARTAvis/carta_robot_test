@@ -1075,36 +1075,6 @@ Saved Extra Statistics Should Be
 Move Statistics Widget Off The Image
     Drag And Drop By Offset    data:testid:stats-0-header-title    630    0
 
-Get Statistics
-    [Documentation]    Return the names and the values of the table in a widget, such as {"Sum": "1.260121268267e+1 Jy/pixel"}.
-    [Arguments]    ${widget}=stats-0
-    # read the table in one step, since it can change between two steps
-    ${rows}=    Execute Javascript
-    ...    return Array.from(document.querySelectorAll('[data-testid="' + arguments[0] + '-content"] [data-testid="statistics-table"] tbody tr')).map(row => Array.from(row.cells).map(cell => cell.textContent.trim()));
-    ...    ARGUMENTS    ${widget}
-    ${statistics}=    Evaluate    dict($rows)
-    RETURN    ${statistics}
-
-Statistics Should Be
-    [Documentation]    Wait until a widget shows the given statistics. Pass each one as "name=value unit".
-    ...                The relative tolerance is the precision of the 32-bit pixel values, which CARTA also uses
-    ...                for the squares in RMS and SumSq.
-    [Arguments]    @{expected}    ${widget}=stats-0
-    Wait Until Keyword Succeeds    10s    0.2s    Statistics Should Match    ${widget}    @{expected}
-
-Statistics Should Match
-    [Arguments]    ${widget}    @{expected}
-    ${statistics}=    Get Statistics    ${widget}
-    FOR    ${item}    IN    @{expected}
-        ${name}    ${expected_text}=    Split String    ${item}    =    max_split=1
-        Dictionary Should Contain Key    ${statistics}    ${name}
-        ${value}    ${unit}=    Evaluate    ($statistics[$name] + ' ').split(' ', 1)
-        ${expected_value}    ${expected_unit}=    Evaluate    ($expected_text + ' ').split(' ', 1)
-        ${is_close}=    Evaluate    $value == $expected_value or math.isclose(float($value), float($expected_value), rel_tol=1e-7)    modules=math
-        Should Be True    ${is_close}    msg=${name} is ${statistics}[${name}] instead of ${expected_text}
-        Should Be Equal    ${unit.strip()}    ${expected_unit.strip()}    msg=Wrong unit of ${name}
-    END
-
 Statistics Rows Should Be
     [Arguments]    @{names}
     Wait Until Keyword Succeeds    10s    0.2s    Statistics Rows Should Match    @{names}

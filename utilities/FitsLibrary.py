@@ -405,15 +405,16 @@ def numbers_should_be_close(actual, expected, tolerance=1e-5):
 
 def create_fits_file(path, bitpix, expression, *shape, **header):
     """Create a FITS file from a numpy ``expression``. It can use the pixel indices ``x`` and ``y`` of the first two axes. The shape is
-    in the order of the FITS axes. BSCALE and BZERO are only written in the header."""
+    in the order of the FITS axes. BSCALE and BZERO are only written in the header. HISTORY is a list of lines."""
     shape = [int(size) for size in shape]
     indices = np.indices(shape[::-1])
     names = {"np": np, "x": indices[-1], "y": indices[-2] if len(shape) > 1 else 0}
     pixels = np.broadcast_to(eval(expression, names), shape[::-1]).astype(_TYPES[int(bitpix)])
+    history = "".join(f"{f'HISTORY {line}':80}" for line in header.pop("HISTORY", []))
     cards = {"SIMPLE": "T", "BITPIX": bitpix, "NAXIS": len(shape), **{f"NAXIS{i}": size for i, size in enumerate(shape, 1)}, **header}
     # a text starts in the column 11. The backend does not find the sky axes if there are spaces in front of it
     fields = {key: str(value) if str(value).startswith("'") else f"{value:>20}" for key, value in cards.items()}
-    text = "".join(f"{f'{key:8}= {value}':80}" for key, value in fields.items()) + f"{'END':80}"
+    text = "".join(f"{f'{key:8}= {value}':80}" for key, value in fields.items()) + history + f"{'END':80}"
     with open(path, "wb") as file:
         file.write(text.ljust(-(-len(text) // 2880) * 2880).encode("ascii"))
         file.write(pixels.tobytes())

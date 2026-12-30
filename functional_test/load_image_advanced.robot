@@ -3,13 +3,16 @@ Documentation     Load an image and check if the image is loaded properly
 ...               The tests from "Pixel Values Of Stokes Hypercube" on compare the pixels with the values in the image files.
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/HipsLibrary.py
 
 
 *** Variables ***
 # replace ? with the polarization
 ${STOKES_FILE}    IRCp10216_sci.spw0.cube.?.manual.pbcor.fits
 ${DROPDEG_FILE}    IRCp10216_sci.spw0.cube.?.dropdeg.manual.pbcor.fits
-${ARITHMETIC_INPUT}    //input[@placeholder="Enter an image arithmetic expression"]
+${HIPS_PANEL}    //*[contains(@class, "hips-query-panel")]
+# replace LABEL with the placeholder or the label of an input field
+${HIPS_FIELD}    ${HIPS_PANEL}//input[@placeholder="LABEL" or ancestor::*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "LABEL")]]]
 
 
 *** Test Cases ***
@@ -642,7 +645,114 @@ Pixel Values Of HiPS Image
     [Teardown]    Teardown Load Image Test
 
 
+HiPS Query With Simulated Server
+    [Documentation]    A server on this computer answers in place of the online service. Check the limits of the form, the parameters that the server gets, the
+    ...                image, and the messages if there is no image.
+    [Setup]    Setup HiPS Test
+    Create FITS File    ${TEST_FOLDER}/reply.fits    -32    x + 100 * y    40    30    &{SKY_IMAGE_HEADER}
+    Create File    ${TEST_FOLDER}/text.txt    no image
+    Create FITS File    ${TEST_FOLDER}/first.fits    -32    x    40    30    &{SKY_IMAGE_HEADER}
+    Load Generated Image    first.fits
+    Open HiPS Query
+    HiPS Query Should Be Possible    ${False}
+    Fill HiPS Survey    CDS/P/DSS2/red
+    Click Element    ${HIPS_PANEL}//label[normalize-space()="Query by center"]
+    Fill HiPS Form    X WCS coordinate=202.47    Y WCS coordinate=47.2    Width=40    Height=30    Field of view=0.2
+    # 0.2 degrees in 40 pixels
+    Element Should Contain    ${HIPS_PANEL}    Pixel size: ~ 18.000
+    HiPS Query Should Be Possible    ${True}
+    # the limits are 5 pixels, 50 million pixels, and 360 degrees
+    FOR    ${values}    ${is_possible}    IN
+    ...    Width=4    ${False}
+    ...    Width=5    ${True}
+    ...    Height=4    ${False}
+    ...    Height=10000001    ${False}
+    ...    Height=10000000    ${True}
+    ...    Field of view=0    ${False}
+    ...    Field of view=361    ${False}
+    ...    Field of view=360    ${True}
+    ...    Rotation angle=361    ${False}
+    ...    Rotation angle=-1    ${False}
+    ...    Rotation angle=360    ${True}
+        Fill HiPS Form    ${values}
+        HiPS Query Should Be Possible    ${is_possible}
+    END
+    Fill HiPS Form    Width=40    Height=30    Field of view=0.2    Rotation angle=30
+    Click Element    ${HIPS_PANEL}//label[normalize-space()="Galactic"]
+    Select From List By Value    ${HIPS_PANEL}//select    SIN
+    Set HiPS Reply    200    ${TEST_FOLDER}/reply.fits
+    Send HiPS Query
+    HiPS Request Should Be    hips=CDS/P/DSS2/red    format=fits    width=40    height=30    ra=202.47    dec=47.2    fov=0.2    coordsys=galactic    projection=SIN
+    ...    rotation_angle=30
+    Images Should Be    first.fits    remote_file.fits    active=remote_file.fits
+    Cursor Values Should Be    a    folder=${TEST_FOLDER}    a=reply.fits
+    # the form keeps the values. The name of an object replaces the coordinates
+    Open HiPS Query
+    HiPS Query Should Be Possible    ${False}
+    Fill Input Field    ${{$HIPS_FIELD.replace('LABEL', 'Object')}}    M 51
+    Send HiPS Query
+    HiPS Request Should Be    hips=CDS/P/DSS2/red    format=fits    width=40    height=30    object=M 51    fov=0.2    coordsys=galactic    projection=SIN
+    ...    rotation_angle=30
+    Images Should Be    first.fits    remote_file.fits    remote_file1.fits    active=remote_file1.fits
+    # an error of the server, and an answer that is not an image. The size changes, because the backend keeps the images of earlier requests
+    FOR    ${status}    ${file}    ${width}    IN    400    ${None}    41    200    ${TEST_FOLDER}/text.txt    42
+        Set HiPS Reply    ${status}    ${file}
+        Open HiPS Query
+        Fill HiPS Form    Width=${width}
+        Fill Input Field    ${{$HIPS_FIELD.replace('LABEL', 'Object')}}    M 51
+        Click Element    ${HIPS_PANEL}//a[normalize-space()="Query"]
+        Alert Should Be    HiPS data query failed: Error opening FITS file
+        # the form stays open, so that the values can be changed
+        HiPS Query Should Be Possible    ${True}
+        Click Element    data:testid:online-data-query-dialog-header-close-button
+        Images Should Be    first.fits    remote_file.fits    remote_file1.fits    active=remote_file1.fits
+    END
+    [Teardown]    Run Keywords    Teardown Load Image Test    AND    Stop HiPS Server
+
+
 *** Keywords ***
+Setup HiPS Test
+    [Documentation]    Start the server, and set it as the proxy of the backend. The environment of this robot process stays as it is.
+    ${address}=    Start HiPS Server
+    Set Test Variable    ${CARTA_PROCESS}    https_proxy=${address} no_proxy= NO_PROXY= ${CARTA_PROCESS}
+    Setup Generated Image Test
+
+Open HiPS Query
+    Click Element    data:testid:online-data-query-dialog-button
+    Click Element    //*[@role="tab" and normalize-space()="HiPS Survey"]
+    Wait Until Element Is Visible    ${HIPS_PANEL}
+
+Fill HiPS Survey
+    [Arguments]    ${survey}
+    Input Text    css:.hips-query-panel .survey-input input    ${survey}
+    Press Keys    None    TAB
+
+Fill HiPS Form
+    [Documentation]    The arguments are the placeholder or the label of an input field and the value, such as "Width=40".
+    [Arguments]    @{values}
+    FOR    ${item}    IN    @{values}
+        ${label}    ${value}=    Split String    ${item}    =
+        Fill Input Field    ${{$HIPS_FIELD.replace('LABEL', $label)}}    ${value}
+    END
+
+HiPS Query Should Be Possible
+    [Arguments]    ${expected}
+    ${class}=    Get Element Attribute    ${HIPS_PANEL}//a[normalize-space()="Query"]    class
+    Should Be Equal    ${{'bp6-disabled' not in $class}}    ${expected}    msg=The button "Query" is wrong
+
+Send HiPS Query
+    HiPS Query Should Be Possible    ${True}
+    Click Element    ${HIPS_PANEL}//a[normalize-space()="Query"]
+    Wait Until Page Does Not Contain Element    ${HIPS_PANEL}    timeout=20
+
+HiPS Request Should Be
+    [Arguments]    &{expected}
+    ${requests}=    Get HiPS Requests
+    Length Should Be    ${requests}    1
+    # the service does not use the coordinates if there is an object
+    IF    'object' in $expected    Remove From Dictionary    ${requests}[0]    ra    dec
+    Dictionaries Should Be Equal    ${requests}[0]    ${expected}
+
 Polarizations In Dialog Should Be
     [Documentation]    Check the polarizations of the files in the dialog, and whether they can be loaded.
     [Arguments]    @{expected}    ${button}=on
@@ -660,11 +770,6 @@ Select Polarization In Dialog
     [Arguments]    ${row}    ${polarization}
     Click Element    data:testid:stokes-table-dropdown-${row}
     Click Element    //*[contains(@class, "catalog-select")]//*[normalize-space(text())="${polarization}"]
-
-Switch To Image Arithmetic
-    Click Element    //*[contains(@class, "file-browser-dialog")]//button[normalize-space()="Filter"]
-    Click Element    //*[normalize-space(text())='Image arithmetic']
-    Wait Until Page Contains Element    ${ARITHMETIC_INPUT}
 
 Get Colors Of Image Panel
     [Documentation]    Return red, green and blue of the pixels in the middle of the panel as an array.

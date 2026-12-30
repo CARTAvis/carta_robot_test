@@ -1196,19 +1196,6 @@ Fill Input
     Clear Input Field    ${input}
     Press Keys    None    ${value}    TAB
 
-Select Color
-    [Documentation]    Set a color as a hexadecimal number in the color picker which the button opens.
-    [Arguments]    ${button}    ${color}
-    Click Element    ${button}
-    ${input}=    Set Variable    (//*[contains(@class, "color-picker-popup")]//input)[1]
-    Wait Until Element Is Visible    ${input}
-    Click Element    ${input}
-    ${element}=    Get WebElement    ${input}
-    Execute Javascript    arguments[0].select();    ARGUMENTS    ${element}
-    Press Keys    None    ${color}    TAB
-    Press Keys    None    ESCAPE
-    Wait Until Page Does Not Contain Element    //*[contains(@class, "color-picker-popup")]
-
 Open Viewer Settings
     [Arguments]    ${tab}
     Click Element    ${VIEWER_SETTINGS_DIALOG}

@@ -9,7 +9,6 @@ Library           ../utilities/PixelLibrary.py
 
 *** Variables ***
 ${RENDER_CONFIG}    //*[contains(@class, "render-config-container")]
-${CONTOUR_DIALOG}    //*[contains(@class, "contour-dialog")]
 ${VECTOR_DIALOG}    //*[contains(@class, "vector-overlay-dialog")]
 
 # pixel_shader_test.fits: the values of the columns are 0 to 9, and NaN. The positions are in the screenshot of the viewer
@@ -22,6 +21,9 @@ ${NAN_COLOR}    19,124,189
 ...    188,189,34    23,190,207
 
 ${CONTOUR_COLOR}    35,133,81
+# the plots with the histogram of the image
+${CONTOUR_HISTOGRAM}    ${CONTOUR_DIALOG}//*[contains(@class, "histogram-plot")]//*[contains(@class, "konvajs-content")]
+${CLIP_HISTOGRAM}    ${RENDER_CONFIG}//*[contains(@class, "konvajs-content")]
 # small_gaussian.fits: where the row through the center crosses the contour levels, in image pixels from the center.
 # The default contour rounding of CARTA is a quarter of a pixel
 &{CONTOUR_RADIUS}    0.1=4.75    0.15=4.25    0.2=3.75    0.3=3.25    0.4=3    0.5=2.5    0.55=2.25    0.7=1.75    0.9=1
@@ -1113,6 +1115,100 @@ Raster Clipping To Full Range
     [Teardown]    Kill carta_backend And Close Browser
 
 
+Contour Data Source And Lock
+    [Documentation]    A locked data source is always the active image. An unlocked one does not change with the active image.
+    [Setup]    Setup Generated Image Test
+    Create FITS File    ${TEST_FOLDER}/a.fits    -32    x + 100 * np.arange(3).reshape(-1, 1, 1)    100    80    3    &{SKY_IMAGE_HEADER}
+    ...    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E6    CUNIT3='Hz'
+    Create FITS File    ${TEST_FOLDER}/b.fits    -32    1000 + y    100    80    &{SKY_IMAGE_HEADER}
+    Load Generated Image    a.fits
+    Load Generated Image    b.fits    Append Image    Append
+    Click Element    ${CONTOUR_CONFIG_DIALOG_BUTTON}
+    # the dialog should not cover the image list
+    Drag And Drop By Offset    ${CONTOUR_DIALOG}//*[contains(@class, "bp6-dialog-header")]    -250    0
+    Contour Source Should Be    1: b.fits    is_locked=${True}
+    # the active image follows the source
+    Select Contour Source    0: a.fits
+    Images Should Be    a.fits    b.fits    active=a.fits
+    # the source follows the active image
+    Select Image In List    1
+    Contour Source Should Be    1: b.fits    is_locked=${True}
+    # they are independent now
+    Click Element    ${CONTOUR_DIALOG}//*[contains(@class, "lock-button")]
+    Contour Source Should Be    1: b.fits    is_locked=${False}
+    Select Contour Source    0: a.fits
+    Images Should Be    a.fits    b.fits    active=b.fits
+    Generate Contour Levels    min-max-scaling    Min=20    Max=60    N=3
+    Contour Levels Should Be    20.00    40.00    60.00
+    Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
+    Contours Should Be In Images    a.fits
+    Select Image In List    0
+    Select Image In List    1
+    Contour Source Should Be    0: a.fits    is_locked=${False}
+    Contour Levels Should Be    20.00    40.00    60.00
+    # the lock takes the active image, which has no levels
+    Click Element    ${CONTOUR_DIALOG}//*[contains(@class, "lock-button")]
+    Contour Source Should Be    1: b.fits    is_locked=${True}
+    Contour Levels Should Be
+    [Teardown]    Teardown Load Image Test
+
+
+Contour Levels From Histogram
+    [Documentation]    A click on the histogram adds a level, a right-click removes the closest one, and a level can be dragged. The histogram of a cube has the
+    ...                values of all channels.
+    [Setup]    Setup Generated Image Test
+    # the values are from 0 to 99 in the first channel, and from 200 to 299 in the last one
+    Create FITS File    ${TEST_FOLDER}/cube.fits    -32    x + 100 * np.arange(3).reshape(-1, 1, 1)    100    80    3    &{SKY_IMAGE_HEADER}
+    ...    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E6    CUNIT3='Hz'
+    Load Generated Image    cube.fits
+    Click Element    ${CONTOUR_CONFIG_DIALOG_BUTTON}
+    # the lines at these values are not behind the green area, which is around the mean value
+    Generate Contour Levels    min-max-scaling    Min=15    Max=85    N=2
+    ${channel_width}=    Locate Histogram Lines    15    85
+    Click Histogram At    50
+    Contour Levels Should Be Near    15    50    85
+    Click Histogram At    60
+    Contour Levels Should Be Near    15    50    60    85
+    Click Histogram At    45    context_click
+    Contour Levels Should Be Near    15    60    85
+    Drag Histogram Line    15    30
+    Contour Levels Should Be Near    30    60    85
+    # the plot shows the range from 0 to 299 for the cube
+    Generate Contour Levels    min-max-scaling    Min=15    Max=50    N=2
+    ${channel_width}=    Evaluate    ${channel_width} * (50 - 15) / (85 - 15)
+    Select Contour Histogram    Per-cube
+    ${cube_width}=    Locate Histogram Lines    15    50
+    Values Should Match    ${{[${cube_width} / ${channel_width}]}}    ${{[99 / 299]}}    0.02
+    Generate Contour Levels    min-max-scaling    Min=15    Max=280    N=2
+    Locate Histogram Lines    15    280
+    Click Histogram At    250
+    Contour Levels Should Be Near    15    250    280    tolerance=1
+    [Teardown]    Teardown Load Image Test
+
+
+Clip Lines Of Histogram
+    [Documentation]    Drag the lines of the clip values in the render configuration, and check the values and the colors of the image. A click sets the lower
+    ...                value, and a right-click the upper one.
+    [Setup]    Setup carta_backend And Open Browser To CARTA
+    Load Pixel Shader Test Image
+    Set Clip Values    1.5    7.5
+    Locate Histogram Lines    1.5    7.5    plot=${CLIP_HISTOGRAM}
+    Drag Histogram Line    1.5    3.5    ${CLIP_HISTOGRAM}
+    Clip Values And Colors Should Be Near    3.5    7.5
+    Drag Histogram Line    7.5    5.5    ${CLIP_HISTOGRAM}
+    Clip Values And Colors Should Be Near    3.5    5.5
+    # a line stops at the other one
+    Drag Histogram Line    3.5    7    ${CLIP_HISTOGRAM}
+    ${min}=    Get Value    ${RENDER_CONFIG_CLIP_MIN_CUBE}
+    Should Be True    3.5 < ${min} < 5.6
+    Clip Values And Colors Should Be Near    ${min}    5.5
+    Click Histogram At    2.5    plot=${CLIP_HISTOGRAM}
+    Clip Values And Colors Should Be Near    2.5    5.5
+    Click Histogram At    6.5    context_click    ${CLIP_HISTOGRAM}
+    Clip Values And Colors Should Be Near    2.5    6.5
+    [Teardown]    Kill carta_backend And Close Browser
+
+
 *** Keywords ***
 Capture Viewer
     [Documentation]    Take a screenshot of the image viewer without the mouse on it, and return the file name.
@@ -1178,19 +1274,6 @@ Raster Colors Should Follow
     ${image}=    Capture Viewer
     Pixels In Row Should Have Colors    ${image}    ${COLUMN_Y}    ${xs}    ${colors}
     Remove Files    ${image}
-
-Select Color
-    [Documentation]    Set a color as a hexadecimal number in the color picker which the button opens.
-    [Arguments]    ${button}    ${color}
-    Click Element    ${button}
-    ${input}=    Set Variable    (//*[contains(@class, "color-picker-popup")]//input)[1]
-    Wait Until Element Is Visible    ${input}
-    Click Element    ${input}
-    ${element}=    Get WebElement    ${input}
-    Execute Javascript    arguments[0].select();    ARGUMENTS    ${element}
-    Press Keys    None    ${color}    TAB
-    Press Keys    None    ESCAPE
-    Wait Until Page Does Not Contain Element    //*[contains(@class, "color-picker-popup")]
 
 Toggle Pixel Grid
     Click Element    ${VIEWER_SETTINGS_DIALOG}
@@ -1423,3 +1506,83 @@ Select Layer Colormap
     Sleep    0.5    reason=wait for scrolling
     Click Element    ${item}
     Wait Until Page Does Not Contain Element    //*[contains(@class, "colormap-select-popover")]
+
+Contour Source Should Be
+    [Arguments]    ${name}    ${is_locked}
+    ${icon}=    Set Variable If    ${is_locked}    lock    unlock
+    Wait Until Keyword Succeeds    5s    0.2s    List Selection Should Be    data:testid:contour-data-source-dropdown    ${name}
+    Page Should Contain Element    ${CONTOUR_DIALOG}//*[contains(@class, "lock-button")]//*[@data-icon="${icon}"]
+
+Select Contour Source
+    [Arguments]    ${name}
+    Select From List By Label    data:testid:contour-data-source-dropdown    ${name}
+
+Select Contour Histogram
+    [Documentation]    Select "Per-cube" or "Per-channel". The cube histogram needs a confirmation.
+    [Arguments]    ${item}
+    Click Element    ${CONTOUR_DIALOG}//label[normalize-space()="Histogram"]/following-sibling::div//button
+    Click Element    //*[contains(@class, "bp6-popover-content")]//a[normalize-space()="${item}"]
+    ${alert}=    Run Keyword And Return Status    Wait Until Page Contains Element    css:.bp6-alert    timeout=2
+    IF    ${alert}    Click Element    //*[contains(@class, "bp6-alert-footer")]//button[normalize-space()="OK"]
+    Wait Until Page Does Not Contain Element    css:.bp6-alert
+
+Contours Should Be In Images
+    [Documentation]    Check which images have the button "C" in the image list.
+    [Arguments]    @{expected}
+    ${rows}=    Get Element Count    css:[data-testid^="image-list-"][data-testid$="-image-name"]
+    FOR    ${index}    IN RANGE    ${rows}
+        ${name}=    Get Text    data:testid:image-list-${index}-image-name
+        ${count}=    Get Element Count    //*[@data-testid="layer-list-0-content"]//*[contains(@class, "bp6-table-cell-row-${index} ")]//a[normalize-space()="C"]
+        Should Be Equal    ${{${count} > 0}}    ${{$name in $expected}}    msg=The button for the contours of ${name}
+    END
+
+Locate Histogram Lines
+    [Documentation]    Find the red lines of the values in the histogram. The positions of other values follow from the first line and the last one.
+    ...                Return the distance between these two lines.
+    [Arguments]    @{values}    ${plot}=${CONTOUR_HISTOGRAM}
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    0.5
+    ${key}=    Generate Random String    8
+    Capture Element Screenshot    ${plot}    check_${key}.png
+    ${xs}=    Get Vertical Lines Of Color    check_${key}.png    219,55,55
+    Remove Files    check_${key}.png
+    Length Should Be    ${xs}    ${{len($values)}}
+    Set Test Variable    ${LINES}    ${{[[float($values[0]), float($values[-1])], [$xs[0], $xs[-1]]]}}
+    RETURN    ${{$xs[-1] - $xs[0]}}
+
+Get Position Of Value
+    [Documentation]    Return the horizontal offset of a value from the center of the plot. "Locate Histogram Lines" must be used before.
+    [Arguments]    ${value}    ${plot}
+    ${width}    ${height}=    Get Element Size    ${plot}
+    ${offset}=    Evaluate    round(numpy.polyval(numpy.polyfit(*$LINES, 1), ${value}) - ${width} / 2)    modules=numpy
+    RETURN    ${offset}
+
+Click Histogram At
+    [Arguments]    ${value}    ${action}=click    ${plot}=${CONTOUR_HISTOGRAM}
+    ${offset}=    Get Position Of Value    ${value}    ${plot}
+    # a double click would reset the zoom
+    Sleep    0.5
+    Perform Mouse Actions    ${plot}    .move_to_element_with_offset($element, ${offset}, 0).${action}()
+    Sleep    0.7    reason=a single click has an effect after the time for a double click
+
+Drag Histogram Line
+    [Arguments]    ${start}    ${end}    ${plot}=${CONTOUR_HISTOGRAM}
+    ${start}=    Get Position Of Value    ${start}    ${plot}
+    ${end}=    Get Position Of Value    ${end}    ${plot}
+    Perform Mouse Actions    ${plot}    .move_to_element_with_offset($element, ${start}, 0).pause(0.3).click_and_hold().move_by_offset(${{(${end} - ${start}) // 2}}, 0).move_by_offset(${{${end} - ${start} - (${end} - ${start}) // 2}}, 0).pause(0.3).release()
+    Sleep    0.5
+
+Contour Levels Should Be Near
+    [Documentation]    Compare the levels with a tolerance of about one screen pixel.
+    [Arguments]    @{expected}    ${tolerance}=0.5
+    ${tags}=    Get WebElements    css:[data-testid="contour-config-level-input-form"] [class*="-tag-input-values"] > [class*="-tag"]
+    ${levels}=    Evaluate    [float(tag.text) for tag in $tags]
+    Values Should Match    ${levels}    ${{[float(value) for value in $expected]}}    ${tolerance}
+
+Clip Values And Colors Should Be Near
+    [Documentation]    Compare the clip values with a tolerance of about one screen pixel, and check the colors of the image.
+    [Arguments]    ${min}    ${max}    ${tolerance}=0.03
+    ${actual_min}=    Get Value    ${RENDER_CONFIG_CLIP_MIN_CUBE}
+    ${actual_max}=    Get Value    ${RENDER_CONFIG_CLIP_MAX_CUBE}
+    Values Should Match    ${{[float($actual_min), float($actual_max)]}}    ${{[${min}, ${max}]}}    ${tolerance}
+    Raster Colors Should Follow    x    ${actual_min}    ${actual_max}

@@ -720,12 +720,6 @@ Missing File In URL
 
 
 *** Keywords ***
-Open URL
-    [Documentation]    Open the page, and wait until its widgets are there.
-    [Arguments]    ${url}
-    Go To    ${url}
-    Wait Until Page Contains Element    data:testid:layer-list-0-header-title    timeout=20
-
 File Should Not Be Accepted
     [Arguments]    ${message}
     Wait Until Element Contains    data:testid:file-info    ${message}

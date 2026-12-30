@@ -13,6 +13,7 @@ The following packages/libraries/modules need to be installed in your test envir
 * easyocr (https://github.com/JaidedAI/EasyOCR)
 * psutil (https://github.com/giampaolo/psutil)
 * convert (ImageMagick; https://imagemagick.org/index.php)
+* openssl (https://openssl-library.org)
 * (optional) psrecord (https://github.com/astrofrog/psrecord)
 * (optional) carta (https://github.com/CARTAvis/carta-python)
 * a set of test image data (upon request)
@@ -20,6 +21,8 @@ The following packages/libraries/modules need to be installed in your test envir
 "numpy" and "scipy" calculate the expected values of the science tests. "Pillow", "easyocr" and "convert" are required for the checks of screenshots.
 
 "psutil" stops the processes that a test started, and measures their memory.
+
+"openssl" makes the certificate of the simulated HiPS server in `load_image_advanced.robot`.
 
 "psrecord" is required for CPU and RAM monitoring tests. "carta" is required for the tests of the scripting interface in `py_scripting_test`.
 
