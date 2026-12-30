@@ -2,6 +2,7 @@
 Documentation     Check the features in the spectral profiler
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/FittingLibrary.py
 Library           ../utilities/ProfileLibrary.py
 Suite Setup       Use Private Download Folder
 Suite Teardown    Remove Private Download Folder
@@ -11,8 +12,6 @@ Suite Teardown    Remove Private Download Folder
 ${SPECTRAL_PROFILER_CONTENT}    //*[@data-testid="spectral-profiler-0-content"]
 ${SPECTRAL_PROFILER_TITLE}    data:testid:spectral-profiler-0-header-title
 ${SPECTRAL_PROFILER_STAGE}    css:[data-testid="spectral-profiler-0-content"] .annotation-stage
-${SPECTRAL_PROFILER_SETTINGS}    //*[@data-testid="spectral-profiler-0-floating-settings-0-content"]
-${SPECTRAL_PROFILER_SETTINGS_TITLE}    data:testid:spectral-profiler-0-floating-settings-0-header-title
 
 # Set in the tests. The default is None instead of empty, so that a teardown after a failed setup does not match
 # and remove files that were there before the test
@@ -1537,6 +1536,162 @@ Fitting Of Profile With Blank Channels
     [Teardown]    Teardown Load Image Test
 
 
+Faraday Depth Cube
+    [Documentation]    The third axis of a rotation measure synthesis cube is the Faraday depth in rad/m^2. The first cube is from the ASKAP survey POSSUM,
+    ...                with the depth after the polarization. The others are generated, without a polarization axis and with it at the end. This test fails
+    ...                because of an issue of CARTA: if the polarization axis has one plane with the value 0, as in the first cube, it is used in place of the
+    ...                depth, and the profile is empty.
+    [Setup]    Setup Generated Image Test
+    # the brightest pixel of the cube has its peak at +144 rad/m^2
+    ${name}=    Set Variable    PSM_943MHz_20asec_1625-6457_11722_p3d_v1_FDF_tot_dirty_cutout.fits
+    ${values}=    Get Values In Image    ${ASKAP_FOLDER}/${name}    image[:, 0, 47, 24]
+    Should Be Equal As Integers    ${{-2004 + 12 * $values.index(max($values))}}    144
+    Load ASKAP Image    FDF    ${name}
+    Run Keyword And Continue On Failure    Faraday Depth Profile Should Be    24    47    ${{[-2004 + 12 * channel for channel in range(335)]}}    ${values}
+    ${spectrum}=    Set Variable    (1 + x / 100) * np.exp(-(np.indices(x.shape)[AXIS] - 30.0) ** 2 / 18)
+    &{depth}=    Create Dictionary    CTYPE3='FDEP'    CRVAL3=0.0    CRPIX3=26.0    CDELT3=20.0    CUNIT3='rad/m^2'
+    Create FITS File    ${TEST_FOLDER}/depth.fits    -32    ${spectrum.replace('AXIS', '0')}    100    80    51    &{SKY_IMAGE_HEADER}    &{depth}
+    Create FITS File    ${TEST_FOLDER}/pol_last.fits    -32    ${spectrum.replace('AXIS', '1')}    100    80    51    1    &{SKY_IMAGE_HEADER}    &{depth}
+    ...    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0
+    ${values}=    Evaluate    [1.4 * math.exp(-(channel - 30) ** 2 / 18) for channel in range(51)]    modules=math
+    FOR    ${name}    IN    depth.fits    pol_last.fits
+        Load Generated Image    ${name}
+        Run Keyword And Continue On Failure    Faraday Depth Profile Should Be    40    30    ${{[-500 + 20 * channel for channel in range(51)]}}    ${values}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Fitting Of Absorption Line
+    [Documentation]    The first line is the absorption of the neutral hydrogen in the Small Magellanic Cloud in front of a radio source, in a cutout of an
+    ...                ASKAP cube. Its results are from a least squares fit of the same profile with SciPy. The second line is generated. Its optical depth is
+    ...                a Gaussian with the peak 1.2, and image arithmetic calculates it from the ratio to the continuum.
+    [Setup]    Setup Generated Image Test
+    Load ASKAP Image    K_cutout    SMC_askap_parkes_K_cutout.fits
+    Create Point Region    100    100
+    Click Element    id:SpectralProfilerButton
+    ${line}=    Wait Until Keyword Succeeds    5s    0.2s    Get Velocity In Profile
+    # the velocities are in m/s, and the header does not have their unit. CARTA could use km/s, too
+    ${unit}=    Evaluate    1 if ${line} > 1000 else 1000
+    Open Spectral Profiler Settings Beside Plot    Fitting
+    Select From Fitting List    Continuum    0th order
+    Enter Initial Guess    ${{138600 / ${unit}}}    -39    ${{3000 / ${unit}}}
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Center=${{138829.95 / ${unit}}}    Amplitude=-42.61127    FWHM=${{2040.42 / ${unit}}}    Y Intercept=1.59444    rel_tol=1e-3
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+
+    # a line of the optical depth 1.2 in front of a source with 0.5 Jy/beam, and noise of 1%
+    Create Sky Cube    absorption.fits    0.5 * np.exp(-1.2 * np.exp(-(np.indices(x.shape)[0] - 20.0) ** 2 / 18)) + np.random.default_rng(1).normal(0, 0.005, x.shape)    40
+    Load Generated Image    absorption.fits
+    Create Point Region    49    39
+    Click Element    id:SpectralProfilerButton
+    Open Spectral Profiler Settings Beside Plot    Fitting
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//label[normalize-space()="w/ cont."]
+    Click Element    ${PROFILE_FITTING_AUTO_DETECT_BUTTON}
+    Wait Until Element Contains    data:testid:profile-fitting-auto-detect-info    detected 1 component
+    ${guess}=    Create List
+    FOR    ${parameter}    IN    center    amplitude    fwhm
+        ${value}=    Get Value    data:testid:profile-fitting-${parameter}-input
+        Append To List    ${guess}    ${value}
+    END
+    Values Should Match    ${guess}[:1]    ${{[100.02]}}    0.002
+    Values Should Match    ${guess}[1:2]    ${{[0.5 * (math.exp(-1.2) - 1)]}}    0.04
+    Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+    Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    # the optical depth
+    Load Expression    -LOG("absorption.fits"/0.5)
+    Create Point Region    49    39
+    Click Element    id:SpectralProfilerButton
+    ${flux}=    Get Values In Image    ${TEST_FOLDER}/absorption.fits    image[:, 39, 49]
+    Exported Statistic Should Be    -LOG    ${{[-math.log(value / 0.5) for value in $flux]}}
+    Open Spectral Profiler Settings Beside Plot    Fitting
+    Enter Initial Guess    100.019    1    0.009
+    Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+    Fitted Component Should Be    Amplitude=1.2    FWHM=0.00706446    Integral=0.00902386    rel_tol=0.04
+    Fitted Component Should Be    Center=100.02    rel_tol=3e-6
+    [Teardown]    Teardown Load Image Test
+
+
+Light Curve Of Cube With Time Axis
+    [Documentation]    The third axis of a cube is the time, as in searches for radio transients with images of 10 seconds. The profile of a point region and of
+    ...                a source region is the light curve of a flare. The second cube has a polarization axis too.
+    [Setup]    Setup Generated Image Test
+    # the flare starts at 1080 s, and decays. The source is 4 pixels large, on a background with a gradient
+    ${flare}=    Set Variable    0.01 * x + 5 * np.where(STEP < 8, 0, np.exp(-(STEP - 8.0) / 6)) * np.exp(-np.log(2) * ((x - 40) ** 2 + (y - 30) ** 2) / 4)
+    &{time}=    Create Dictionary    CTYPE3='TIME'    CRVAL3=1000.0    CRPIX3=1.0    CDELT3=10.0    CUNIT3='s'
+    Create FITS File    ${TEST_FOLDER}/time.fits    -32    ${flare.replace('STEP', 'np.indices(x.shape)[0]')}    100    80    40    &{SKY_IMAGE_HEADER}    &{time}
+    Create FITS File    ${TEST_FOLDER}/time_pol.fits    -32    ${flare.replace('STEP', 'np.indices(x.shape)[1]')} * (1 + np.indices(x.shape)[0])    100    80    40    2
+    ...    &{SKY_IMAGE_HEADER}    &{time}    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0
+    ${times}=    Evaluate    [1000.0 + 10 * step for step in range(40)]
+    FOR    ${name}    ${plane}    IN    time.fits    image    time_pol.fits    image[0]
+        Load Generated Image    ${name}
+        Mouse Over    ${VIEWER_DIV}
+        Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    TIME: 1000.0000 s
+        Create Point Region    40    30
+        Create Rectangle Region    40    30    9    9
+        Click Element    id:SpectralProfilerButton
+        # the mean of 9 x 9 pixels
+        ${values}=    Get Values In Image    ${TEST_FOLDER}/${name}    ${plane}\[:, 26:35, 36:45].mean(axis\=(1, 2))
+        Spectral Profile Should Be    ${times}    ${values}    TIME (s)    Value (Jy/beam)    tolerance=1e-5
+        Select In Spectral Profiler    region    region-1
+        ${values}=    Get Values In Image    ${TEST_FOLDER}/${name}    ${plane}\[:, 30, 40]
+        Spectral Profile Should Be    ${times}    ${values}    TIME (s)    Value (Jy/beam)
+        Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+        # the image of the peak of the flare
+        Go To Channel    8
+        Cursor Values Should Be    ${plane.replace('image', 'a')}\[8]    folder=${TEST_FOLDER}    a=${name}
+        Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    TIME: 1080.0000 s
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Fitting Of Ammonia Hyperfine Lines
+    [Documentation]    The line NH3 (1,1) has a main group and four satellites at known velocities. They are fit together, first without any condition,
+    ...                and for a faint line with locked velocities. The ratios of the integrals give the optical depth.
+    [Setup]    Setup Generated Image Test
+    # the offsets of the groups in km/s, and their intensities in the optically thin case. The source has a velocity of 5 km/s and a FWHM of 1.5 km/s
+    @{offsets}=    Evaluate    [-19.4, -7.7, 0.0, 7.7, 19.4]
+    @{weights}=    Evaluate    [0.22, 0.28, 1.0, 0.28, 0.22]
+    ${velocity}=    Set Variable    (-20 + 0.2 * np.indices(x.shape)[0])
+    ${lines}=    Evaluate    ' + '.join(f'{weight} * np.exp(-4 * np.log(2) * (${velocity} - {5 + offset}) ** 2 / 1.5 ** 2)' for offset, weight in zip($offsets, $weights))
+    # the peak is 0.05 Jy/beam in the first cube with a signal-to-noise ratio of 100, and 0.01 Jy/beam in the other one with a ratio of 20
+    FOR    ${name}    ${peak}    IN    bright    0.05    faint    0.01
+        Create FITS File    ${TEST_FOLDER}/${name}.fits    -32    ${peak} * (${lines}) + np.random.default_rng(3).normal(0, 0.0005, x.shape)    30    24    251    &{SKY_IMAGE_HEADER}
+        ...    CTYPE3='VRAD'    CRVAL3=-20000.0    CRPIX3=1.0    CDELT3=200.0    CUNIT3='m/s'    RESTFRQ=2.3694496E10    SPECSYS='LSRK'
+        Load Generated Image    ${name}.fits
+        Create Point Region    15    12
+        Click Element    id:SpectralProfilerButton
+        Open Spectral Profiler Settings Beside Plot    Fitting
+        # the start values of the bright line are 0.4 km/s off
+        FOR    ${number}    ${offset}    IN ENUMERATE    @{offsets}
+            IF    ${number}
+                Click Element    data:testid:profile-fitting-component-input-increment-button
+                Select Spectral Component    ${{$number + 1}}
+            END
+            Enter Initial Guess    ${{round(5 + $offset + (0.4 if $name == 'bright' else 0), 1)}}    ${{0.4 * ${peak}}}    2
+            ${field}=    Spectral Settings Field    Center
+            IF    $name == 'faint'    Click Element    ${field}//*[@data-icon="unlock"]
+        END
+        Click Element    ${PROFILE_FITTING_FIT_BUTTON}
+        ${components}=    Wait Until Keyword Succeeds    8s    0.3s    Get Fitted Components    5
+        ${start}=    Evaluate    [[round(5 + offset, 1), ${peak} * weight, 1.5] for offset, weight in zip($offsets, $weights)]
+        Spectral Lines Should Be Least Squares    ${components}    ${{[round(-20 + 0.2 * channel, 1) for channel in range(251)]}}    ${TEST_FOLDER}/${name}.fits    15    12
+        ...    ${start}    has_fixed_centers=${{$name == 'faint'}}
+        # the lines of the bright spectrum are where they were put, within four times the uncertainty
+        IF    $name == 'bright'
+            FOR    ${component}    ${offset}    IN ZIP    ${components}    ${offsets}
+                Values Should Match    ${{[$component['Center'], $component['FWHM']]}}    ${{[5 + $offset, 1.5]}}    ${{4 * $component['FWHM Error']}}
+            END
+        END
+        # the ratio of the main group to the four satellites
+        ${integrals}=    Evaluate    [component['Integral'] for component in $components]
+        Values Should Match    ${{[sum($integrals) / $integrals[2]]}}    ${{[2]}}    ${{0.02 if $name == 'bright' else 0.1}}
+        Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
+        Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Load IQU Cube With Cursor At Center
     Load Initial Image    image_IQU.fits
@@ -1680,8 +1835,8 @@ Export Spectral Profiles
         ${content}=    Get File    ${DOWNLOAD_FOLDER}/${file}
         @{lines}=    Split To Lines    ${content}
         ${title}=    Evaluate    $lines[0][2:]
-        # the file name has the same name and the time
-        ${file_name}=    Replace String    ${title}    .fits Z-    .fits-Z-
+        # the file name has the same name and the time. Chrome replaces the characters / and "
+        ${file_name}=    Evaluate    $title.replace(' Z-profile', '-Z-profile').replace('/', '_').replace('"', '_')
         Should Match    ${file}    ${file_name}-20??-??-??-??-??-??*.tsv
         Set To Dictionary    ${profiles}    ${title}=${lines}
     END
@@ -1795,14 +1950,6 @@ Scroll On Spectral Plot
     ${driver}=    Evaluate    $element.parent
     ${origin}=    Evaluate    selenium.webdriver.common.actions.wheel_input.ScrollOrigin.from_element($element)    modules=selenium.webdriver.common.actions.wheel_input
     Evaluate    selenium.webdriver.ActionChains($driver).move_to_element($element).scroll_from_origin($origin, 0, ${delta}).perform()    modules=selenium.webdriver
-
-Open Spectral Profiler Settings Beside Plot
-    [Documentation]    Open a tab of the settings dialog. The dialog covers the right part of the plot, but not its center. It is moved up,
-    ...                so that the buttons at its bottom are in the window.
-    [Arguments]    ${tab}
-    Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
-    Move Dialog To Height    ${SPECTRAL_PROFILER_SETTINGS_TITLE}    60    x_offset=560
-    Click Element    ${SPECTRAL_PROFILER_SETTINGS}//*[@role="tab" and normalize-space()="${tab}"]
 
 Spectral Settings Field
     [Documentation]    Return the locator of the form group with the given label in the settings dialog.
@@ -1945,45 +2092,12 @@ Set Smoothing
     END
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
 
-Enter Initial Guess
-    [Arguments]    ${center}    ${amplitude}    ${fwhm}
-    FOR    ${parameter}    ${value}    IN    center    ${center}    amplitude    ${amplitude}    fwhm    ${fwhm}
-        Clear Input Field    data:testid:profile-fitting-${parameter}-input
-        Press Keys    None    ${value}    TAB
-    END
-    Initial Guess Should Be    ${center}    ${amplitude}    ${fwhm}
-
-Initial Guess Should Be
-    [Arguments]    ${center}    ${amplitude}    ${fwhm}
-    FOR    ${parameter}    ${expected}    IN    center    ${center}    amplitude    ${amplitude}    fwhm    ${fwhm}
-        ${value}=    Get Value    data:testid:profile-fitting-${parameter}-input
-        ${is_close}=    Evaluate    math.isclose(float($value), float($expected), rel_tol=1e-7)    modules=math
-        Should Be True    ${is_close}    msg=The ${parameter} is ${value} instead of ${expected}
-    END
-
 Fit Button Should Be Disabled
     [Arguments]    ${disabled}
     IF    ${disabled}
         Element Should Have Class    ${PROFILE_FITTING_FIT_BUTTON}    bp6-disabled
     ELSE
         Element Should Not Have Class    ${PROFILE_FITTING_FIT_BUTTON}    bp6-disabled
-    END
-
-Fitted Component Should Be
-    [Documentation]    Check values in the fitting result with a single component. Pass each one as "name=value". The default
-    ...                tolerance covers the 6 decimals of the result.
-    [Arguments]    &{expected}
-    Wait Until Keyword Succeeds    5s    0.2s    Fitted Component Should Match    &{expected}
-
-Fitted Component Should Match
-    [Arguments]    &{expected}
-    ${rel_tol}=    Pop From Dictionary    ${expected}    rel_tol    2e-5
-    ${text}=    Get Text    ${PROFILE_FITTING_RESULT_TAB}
-    ${result}=    Evaluate    dict(re.findall(r'^([\\w ]+?) ~?= (\\S+)', $text, re.M))    modules=re
-    FOR    ${name}    ${value}    IN    &{expected}
-        Dictionary Should Contain Key    ${result}    ${name}
-        ${is_close}=    Evaluate    math.isclose(float($result[$name]), float($value), rel_tol=float($rel_tol))    modules=math
-        Should Be True    ${is_close}    msg=${name} is ${result}[${name}] instead of ${value}
     END
 
 Export Spectral Plot Image
@@ -2020,3 +2134,44 @@ Two Widgets Should Have Their Own Settings
     Selection In Spectral Profiler Should Be    region    Cursor
     Selection In Spectral Profiler Should Be    polarization    Stokes Q
     Spectral Info Should Be    Data: (115.2712 GHz, 7.55e-1), Mean/RMS: 5.89e-5/7.13e-1    widget=1
+
+Faraday Depth Profile Should Be
+    [Documentation]    Compare the profile of a pixel of the active image. The x axis has the Faraday depth in rad/m^2.
+    [Arguments]    ${x}    ${y}    ${depths}    ${values}
+    Create Point Region    ${x}    ${y}
+    Click Element    id:SpectralProfilerButton
+    TRY
+        Spectral Profile Should Be    ${depths}    ${values}    x_label=rad/m    y_label=Jy/beam    tolerance=1e-5
+    FINALLY
+        Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    END
+
+Get Velocity In Profile
+    [Documentation]    Return the velocity in the line below the plot, such as "Data: (257.847 km/s, -3.65e-1)".
+    ${lines}=    Get Spectral Info
+    ${velocity}=    Evaluate    float(re.search(r'Data: \\((-?[0-9.]+)', $lines[0]).group(1))    modules=re
+    RETURN    ${velocity}
+
+Select Spectral Component
+    [Documentation]    Move the slider in the fitting tab to a component with the arrow keys.
+    [Arguments]    ${number}
+    ${slider}=    Set Variable    ${SPECTRAL_PROFILER_SETTINGS}//*[contains(@class, "components-slider")]//*[@role="slider"]
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    ${steps}=    Evaluate    int(${number}) - int(${current})
+    IF    ${steps}
+        Click Element    ${slider}
+        Repeat Keyword    ${{abs(${steps})}}    Press Keys    None    ${{'ARROW_RIGHT' if ${steps} > 0 else 'ARROW_LEFT'}}
+    END
+    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
+    Should Be Equal As Integers    ${current}    ${number}
+
+Get Fitted Components
+    [Documentation]    Return the center, the amplitude, the FWHM and the integral of all components in the result, sorted by the center.
+    [Arguments]    ${number}
+    ${text}=    Get Text    ${PROFILE_FITTING_RESULT_TAB}
+    ${components}=    Evaluate    [{name: float(value) for name, value in re.findall(r'^([\\w ]+?) ~?= ([-+.\\de]+)', part, re.M)} for part in $text.split('Component #')[1:]]    modules=re
+    Length Should Be    ${components}    ${number}
+    FOR    ${component}    IN    @{components}
+        Dictionary Should Contain Key    ${component}    Integral
+    END
+    RETURN    ${{sorted($components, key=lambda component: component['Center'])}}

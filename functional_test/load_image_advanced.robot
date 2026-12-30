@@ -3,13 +3,17 @@ Documentation     Load an image and check if the image is loaded properly
 ...               The tests from "Pixel Values Of Stokes Hypercube" on compare the pixels with the values in the image files.
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
+Library           ../utilities/HipsLibrary.py
 
 
 *** Variables ***
 # replace ? with the polarization
 ${STOKES_FILE}    IRCp10216_sci.spw0.cube.?.manual.pbcor.fits
 ${DROPDEG_FILE}    IRCp10216_sci.spw0.cube.?.dropdeg.manual.pbcor.fits
-${ARITHMETIC_INPUT}    //input[@placeholder="Enter an image arithmetic expression"]
+${HIPS_PANEL}    //*[contains(@class, "hips-query-panel")]
+# replace LABEL with the placeholder or the label of an input field
+${HIPS_FIELD}    ${HIPS_PANEL}//input[@placeholder="LABEL" or ancestor::*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "LABEL")]]]
 
 
 *** Test Cases ***
@@ -642,7 +646,284 @@ Pixel Values Of HiPS Image
     [Teardown]    Teardown Load Image Test
 
 
+HiPS Query With Simulated Server
+    [Documentation]    A server on this computer answers in place of the online service. Check the limits of the form, the parameters that the server gets, the
+    ...                image, and the messages if there is no image.
+    [Setup]    Setup HiPS Test
+    Create FITS File    ${TEST_FOLDER}/reply.fits    -32    x + 100 * y    40    30    &{SKY_IMAGE_HEADER}
+    Create File    ${TEST_FOLDER}/text.txt    no image
+    Create FITS File    ${TEST_FOLDER}/first.fits    -32    x    40    30    &{SKY_IMAGE_HEADER}
+    Load Generated Image    first.fits
+    Open HiPS Query
+    HiPS Query Should Be Possible    ${False}
+    Fill HiPS Survey    CDS/P/DSS2/red
+    Click Element    ${HIPS_PANEL}//label[normalize-space()="Query by center"]
+    Fill HiPS Form    X WCS coordinate=202.47    Y WCS coordinate=47.2    Width=40    Height=30    Field of view=0.2
+    # 0.2 degrees in 40 pixels
+    Element Should Contain    ${HIPS_PANEL}    Pixel size: ~ 18.000
+    HiPS Query Should Be Possible    ${True}
+    # the limits are 5 pixels, 50 million pixels, and 360 degrees
+    FOR    ${values}    ${is_possible}    IN
+    ...    Width=4    ${False}
+    ...    Width=5    ${True}
+    ...    Height=4    ${False}
+    ...    Height=10000001    ${False}
+    ...    Height=10000000    ${True}
+    ...    Field of view=0    ${False}
+    ...    Field of view=361    ${False}
+    ...    Field of view=360    ${True}
+    ...    Rotation angle=361    ${False}
+    ...    Rotation angle=-1    ${False}
+    ...    Rotation angle=360    ${True}
+        Fill HiPS Form    ${values}
+        HiPS Query Should Be Possible    ${is_possible}
+    END
+    Fill HiPS Form    Width=40    Height=30    Field of view=0.2    Rotation angle=30
+    Click Element    ${HIPS_PANEL}//label[normalize-space()="Galactic"]
+    Select From List By Value    ${HIPS_PANEL}//select    SIN
+    Set HiPS Reply    200    ${TEST_FOLDER}/reply.fits
+    Send HiPS Query
+    HiPS Request Should Be    hips=CDS/P/DSS2/red    format=fits    width=40    height=30    ra=202.47    dec=47.2    fov=0.2    coordsys=galactic    projection=SIN
+    ...    rotation_angle=30
+    Images Should Be    first.fits    remote_file.fits    active=remote_file.fits
+    Cursor Values Should Be    a    folder=${TEST_FOLDER}    a=reply.fits
+    # the form keeps the values. The name of an object replaces the coordinates
+    Open HiPS Query
+    HiPS Query Should Be Possible    ${False}
+    Fill Input Field    ${{$HIPS_FIELD.replace('LABEL', 'Object')}}    M 51
+    Send HiPS Query
+    HiPS Request Should Be    hips=CDS/P/DSS2/red    format=fits    width=40    height=30    object=M 51    fov=0.2    coordsys=galactic    projection=SIN
+    ...    rotation_angle=30
+    Images Should Be    first.fits    remote_file.fits    remote_file1.fits    active=remote_file1.fits
+    # an error of the server, and an answer that is not an image. The size changes, because the backend keeps the images of earlier requests
+    FOR    ${status}    ${file}    ${width}    IN    400    ${None}    41    200    ${TEST_FOLDER}/text.txt    42
+        Set HiPS Reply    ${status}    ${file}
+        Open HiPS Query
+        Fill HiPS Form    Width=${width}
+        Fill Input Field    ${{$HIPS_FIELD.replace('LABEL', 'Object')}}    M 51
+        Click Element    ${HIPS_PANEL}//a[normalize-space()="Query"]
+        Alert Should Be    HiPS data query failed: Error opening FITS file
+        # the form stays open, so that the values can be changed
+        HiPS Query Should Be Possible    ${True}
+        Click Element    data:testid:online-data-query-dialog-header-close-button
+        Images Should Be    first.fits    remote_file.fits    remote_file1.fits    active=remote_file1.fits
+    END
+    [Teardown]    Run Keywords    Teardown Load Image Test    AND    Stop HiPS Server
+
+
+Spectral Index From Image Arithmetic
+    [Documentation]    The spectral index of a source is the ratio of the Taylor terms of a continuum image, or comes from the images of two sub-bands.
+    ...                Pixels below a limit of the brightness must be blank. The sub-bands are averages of channels of an ASKAP cube.
+    [Setup]    Setup Generated Image Test
+    # the index goes from -0.9 on the left to -0.5 on the right
+    ${source}=    Set Variable    np.exp(-((x - 50) ** 2 + (y - 40) ** 2) / 800)
+    Create FITS File    ${TEST_FOLDER}/tt0.fits    -32    ${source}    100    80    &{SKY_IMAGE_HEADER}
+    Create FITS File    ${TEST_FOLDER}/tt1.fits    -32    (-0.9 + 0.004 * x) * ${source}    100    80    &{SKY_IMAGE_HEADER}
+    ${low}=    Create Sub Band Image    ${TEST_FOLDER}/low.fits    ${ASKAP_FOLDER}/POSSUM_hypercube_IQU_crop.fits    0    47
+    # the channel 124 is blank
+    ${high}=    Create Sub Band Image    ${TEST_FOLDER}/high.fits    ${ASKAP_FOLDER}/POSSUM_hypercube_IQU_crop.fits    96    143
+    Load Expression    ("tt1.fits"/"tt0.fits")["tt0.fits">0.4]
+    ${index}=    Set Variable    np.where(a > 0.4, b / a, np.nan)
+    Cursor Values Should Be    ${index}    folder=${TEST_FOLDER}    a=tt0.fits    b=tt1.fits
+    Click Element    id:StatisticsWidgetButton
+    ${expected}=    Get Statistics Of Pixels    ${index}    ${EMPTY}    a=${TEST_FOLDER}/tt0.fits    b=${TEST_FOLDER}/tt1.fits
+    Run Keyword And Continue On Failure    Statistics Should Have Numbers    @{expected}
+    Load Expression    SPECTRALINDEX("low.fits","high.fits")["low.fits">0.005]
+    ${expected}=    Get Statistics Of Pixels    np.where(a > 0.005, np.log(a / b) / np.log(${low} / ${high}), np.nan)    ${EMPTY}
+    ...    a=${TEST_FOLDER}/low.fits    b=${TEST_FOLDER}/high.fits
+    Statistics Should Have Numbers    @{expected}
+    [Teardown]    Teardown Load Image Test
+
+
+Polarization From Image Arithmetic
+    [Documentation]    The functions AMP and PA give the polarized intensity and the polarization angle from the images of Stokes Q and U. They must be the same
+    ...                as the polarizations that CARTA calculates from a cube with Stokes I, Q and U. Some pixels are blank.
+    [Setup]    Setup Generated Image Test
+    Create Polarization Images    1    3    CTYPE3='FREQ'    CRVAL3=1E9    CRPIX3=1.0    CDELT3=1E6    CUNIT3='Hz'    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0
+    FOR    ${arithmetic}    ${polarization}    ${expression}    IN
+    ...    AMP("pol_Q.fits","pol_U.fits")    Plinear    np.hypot(q, u)
+    ...    PA("pol_U.fits","pol_Q.fits")    Pangle    np.degrees(np.arctan2(u, q)) / 2
+        Load Expression    ${arithmetic}
+        Cursor Values Should Be    ${expression}    folder=${TEST_FOLDER}    q=pol_Q.fits    u=pol_U.fits
+        ${expected}=    Get Statistics Of Pixels    ${expression}    ${EMPTY}    q=${TEST_FOLDER}/pol_Q.fits    u=${TEST_FOLDER}/pol_U.fits
+        Click Element    id:StatisticsWidgetButton
+        Statistics Should Have Numbers    @{expected}
+        Load Generated Image    cube.fits
+        Select In Statistics Widget    polarization    ${polarization}
+        Statistics Should Have Numbers    @{expected}
+        Click Element    data:testid:stats-0-header-close-button
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Computed Polarization Without Spectral Axis
+    [Documentation]    A continuum image can have the polarization as its third axis, and no spectral axis. CARTA shows the computed polarizations in the menus.
+    ...                This test fails because of an issue of CARTA: the backend only calculates them for images with four axes.
+    [Setup]    Setup Generated Image Test
+    Create Polarization Images    3    CTYPE3='STOKES'    CRVAL3=1.0    CRPIX3=1.0    CDELT3=1.0
+    Load Generated Image    cube.fits
+    Click Element    id:StatisticsWidgetButton
+    FOR    ${polarization}    ${expression}    IN    Stokes Q    q    Plinear    np.hypot(q, u)    Pangle    np.degrees(np.arctan2(u, q)) / 2
+        ${expected}=    Get Statistics Of Pixels    ${expression}    ${EMPTY}    q=${TEST_FOLDER}/pol_Q.fits    u=${TEST_FOLDER}/pol_U.fits
+        Select In Statistics Widget    polarization    ${polarization}
+        Run Keyword And Continue On Failure    Statistics Should Have Numbers    @{expected}
+    END
+    Click Element    data:testid:stats-0-header-close-button
+    # after Stokes I, Q and U
+    Go To Next Polarization    3
+    Wait Until Element Contains    ${VIEWER_CURSOR_INFO_BAR}    Plinear
+    Cursor Values Should Be    np.hypot(q, u)    folder=${TEST_FOLDER}    q=pol_Q.fits    u=pol_U.fits
+    [Teardown]    Teardown Load Image Test
+
+
+Survey Cube With Planes Of Intensity And Spectral Index
+    [Documentation]    Surveys with MeerKAT have cubes in which the first plane is the intensity, the second one is the spectral index, and the others are the
+    ...                sub-bands. The third axis has the type SPECLNMF, and the file is compressed. The intensity is shown as a contour on the spectral index.
+    [Setup]    Setup Generated Image Test
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "colormap": "greys", "contourThickness": 3}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    # a source with the radii 20 and 12 pixels at a half of the maximum. The index goes from -0.9 to -0.5, and is blank where the source is faint
+    ${intensity}=    Set Variable    0.01 * np.exp(-np.log(2) * (((x - 50) / 20) ** 2 + ((y - 40) / 12) ** 2))
+    ${index}=    Set Variable    (-0.9 + 0.004 * x)
+    ${planes}=    Set Variable    [${intensity}, np.where(${intensity} > 0.0005, ${index}, np.nan), *[${intensity} * f ** ${index} for f in (0.7, 0.83, 1, 1.24)]]
+    Create FITS File    ${TEST_FOLDER}/survey.fits    -32    np.array([plane[0, 0] for plane in ${planes}])    100    80    6    1    &{SKY_IMAGE_HEADER}
+    ...    BMAJ=0.004    BMIN=0.004    BPA=0.0    CTYPE3='SPECLNMF'    CRVAL3=1.29505E9    CRPIX3=1.0    CDELT3=1E7    CTYPE4='STOKES'    CRVAL4=1.0    CRPIX4=1.0    CDELT4=1.0
+    ...    NTERM=2    NSPEC=4    RESTFREQ=0.0    FREQ0001=9.065E8    FREQ0002=1.0749E9    FREQ0003=1.29505E9    FREQ0004=1.6059E9
+    Evaluate    pathlib.Path($TEST_FOLDER, 'survey.fits.gz').write_bytes(gzip.compress(pathlib.Path($TEST_FOLDER, 'survey.fits').read_bytes()))    modules=gzip,pathlib
+    Load Generated Image    survey.fits.gz
+    Click Element    ${MULTIPANEL_VIEW_SWITCH}
+    Cursor Values Should Be    a[0]    folder=${TEST_FOLDER}    a=survey.fits
+    # the values of a pixel in all planes
+    Create Point Region    60    44
+    Click Element    id:SpectralProfilerButton
+    ${values}=    Get Values In Image    ${TEST_FOLDER}/survey.fits    image[0, :, 44, 60]
+    Spectral Profile Should Be    y=${values}
+    Click Element    ${SPECTRAL_PROFILER_CLOSE_BUTTON}
+    Show Widget    region-list-0
+    Delete All Regions
+    Show Contours    0.005    color=0000FF
+    # the same file again, with the plane of the spectral index
+    Load Generated Image    survey.fits.gz    Append Image    Append
+    Click Matching Button    1    XY
+    Matching Should Be    XY=reference,matched
+    Go To Channel    1
+    Cursor Values Should Be    a[1]    folder=${TEST_FOLDER}    a=survey.fits
+    Click Element    id:StatisticsWidgetButton
+    ${expected}=    Get Statistics Of Pixels    a[1]    ${EMPTY}    a=${TEST_FOLDER}/survey.fits
+    Statistics Should Have Numbers    @{expected}
+    Click Element    data:testid:stats-0-header-close-button
+    Zoom Image To Fit
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    1
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/index.png
+    ${center}    ${zoom}=    Get Screen Positions    ${{[(50, 40)]}}
+    ${ellipse}=    Get Ellipse Path    @{center}[0]    ${{20 * $zoom}}    ${{12 * $zoom}}
+    Color Should Follow Paths    ${TEST_FOLDER}/index.png    0,0,255    ${{[$ellipse]}}    tolerance=3
+    [Teardown]    Teardown Load Image Test
+
+
+Cube With Blank First Channels
+    [Documentation]    Channels with interference are blank in many cubes, often the first ones. The channel that is shown first has no values then. The other ones
+    ...                must have the right clip values, statistics and colors after that, and the profile the right channels.
+    [Setup]    Setup Generated Image Test
+    # the channels 0 to 3 and 7 are blank
+    ${channel}=    Set Variable    np.indices(x.shape)[0]
+    ${source}=    Set Variable    (1 + 0.1 * ${channel}) * np.exp(-((x - 40) ** 2 + (y - 30) ** 2) / 300)
+    Create FITS File    ${TEST_FOLDER}/cube.fits    -32    np.where(np.isin(${channel}, [0, 1, 2, 3, 7]), np.nan, ${source})    100    80    12    &{SKY_IMAGE_HEADER}
+    ...    &{FREQUENCY_AXIS}
+    Create FITS File    ${TEST_FOLDER}/channel_5.fits    -32    1.5 * np.exp(-((x - 40) ** 2 + (y - 30) ** 2) / 300)    100    80    &{SKY_IMAGE_HEADER}
+    # the picture of the channel as an image
+    Load Generated Image    channel_5.fits
+    Capture Channel    reference
+    ${levels}=    Get Clip Values
+    Load Generated Image    cube.fits
+    Hover Over Image    0    0
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    NaN
+    Click Element    id:StatisticsWidgetButton
+    ${statistics}=    Get Statistics
+    Should Not Contain    ${{str($statistics.get('Max', 'NaN'))}}    Jy
+    Go To Channel    5
+    @{expected}=    Get Statistics Of Pixels    a    Jy/beam    a=${TEST_FOLDER}/channel_5.fits
+    Statistics Should Be    @{expected}    tolerance=1e-6
+    Click Element    data:testid:stats-0-header-close-button
+    Cursor Values Should Be    a[5]    folder=${TEST_FOLDER}    a=cube.fits
+    ${values}=    Get Clip Values
+    Numbers Should Be Close    ${values}    ${levels}    1e-5
+    Capture Channel    channel
+    Images Should Show The Same    ${TEST_FOLDER}/channel.png    ${TEST_FOLDER}/reference.png
+    # another blank channel, and the next one
+    Go To Channel    2
+    Hover Over Image    0    0
+    Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    NaN
+    Go To Channel    1
+    Cursor Values Should Be    a[8]    folder=${TEST_FOLDER}    a=cube.fits
+    # the profile only has the channels with values
+    Create Point Region    40    30
+    Click Element    id:SpectralProfilerButton
+    ${x}    ${y}    ${labels}=    Wait Until Keyword Succeeds    5s    0.3s    Export Spectral Profile
+    ${valid}=    Evaluate    [(a, b) for a, b in zip($x, $y) if b == b]
+    Numbers Should Be Close    ${{[a for a, b in $valid]}}    ${{[100 + 0.001 * i for i in (4, 5, 6, 8, 9, 10, 11)]}}    1e-9
+    Numbers Should Be Close    ${{[b for a, b in $valid]}}    ${{[1 + 0.1 * i for i in (4, 5, 6, 8, 9, 10, 11)]}}    1e-6
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
+Create Polarization Images
+    [Documentation]    Create images of Stokes Q and U, and a cube with the same pixels and Stokes I. The arguments are the sizes of the axes of the cube after
+    ...                the first two, and their cards in the header.
+    [Arguments]    @{sizes}    &{axes}
+    ${blank}=    Set Variable    (x - 70) ** 2 + (y - 50) ** 2 < 100
+    ${noise}=    Set Variable    np.random.default_rng(SEED).normal(0, 1, (80, 100))
+    FOR    ${stokes}    ${seed}    IN    Q    1    U    2
+        Create FITS File    ${TEST_FOLDER}/pol_${stokes}.fits    -32    np.where(${blank}, np.nan, ${noise.replace('SEED', '${seed}')})    100    80    &{SKY_IMAGE_HEADER}
+    END
+    ${planes}=    Set Variable    np.stack([np.full((80, 100), 5.0), ${noise.replace('SEED', '1')}, ${noise.replace('SEED', '2')}]).reshape(x.shape)
+    Create FITS File    ${TEST_FOLDER}/cube.fits    -32    np.where(${blank}, np.nan, ${planes})    100    80    @{sizes}    &{SKY_IMAGE_HEADER}    &{axes}
+
+Setup HiPS Test
+    [Documentation]    Start the server, and set it as the proxy of the backend. The environment of this robot process stays as it is.
+    ${address}=    Start HiPS Server
+    Set Test Variable    ${CARTA_PROCESS}    https_proxy=${address} no_proxy= NO_PROXY= ${CARTA_PROCESS}
+    Setup Generated Image Test
+
+Open HiPS Query
+    Click Element    data:testid:online-data-query-dialog-button
+    Click Element    //*[@role="tab" and normalize-space()="HiPS Survey"]
+    Wait Until Element Is Visible    ${HIPS_PANEL}
+
+Fill HiPS Survey
+    [Arguments]    ${survey}
+    Input Text    css:.hips-query-panel .survey-input input    ${survey}
+    Press Keys    None    TAB
+
+Fill HiPS Form
+    [Documentation]    The arguments are the placeholder or the label of an input field and the value, such as "Width=40".
+    [Arguments]    @{values}
+    FOR    ${item}    IN    @{values}
+        ${label}    ${value}=    Split String    ${item}    =
+        Fill Input Field    ${{$HIPS_FIELD.replace('LABEL', $label)}}    ${value}
+    END
+
+HiPS Query Should Be Possible
+    [Arguments]    ${expected}
+    ${class}=    Get Element Attribute    ${HIPS_PANEL}//a[normalize-space()="Query"]    class
+    Should Be Equal    ${{'bp6-disabled' not in $class}}    ${expected}    msg=The button "Query" is wrong
+
+Send HiPS Query
+    HiPS Query Should Be Possible    ${True}
+    Click Element    ${HIPS_PANEL}//a[normalize-space()="Query"]
+    Wait Until Page Does Not Contain Element    ${HIPS_PANEL}    timeout=20
+
+HiPS Request Should Be
+    [Arguments]    &{expected}
+    ${requests}=    Get HiPS Requests
+    Length Should Be    ${requests}    1
+    # the service does not use the coordinates if there is an object
+    IF    'object' in $expected    Remove From Dictionary    ${requests}[0]    ra    dec
+    Dictionaries Should Be Equal    ${requests}[0]    ${expected}
+
 Polarizations In Dialog Should Be
     [Documentation]    Check the polarizations of the files in the dialog, and whether they can be loaded.
     [Arguments]    @{expected}    ${button}=on
@@ -661,11 +942,6 @@ Select Polarization In Dialog
     Click Element    data:testid:stokes-table-dropdown-${row}
     Click Element    //*[contains(@class, "catalog-select")]//*[normalize-space(text())="${polarization}"]
 
-Switch To Image Arithmetic
-    Click Element    //*[contains(@class, "file-browser-dialog")]//button[normalize-space()="Filter"]
-    Click Element    //*[normalize-space(text())='Image arithmetic']
-    Wait Until Page Contains Element    ${ARITHMETIC_INPUT}
-
 Get Colors Of Image Panel
     [Documentation]    Return red, green and blue of the pixels in the middle of the panel as an array.
     [Arguments]    ${panel}
@@ -677,3 +953,19 @@ Get Colors Of Image Panel
     ${colors}=    Evaluate    numpy.asarray(PIL.Image.open($file).convert('RGB')).astype(int)[60:-40, 60:-60]    modules=numpy,PIL.Image
     Remove File    ${file}
     RETURN    ${colors}
+
+Get Clip Values
+    [Documentation]    Return the clip values of the active image.
+    Sleep    0.5
+    ${minimum}=    Get Element Attribute    ${RENDER_CONFIG_CLIP_MIN_CUBE}    value
+    ${maximum}=    Get Element Attribute    ${RENDER_CONFIG_CLIP_MAX_CUBE}    value
+    RETURN    ${{[float($minimum), float($maximum)]}}
+
+Capture Channel
+    [Documentation]    Take a screenshot of the image without the text on it.
+    [Arguments]    ${name}
+    Mouse Over    data:testid:image-view-header-title
+    Sleep    0.7
+    Execute Javascript    document.querySelectorAll('[data-testid="viewer-cursor-info-bar"]').forEach(bar => bar.style.visibility = 'hidden');
+    Capture Element Screenshot    ${STAGE}    ${TEST_FOLDER}/${name}.png
+    Execute Javascript    document.querySelectorAll('[data-testid="viewer-cursor-info-bar"]').forEach(bar => bar.style.visibility = '');

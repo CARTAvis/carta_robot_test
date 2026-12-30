@@ -17,7 +17,6 @@ ${CO_CHANNEL_WIDTH}    0.005
 # the PV image of the line from (10, 25) to (40, 25). The first pixel is the end of the line
 ${CO_PV}    image[:, 25, 40:9:-1]
 
-${PV_WIDGET}    //*[@data-testid="pv-generator-0-content"]
 ${PV_PREVIEW}    //*[@data-testid="pv-generator-0-pv-preview-0-content"]
 
 *** Test Cases ***
@@ -960,25 +959,10 @@ Open Image With PV Generator
     Drag And Drop    id:PVGeneratorButton    data:testid:region-list-0-header-title
     Wait Until Page Contains Element    ${PV_WIDGET}
 
-Fill PV Input
-    [Arguments]    ${input}    ${value}
-    Fill Input Field    ${input}    ${value}
-
 Select Image Of PV Cut
     [Arguments]    ${label}    ${widget}=0
     Show Widget    pv-generator-${widget}
     Select From List By Label    //*[@data-testid="pv-generator-${widget}-content"]//*[@data-testid="pv-generator-image-dropdown"]    ${label}
-
-Select PV Cut
-    [Arguments]    ${label}    ${widget}=0
-    Show Widget    pv-generator-${widget}
-    Select From List By Label    //*[@data-testid="pv-generator-${widget}-content"]//*[@data-testid="pv-generator-pv-cut-region-dropdown"]    ${label}
-
-Set Average Width
-    [Arguments]    ${width}    ${widget}=0
-    ${input}=    Set Variable    //*[@data-testid="pv-generator-${widget}-content"]//label[starts-with(normalize-space(), "Average width")]/following-sibling::div//input
-    Fill PV Input    ${input}    ${width}
-    Textfield Value Should Be    ${input}    ${width}
 
 Set Spectral Range
     [Arguments]    ${from}    ${to}
@@ -1031,13 +1015,6 @@ Move Line Region
     Set Line Coordinates    @{coordinates}
     Show Widget    pv-generator-0
 
-Generate PV Image
-    [Arguments]    ${expected_name}
-    Show Widget    pv-generator-0
-    Click Element    ${PV_GENERATOR_GENERATE_BUTTON}
-    Wait Until Page Does Not Contain    Generating PV    timeout=30
-    Wait Until Element Contains    ${VIEWER_TAB_TITLE}    ${expected_name}    timeout=10
-
 PV Buttons Should Be
     [Arguments]    ${generate}    ${preview}
     Show Widget    pv-generator-0
@@ -1065,16 +1042,6 @@ Get PV Profile
     ${values}=    Get Profile Of Active Image    ${axis}
     RETURN    ${values}
 
-PV Image Should Be
-    [Documentation]    Compare one row and one column of the active PV image with the ones in "expression". It gives the expected PV
-    ...                image from the pixels in the file.
-    [Arguments]    ${file}    ${expression}    ${x}    ${y}    ${tolerance}=1e-5
-    Create Point Region    ${x}    ${y}
-    ${row}=    Get Expected Values    ${file}    (${expression})[${y}]
-    ${column}=    Get Expected Values    ${file}    (${expression})[:, ${x}]
-    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    X    ${row}    ${tolerance}
-    Wait Until Keyword Succeeds    8s    0.5s    Profile Of Active Image Should Be    Y    ${column}    ${tolerance}
-
 PV Image Should Have Channels 5 To 12
     Generate PV Image    CO_6_5_z20_cube_pv.fits
     PV Image Should Be    ${CO_CUBE}    image[5:13, 25, 40:9:-1]    14    4
@@ -1083,10 +1050,6 @@ PV Image Should Have Channels 5 To 12
 Get PV Header
     ${header}=    Get Header Of Active Image
     RETURN    ${header}
-
-PV Header Should Be
-    [Arguments]    &{expected}
-    Header Of Active Image Should Be    &{expected}
 
 Start PV Preview
     [Documentation]    Start the preview, or update it. A new preview is moved to the render configuration.

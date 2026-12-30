@@ -253,3 +253,44 @@ def uncertainties_should_be_realistic(log, path, components, noise):
             problems.append(f"{name} is {values[index]:.5g} ± {errors[index]:.3g} instead of {truth[index]:.5g} ± {expected[index]:.3g}")
     if problems:
         raise AssertionError("; ".join(problems))
+
+
+def spectral_lines_should_be_least_squares(components, x, path, pixel_x, pixel_y, start, has_fixed_centers=False):
+    """Fit Gaussian lines to the spectrum of a pixel with SciPy, and compare the values and the uncertainties with the ``components``.
+
+    Each component is a dictionary with the names in the tab with the result, such as "FWHM" and "FWHM Error". ``x`` has the spectral value of
+    each channel. ``start`` has the center, the amplitude and the FWHM of each line, in the order of the components."""
+    x, start = np.array(x, dtype=float), np.array(start, dtype=float)
+    spectrum = FitsLibrary._read_hdu(path, 0).squeeze()[:, int(pixel_y), int(pixel_x)].astype(float)
+    is_free = np.tile([not has_fixed_centers, True, True], len(start))
+
+    def get_residuals(free_parameters):
+        parameters = start.ravel().copy()
+        parameters[is_free] = free_parameters
+        return sum(peak * np.exp(-4 * np.log(2) * ((x - center) / fwhm) ** 2) for center, peak, fwhm in parameters.reshape(-1, 3)) - spectrum
+
+    scale = np.tile([1, abs(start[:, 1]).max(), 1], len(start))[is_free]
+    fit = least_squares(get_residuals, start.ravel()[is_free], x_scale=scale, xtol=1e-12, ftol=1e-12, gtol=1e-12)
+    parameters, covariance = start.ravel().copy(), np.zeros((start.size, start.size))
+    parameters[is_free] = fit.x
+    covariance[np.ix_(is_free, is_free)] = np.linalg.inv(fit.jac.T @ fit.jac) * 2 * fit.cost / (len(x) - is_free.sum())
+    if len(components) != len(start):
+        raise AssertionError(f"There are {len(components)} lines instead of {len(start)}")
+    problems = []
+    for index, (component, (center, peak, fwhm)) in enumerate(zip(components, parameters.reshape(-1, 3))):
+        errors = covariance[3 * index : 3 * index + 3, 3 * index : 3 * index + 3]
+        area = math.sqrt(math.pi / (4 * math.log(2)))
+        slopes = np.array([0, area * fwhm, area * peak])
+        expected = {"Center": center, "Amplitude": peak, "FWHM": fwhm, "Integral": area * peak * fwhm}
+        expected.update({"Amplitude Error": math.sqrt(errors[1, 1]), "FWHM Error": math.sqrt(errors[2, 2]), "Integral Error": math.sqrt(slopes @ errors @ slopes)})
+        if not has_fixed_centers:
+            expected["Center Error"] = math.sqrt(errors[0, 0])
+        elif "Center Error" in component:
+            problems.append(f"the center of line {index + 1} is not fixed")
+        for name, value in expected.items():
+            # the fit of CARTA can stop a bit earlier. The values are shown with six decimals
+            actual, uncertainty = component.get(name, math.nan), value if "Error" in name else expected.get(f"{name} Error", 0)
+            if not abs(actual - value) <= 0.01 * uncertainty + 2e-6:
+                problems.append(f"the {name} of line {index + 1} is {actual} instead of {value:.6f}")
+    if problems:
+        raise AssertionError("The result is not the one of a fit with SciPy: " + "; ".join(problems))

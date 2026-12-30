@@ -4,6 +4,7 @@ Documentation     Load multiple images and match them
 ...               calculated from the headers of the image files.
 Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
+Library           ../utilities/PixelLibrary.py
 
 
 *** Variables ***
@@ -1254,6 +1255,79 @@ Spectral Matching Type Native
     [Teardown]    Teardown Matching Test
 
 
+Layers Of Matched Images
+    [Documentation]    Matched images show the contours and the vectors of each other. The buttons in the image list hide the layers of an image in all panels.
+    [Setup]    Setup Generated Image Test
+    # red contours of the first image, green ones of the second image, and blue vectors of the first image
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "colormap": "greys", "contourColor": "#FF0000", "contourThickness": 3, "vectorOverlayColor": "#0000FF"}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Create FITS File    ${TEST_FOLDER}/a.fits    -32    (100 + x) * np.choose(np.indices(x.shape)[0], [1, 0.3, 0.1 + y / 400])    100    80    3    &{SKY_IMAGE_HEADER}
+    ...    CTYPE3='STOKES'    CRVAL3=1.0    CRPIX3=1.0    CDELT3=1.0
+    Create FITS File    ${TEST_FOLDER}/b.fits    -32    100 + y    100    80    &{SKY_IMAGE_HEADER}
+    Load Generated Image    a.fits
+    Show Contours    150
+    Click Element    ${VECTOR_FIELD_RENDERING_DIALOG_BUTTON}
+    Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
+    Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
+    Load Generated Image    b.fits    Append Image    Append
+    Show Contours    140    color=00FF00
+    Click Matching Button    1    XY
+    Mouse Over    css:#image-panel-0-0 .region-stage
+    Click Element    css:#image-panel-0-0 [data-testid="zoom-to-fit-button"]
+    Layers Should Be    0-0    raster    red    green    blue
+    Layers Should Be    1-0    raster    red    green    blue
+    Click Layer Button    0    R
+    Layers Should Be    0-0    red    green    blue
+    Layers Should Be    1-0    raster    red    green    blue
+    Click Layer Button    0    C
+    Layers Should Be    0-0    green    blue
+    Layers Should Be    1-0    raster    green    blue
+    Click Layer Button    0    V
+    Layers Should Be    0-0    green
+    Layers Should Be    1-0    raster    green
+    Click Layer Button    1    C
+    Layers Should Be    0-0
+    Layers Should Be    1-0    raster
+    # show them again
+    FOR    ${index}    ${button}    IN    0    R    0    C    0    V    1    C
+        Click Layer Button    ${index}    ${button}
+    END
+    Layers Should Be    0-0    raster    red    green    blue
+    Layers Should Be    1-0    raster    red    green    blue
+    [Teardown]    Teardown Load Image Test
+
+
+Close Other Images
+    [Documentation]    The image that remains is the new reference, and another image can be matched to it.
+    [Setup]    Setup Generated Image Test
+    FOR    ${name}    IN    a    b    c    d
+        Create FITS File    ${TEST_FOLDER}/${name}.fits    -32    x    100    80    4    &{SKY_IMAGE_HEADER}    CTYPE3='FREQ'    CRVAL3=1E11    CRPIX3=1.0    CDELT3=1E6
+        ...    CUNIT3='Hz'    RESTFRQ=1E11    SPECSYS='LSRK'
+    END
+    Load Generated Image    a.fits
+    Load Generated Image    b.fits    Append Image    Append
+    Load Generated Image    c.fits    Append Image    Append
+    FOR    ${button}    IN    XY    Z    R
+        Click Matching Button    0    ${button}
+    END
+    Matching Should Be    XY=reference,matched,matched    Z=reference,matched,matched    R=reference,matched,matched
+    Open Context Menu    data:testid:image-list-1-matching-xy
+    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="Close other images"]
+    Images Should Be    b.fits    active=b.fits
+    Matching Should Be    XY=reference    Z=reference    R=reference
+    Open Context Menu    data:testid:image-list-0-matching-xy
+    Menu Item Should Be Disabled    Close other images    ${True}
+    Press Keys    None    ESCAPE
+    Load Generated Image    d.fits    Append Image    Append
+    FOR    ${button}    IN    XY    Z    R
+        Click Matching Button    1    ${button}
+    END
+    Matching Should Be    XY=reference,matched    Z=reference,matched    R=reference,matched
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Setup Matching Test
     [Documentation]    The preferences and the workspaces are saved in the home folder, so the tests use their own one for CARTA.
@@ -1263,14 +1337,6 @@ Setup Matching Test
 Teardown Matching Test
     Kill carta_backend And Close Browser
     Remove Private Preferences
-
-Set Matching Reference
-    [Arguments]    ${index}    ${item}
-    Show Widget    layer-list-0
-    Open Context Menu    data:testid:image-list-${index}-matching-xy
-    Click Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
-    # the menu fades out, and it covers the buttons until then
-    Wait Until Page Does Not Contain Element    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
 
 Menu Item Should Be Disabled
     [Arguments]    ${item}    ${expected}
@@ -1394,4 +1460,31 @@ Images Of Time Series Should Be
     FOR    ${index}    ${name}    IN ENUMERATE    @{expected}
         IF    ${index} > 0    Click Element    ${ANIMATOR_NEXT_BUTTON}
         Wait Until Element Contains    css:.animator-sliders .slider-info    ${name}    timeout=3
+    END
+
+Click Layer Button
+    [Arguments]    ${index}    ${button}
+    Show Widget    layer-list-0
+    Click Element    //*[@data-testid="layer-list-0-content"]//*[contains(@class, "bp6-table-cell-row-${index} ")]//a[normalize-space()="${button}" and not(@data-testid)]
+    # the tooltip of the button would cover others
+    Move Mouse Off The Plots
+    Wait Until Page Does Not Contain Element    css:.bp6-tooltip
+
+Layers Should Be
+    [Documentation]    Check the layers that a panel shows. "raster" is the image, and the contours and vectors have different colors.
+    [Arguments]    ${panel}    @{layers}
+    Wait Until Keyword Succeeds    5s    0.5s    Check Layers    ${panel}    ${layers}
+
+Check Layers
+    [Arguments]    ${panel}    ${layers}
+    Move Mouse Off The Plots
+    Capture Element Screenshot    css:#image-panel-${panel} .region-stage    ${TEST_FOLDER}/panel.png
+    FOR    ${layer}    ${color}    IN    raster    30,30,30    red    255,0,0    green    0,255,0    blue    0,0,255
+        ${count}=    Get Number Of Pixels With Color    ${TEST_FOLDER}/panel.png    ${color}    30
+        IF    $count is None    RETURN
+        IF    $layer in $layers
+            Should Be True    ${count} > 100    msg=The panel ${panel} does not show the layer "${layer}"
+        ELSE
+            Should Be True    ${count} < 20    msg=The panel ${panel} shows the layer "${layer}"
+        END
     END

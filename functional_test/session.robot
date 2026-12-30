@@ -7,16 +7,12 @@ Library           ../utilities/RegionLibrary.py
 
 
 *** Variables ***
-${CONFIG}    .carta/config
 ${ALERT}    css:.bp6-alert .bp6-alert-contents
 ${RETRY_BUTTON}    //*[contains(@class, "bp6-alert-footer")]//button[normalize-space()="Retry"]
+${LOG}    //*[@data-testid="log-0-content"]
+${BACKEND_LOG}    ${None}
 ${SNIPPET_DIALOG}    //*[contains(@class, "code-snippet-dialog")]
 ${SAVE_SNIPPET_DIALOG}    //*[contains(@class, "snippet-save-dialog")]
-${LAYOUT_DIALOG}    //*[contains(@class, "layout-dialog")]
-# replace NAME with the text of the item
-${MENU_ITEM}    //a[contains(@class, "bp6-menu-item") and .//*[normalize-space(text())="NAME"]]
-# replace TYPE with the short name of the data type, such as "(XY, XY, Z)"
-${LAYOUT_OF_TYPE}    ${LAYOUT_DIALOG}//tr[td[1][normalize-space()="TYPE"]]
 # the value of a pixel tells its position and its channel
 ${CUBE_VALUES}    1000 * np.indices(x.shape)[0] + x + y / 100
 @{REGIONS}    Rectangle 50 40 21 11 0    Ellipse 30 20 10 5 300
@@ -238,6 +234,221 @@ Layouts For Data Types
     Should Be Equal    ${mapping}    ${{{'XY,XY,Z': 'for_images'}}}
     [Teardown]    Teardown Load Image Test
 
+File And Theme Shortcuts
+    [Documentation]    The keys open the file browser for different files, close the image, change the theme and show the help. They do nothing while the user
+    ...                types in an input field.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    Load Sky Image    other.fits    Append Image    Append
+    FOR    ${key}    ${button}    IN    o    Load (off)    l    Append (off)    s    Save    g    Load catalog (off)
+        Press Keys    None    ALT+${key}
+        Wait Until Page Contains Element    css:.file-browser-dialog
+        File Browser Buttons Should Be    ${button}
+        Click Element    data:testid:file-browser-dialog-header-close-button
+        Wait Until Page Does Not Contain Element    css:.file-browser-dialog
+    END
+    Click Element    ${RENDER_CONFIG_CLIP_MIN_CUBE}
+    Press Keys    None    SHIFT+D    SHIFT+?    ALT+o    ALT+w
+    Sleep    1    reason=wait for dialogs that should not open
+    Page Should Not Contain Element    css:.bp6-dark
+    Page Should Not Contain Element    css:.hotkeys-dialog
+    Page Should Not Contain Element    css:.file-browser-dialog
+    Images Should Be    sky.fits    other.fits    active=other.fits
+    Click Element    data:testid:image-view-header-title
+    Press Keys    None    ALT+w
+    Images Should Be    sky.fits    active=sky.fits
+    Press Keys    None    SHIFT+D
+    Wait Until Page Contains Element    css:.bp6-dark
+    Press Keys    None    SHIFT+D
+    Wait Until Page Does Not Contain Element    css:.bp6-dark
+    Press Keys    None    SHIFT+?
+    Wait Until Element Contains    css:.hotkeys-dialog    Toggle light/dark theme
+    Press Keys    None    ESCAPE
+    Wait Until Page Does Not Contain Element    css:.hotkeys-dialog
+    [Teardown]    Teardown Load Image Test
+
+Log Widget
+    [Documentation]    Check the messages for each level. A click on a tag hides the messages with no other tag, also those that come later.
+    [Setup]    Setup Region Test
+    # the first file gives a warning, since one line is wrong. The second one has no region, which is an error
+    Create Region File    ${TEST_FOLDER}/partly.reg    image    box(51,41,21,11,0)    circle(51,41
+    Create Region File    ${TEST_FOLDER}/wrong.reg    image    box(51,41
+    Import Region File    partly.reg
+    Regions Should Be    Rectangle 50 40 21 11 0
+    Open File Browser    Import Regions
+    Select Files    wrong.reg    wrong.reg
+    Click Element    css:.file-browser-dialog .bp6-dialog-footer a
+    Wait Until Page Contains    Invalid DS9 region syntax: box
+    Click Element    data:testid:file-browser-dialog-header-close-button
+    Wait Until Page Does Not Contain Element    css:.file-browser-dialog
+    Click Element    id:LogWidgetButton
+    # make the widget larger, so that there is space for all tags
+    Drag And Drop By Offset    //*[@data-testid="log-0-content"]/following-sibling::div/div[contains(@style, "se-resize")]    300    150
+    ${warning}=    Set Variable    ${{['import server-sent', 'circle syntax error. Invalid DS9 region syntax: circle', 'warning']}}
+    ${error}=    Set Variable    ${{['import server-sent', 'box syntax error. Invalid DS9 region syntax: box', 'danger']}}
+    ${sky}=    Set Variable    ${{['file', 'Loaded file sky.fits with dimensions 100×80', 'none']}}
+    # the first messages are about the start of CARTA
+    Log Entries Should End With    ${sky}    ${warning}    ${error}
+    Tags Should Be    ast    compute    network    file    import    server-sent
+    Element Should Not Contain    ${LOG}    Current frontend version
+    Select From List By Label    ${LOG}//select    Debug
+    Element Should Contain    ${LOG}    Current frontend version
+    Tags Should Be    version    ast    compute    network    file    import    server-sent
+    Select From List By Label    ${LOG}//select    Warning
+    Log Entries Should Be    ${warning}    ${error}
+    Tags Should Be    import    server-sent
+    Select From List By Label    ${LOG}//select    Error
+    Log Entries Should Be    ${error}
+    Select From List By Label    ${LOG}//select    Critical
+    Element Should Contain    ${LOG}    No log entries
+    Tags Should Be
+    Select From List By Label    ${LOG}//select    Info
+    # hide messages
+    Click Tag    file
+    Click Tag    import
+    Element Should Not Contain    ${LOG}    Loaded file sky.fits
+    Log Entries Should End With    ${warning}    ${error}
+    Click Tag    server-sent
+    Element Should Not Contain    ${LOG}    Invalid DS9 region syntax
+    Tags Should Be    ast    compute    network    file (off)    import (off)    server-sent (off)
+    Load Sky Image    other.fits
+    Element Should Not Contain    ${LOG}    Loaded file
+    Click Tag    file
+    ${other}=    Set Variable    ${{['file', 'Loaded file other.fits with dimensions 100×80', 'none']}}
+    Log Entries Should End With    ${sky}    ${other}
+    # remove all messages
+    Click Element    ${LOG}//button[.//*[@data-icon="trash"]]
+    Element Should Contain    ${LOG}    No log entries
+    Tags Should Be
+    Load Generated Image    sky.fits
+    Log Entries Should Be    ${sky}
+    [Teardown]    Teardown Load Image Test
+
+Top-Level Folder
+    [Documentation]    CARTA does not open a folder or an image outside of the top-level folder: with the path in the file browser, with the URL, or with image
+    ...                arithmetic.
+    [Setup]    Setup Generated Image Test
+    Create Directory    ${TEST_FOLDER}/top/start
+    Create FITS File    ${TEST_FOLDER}/outside.fits    -32    x    100    80
+    Create FITS File    ${TEST_FOLDER}/top/upper.fits    -32    1 + y    100    80
+    Create FITS File    ${TEST_FOLDER}/top/start/inside.fits    -32    x    100    80
+    Restart Backend    ${{$CARTA_PROCESS.replace($INITIAL_IMAGE_FOLDER, $TEST_FOLDER + '/top/start')}} --top_level_folder ${TEST_FOLDER}/top
+    Open URL    ${LOGIN URL}
+    Wait Until Element Contains    ${FILE_LIST}    inside.fits
+    FOR    ${folder}    IN    ..    start/../..    ${TEST_FOLDER}    /etc
+        Go To Folder In File Browser    ${folder}
+        Wait Until Page Contains    Error loading file list for directory ${folder}
+        Element Should Contain    ${FILE_LIST}    inside.fits
+        Element Should Not Contain    css:.file-browser-dialog    outside.fits
+    END
+    Go To Folder In File Browser    /
+    Wait Until Element Contains    ${FILE_LIST}    upper.fits
+    Element Should Contain    ${FILE_LIST}    start
+    Element Should Not Contain    ${FILE_LIST}    outside.fits
+    # the paths in the URL are relative to the top-level folder
+    FOR    ${query}    ${message}    IN
+    ...    file\=../outside.fits    Forbidden path.
+    ...    folder\=..&file\=outside.fits    Forbidden path.
+    ...    folder\=start&file\=../../outside.fits    Forbidden path.
+    ...    file\=${TEST_FOLDER}/outside.fits    Directory ${TEST_FOLDER} does not exist.
+        Open URL    ${LOGIN URL}/?${query}
+        Alert Should Be    Error loading file: ${message}
+        Element Text Should Be    ${VIEWER_TAB_TITLE}    No image loaded
+    END
+    Open URL    ${LOGIN URL}/?folder=start&file=../upper.fits
+    Images Should Be    upper.fits    active=upper.fits
+    Open File Browser    Append Image
+    Go To Folder In File Browser    /start
+    Switch To Image Arithmetic
+    FOR    ${name}    IN    ../../outside.fits    ${TEST_FOLDER}/outside.fits
+        Clear Input Field    ${ARITHMETIC_INPUT}
+        Input Text    ${ARITHMETIC_INPUT}    "inside.fits"+"${name}"
+        Click Element    //a[normalize-space()="Append expression"]
+        Alert Should Be    Image expression cannot use ${name}: names must be inside the top-level folder.
+    END
+    Clear Input Field    ${ARITHMETIC_INPUT}
+    Input Text    ${ARITHMETIC_INPUT}    "inside.fits"*"../upper.fits"
+    Click File Browser Button    Append expression
+    Images Should Be    upper.fits    "inside.fits"*"../upper.fits"    active="inside.fits"*"../upper.fits"
+    Cursor Values Should Be    a * b    folder=${TEST_FOLDER}/top    a=start/inside.fits    b=upper.fits
+    [Teardown]    Teardown Load Image Test
+
+Images Opened At Start
+    [Documentation]    The backend prints an address that opens the files of its command line, or a folder in the file browser.
+    [Setup]    Setup Generated Image Test
+    Create Directory    ${TEST_FOLDER}/folder one
+    Create FITS File    ${TEST_FOLDER}/a.fits    -32    x    100    80
+    Create FITS File    ${TEST_FOLDER}/b.fits    -32    y    100    80
+    Create FITS File    ${TEST_FOLDER}/folder one/c + d.fits    -32    x + y    100    80
+    ${command}=    Set Variable    ${CARTA_PROCESS}
+    FOR    ${paths}    IN    ${{['a.fits']}}    ${{['a.fits', 'b.fits']}}    ${{['folder one/c + d.fits', 'b.fits']}}    ${{['folder one']}}    ${{['missing.fits']}}
+        ${arguments}=    Evaluate    shlex.join(map(($TEST_FOLDER + "/{}").format, $paths))    modules=shlex
+        Restart Backend    ${{$command.replace($INITIAL_IMAGE_FOLDER, $arguments)}}
+        ${log}=    Get File    ${BACKEND_LOG}
+        ${query}=    Evaluate    re.search(r'CARTA is accessible at http://[^/]+(/\\S*)', $log)[1]    modules=re
+        Open URL    ${LOGIN URL}${query}
+        IF    $paths[0].endswith('.fits') and $paths[0] != 'missing.fits'
+            ${names}=    Evaluate    [os.path.basename(path) for path in $paths]    modules=os
+            Images Should Be    @{names}    active=${names}[-1]
+            Page Should Not Contain Element    css:.file-browser-dialog
+        ELSE
+            Wait Until Page Contains    No file selected.    timeout=20
+            Element Text Should Be    ${VIEWER_TAB_TITLE}    No image loaded
+            IF    $paths[0] == 'folder one'    Element Should Contain    ${FILE_LIST}    c + d.fits
+        END
+    END
+    [Teardown]    Teardown Load Image Test
+
+Configuration File And Timeouts
+    [Documentation]    The backend reads options from a file in the home folder. The command line has priority. It stops if no browser is connected for a time, and
+    ...                closes the connection of a browser that is not used.
+    [Setup]    Setup Generated Image Test
+    ${command}=    Set Variable    ${CARTA_PROCESS}
+    Set Backend Configuration    {"port": [1], "omp_threads": 99, "read_only_mode": true, "exit_timeout": 3, "verbosity": "many"}
+    Restart Backend    ${command}
+    ${log}=    Get File    ${BACKEND_LOG}
+    Should Contain    ${log}    These options had invalid values, and will be ignored: verbosity
+    Should Contain    ${log}    Listening on port ${CARTA_PORT}
+    Should Contain    ${log}    and ${N_OMP_THREADS} OpenMP worker threads
+    Backend Should Refuse    PUT    preferences    {"theme": "dark"}
+    Open URL    ${LOGIN URL}
+    Wait Until Page Contains    No file selected.    timeout=20
+    Sleep    4    reason=the backend should not stop while the browser is connected
+    Process Should Be Running    handle=carta
+    Go To    about:blank
+    # Chrome can keep the connection of a page that it can go back to
+    Close Browser
+    Backend Should Stop    1    6
+    # without the file
+    Restart Backend    ${command} --no_user_config
+    ${config}=    Evaluate    urllib.request.urlopen($LOGIN_URL + '/config', timeout=5).read().decode()    modules=urllib.request
+    Should Not Contain    ${config}    readOnly
+    # no browser is connected after the start
+    Set Backend Configuration    {"initial_timeout": 4}
+    Restart Backend    ${command}
+    Backend Should Stop    2    7
+    Restart Backend    ${command} --initial_timeout 60
+    Sleep    6    reason=the backend would stop with the time in the file
+    Process Should Be Running    handle=carta
+    [Teardown]    Teardown Load Image Test
+
+Unused Connection
+    [Documentation]    The backend closes the connection if the user does nothing for the time "idle_timeout". The page asks to connect again.
+    [Setup]    Run Keywords    Add Option Of Backend    --idle_timeout 8    AND    Setup Generated Image Test
+    Load Sky Image
+    # the time starts again with each action. The backend checks it every 5 seconds
+    FOR    ${index}    IN RANGE    7
+        Hover Over Image    ${{10 * ${index}}}    20
+        Sleep    2
+    END
+    Page Should Not Contain Element    ${ALERT}
+    Wait Until Element Contains    ${ALERT}    You have been disconnected from the server.    timeout=20
+    Process Should Be Running    handle=carta
+    Click Element    ${RETRY_BUTTON}
+    Wait Until Page Does Not Contain Element    ${ALERT}
+    Images Should Be    sky.fits    active=sky.fits
+    [Teardown]    Teardown Load Image Test
+
 
 *** Keywords ***
 Create Cube
@@ -282,8 +493,61 @@ Add Option Of Backend
     Skip If    '${PACKAGE_TESTING}' != 'False'    The backend is started manually, so its options are fixed.
     Set Test Variable    ${CARTA_PROCESS}    ${CARTA_PROCESS} ${option}
 
+Restart Backend
+    [Documentation]    Start the backend with another command. The variable BACKEND_LOG has the path of a file with its messages.
+    [Arguments]    ${command}
+    Terminate carta_backend
+    Set Test Variable    ${BACKEND_LOG}    ${TEST_FOLDER}/log.txt
+    Set Test Variable    ${CARTA_PROCESS}    ${command} > '${BACKEND_LOG}'
+    Run carta_backend
+    Wait Until Backend Is Ready
+
 Wait Until Backend Is Ready
     Wait Until Keyword Succeeds    20s    0.3s    Evaluate    urllib.request.urlopen($LOGIN_URL + '/config', timeout=5).read()    modules=urllib.request
+
+Set Backend Configuration
+    [Arguments]    ${text}
+    Create File    ${PRIVATE_HOME}/.carta/backend.json    ${text}
+
+Backend Should Stop
+    [Documentation]    The backend should stop itself after a time in this range, in seconds.
+    [Arguments]    ${min}    ${max}
+    ${start}=    Evaluate    time.monotonic()    modules=time
+    ${result}=    Wait For Process    handle=carta    timeout=${{${max} + 5}}s
+    ${time}=    Evaluate    time.monotonic() - $start    modules=time
+    Should Not Be Equal    ${result}    ${None}    msg=The backend did not stop
+    Should Be True    ${min} <= ${time} <= ${max}    msg=The backend stopped after ${time} seconds
+
+Get Log Entries
+    [Documentation]    Return the tags, the message and the color of each entry in the log widget.
+    ${entries}=    Execute Javascript
+    ...    return [...document.querySelectorAll('[data-testid="log-0-content"] .log-entry-list > div:has(code)')].map(entry => {
+    ...        const tags = [...entry.querySelectorAll('.bp6-tag')];
+    ...        const color = (tags[0].className.match(/intent-([a-z]+)/) || [null, 'none'])[1];
+    ...        return [tags.map(tag => tag.innerText).join(' '), entry.querySelector('code').innerText, color];
+    ...    });
+    RETURN    ${entries}
+
+Log Entries Should Be
+    [Arguments]    @{expected}
+    ${entries}=    Get Log Entries
+    Should Be Equal    ${entries}    ${expected}
+
+Log Entries Should End With
+    [Arguments]    @{expected}
+    ${entries}=    Get Log Entries
+    Should Be Equal    ${{$entries[-len($expected):]}}    ${expected}
+
+Tags Should Be
+    [Documentation]    Check the tags below the log in any order. "(off)" follows a hidden tag.
+    [Arguments]    @{expected}
+    ${tags}=    Execute Javascript
+    ...    return [...document.querySelectorAll('[data-testid="log-0-content"] .tag-list .bp6-tag')].map(tag => tag.innerText + (tag.classList.contains('tag-hidden') ? ' (off)' : ''));
+    Should Be Equal    ${{sorted($tags)}}    ${{sorted($expected)}}
+
+Click Tag
+    [Arguments]    ${tag}
+    Click Element    ${LOG}//*[contains(@class, "tag-list")]//*[contains(@class, "bp6-tag") and normalize-space()="${tag}"]
 
 Get Files On Server
     [Documentation]    Return the text of the files that CARTA keeps for the user, and the files in the folder of the images. The log is left out.
@@ -324,47 +588,3 @@ Execute Button Should Be Disabled
     [Arguments]    ${expected}
     ${class}=    Get Element Attribute    ${SNIPPET_DIALOG}//a[normalize-space()="Execute"]    class
     Should Be Equal    ${{'bp6-disabled' in $class.split()}}    ${expected}
-
-Open Layout Dialog
-    Click Element    //*[normalize-space(text())='View']
-    Click Element    ${MENU_ITEM.replace('NAME', 'Layout')}
-    Wait Until Page Contains Element    ${LAYOUT_DIALOG}
-
-Save Layout
-    [Documentation]    The dialog stays open. A dynamic layout is used for all images with the axes of the active one.
-    [Arguments]    ${name}    ${is_dynamic}=${False}
-    Open Layout Dialog
-    Input Text    //input[@placeholder="New layout name"]    ${name}
-    IF    ${is_dynamic}    Click Element    ${LAYOUT_DIALOG}//label[contains(@class, "bp6-switch")]
-    Click Element    ${LAYOUT_DIALOG}//a[normalize-space()="Save"]
-
-Apply Layout
-    [Arguments]    ${name}
-    Open Layout Dialog
-    ${row}=    Set Variable    ${LAYOUT_DIALOG}//tr[td[1][normalize-space()="${name}"]]
-    Mouse Over    ${row}
-    Click Element    ${row}//a[normalize-space()="Apply"]
-    Click Element    data:testid:layout-dialog-header-close-button
-    Sleep    0.5
-
-Turn On Preference
-    [Documentation]    Click a switch that is off in the preference dialog.
-    [Arguments]    ${tab}    ${label}
-    Click Element    data:testid:preference-dialog-button
-    Click Element    //*[@data-testid="preference-dialog"]//*[@role="tab" and normalize-space()="${tab}"]
-    ${field}=    Set Variable    //*[@data-testid="preference-dialog"]//*[contains(@class, "bp6-form-group")][label[normalize-space()="${label}"]]
-    Checkbox Should Not Be Selected    ${field}//input
-    Click Element    ${field}//*[contains(@class, "bp6-control-indicator")]
-    Checkbox Should Be Selected    ${field}//input
-    Click Element    data:testid:preference-dialog-header-close-button
-
-Widgets Should Be
-    [Documentation]    Check how many widgets of the types there are.
-    [Arguments]    &{expected}
-    FOR    ${type}    ${number}    IN    &{expected}
-        Wait Until Keyword Succeeds    5s    0.2s    Page Should Contain Element    css:[data-testid^="${type}-"][data-testid$="-header-title"]    limit=${number}
-    END
-
-Get Layouts Of Types
-    ${preferences}=    Evaluate    json.load(open($PRIVATE_HOME + '/${CONFIG}/preferences.json'))    modules=json
-    RETURN    ${preferences}[dynamicLayout]

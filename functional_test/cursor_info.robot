@@ -4,6 +4,7 @@ Resource          ../resource.robot
 
 Library    ../utilities/FitsLibrary.py
 Library    ../utilities/ConversionLibrary.py
+Library    ../utilities/PixelLibrary.py
 
 *** Variables ***
 ${MAGIC_INDEX}    17
@@ -423,6 +424,48 @@ Frozen Cursor
     [Teardown]    Teardown Load Image Test
 
 
+Mirrored Cursor
+    [Documentation]    The key "g" shows a marker at the same place of the sky in all matched images. The second image has smaller pixels and is rotated. The third
+    ...                one is not matched, so it only has a marker while it is the active image.
+    [Setup]    Setup Generated Image Test
+    # black images
+    Create Test Image    a.fits    0 * x
+    Create Test Image    b.fits    0 * x    CDELT1=-0.0000694444444445    CDELT2=0.0000694444444445    PC1_1=0.866025403784    PC1_2=-0.5    PC2_1=0.5    PC2_2=0.866025403784
+    Create Test Image    c.fits    0 * x    CRVAL2=80.0
+    Load Images Of Test    a.fits    b.fits    c.fits
+    Select Image In List    0
+    Click Matching Button    1    XY
+    Hover Over Image    60    -40    css:#image-panel-0-0 .region-stage
+    FOR    ${panel}    IN    0-0    1-0    0-1
+        Marker Should Be    ${panel}    ${None}
+    END
+    Press Keys    None    g
+    # the toolbar covers the lower part of a panel
+    FOR    ${mouse}    ${x}    ${y}    IN    0-0    60    -40    1-0    0    -12
+        Hover Over Image    ${x}    ${y}    css:#image-panel-${mouse} .region-stage
+        Marker Should Be    0-0    ${{(${x}, ${y})}}
+        Marker Should Be    1-0    ${{(${x}, ${y})}}
+        Marker Should Be    0-1    ${None}
+    END
+    # the marker of a frozen cursor is white, and it stays at its place
+    Press Keys    None    f
+    Hover Over Image    40    10    css:#image-panel-0-0 .region-stage
+    FOR    ${panel}    IN    0-0    1-0
+        Marker Should Be    ${panel}    ${None}
+        Marker Should Be    ${panel}    ${{(0, -12)}}    color=255,255,255
+    END
+    Press Keys    None    f
+    # the active image has a marker, also if it is not matched
+    Select Image In List    2
+    Hover Over Image    20    -30    css:#image-panel-0-1 .region-stage
+    Marker Should Be    0-1    ${{(20, -30)}}
+    Press Keys    None    g
+    FOR    ${panel}    IN    0-0    1-0    0-1
+        Marker Should Be    ${panel}    ${None}
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 Rows Follow Image List
     [Documentation]    Change the order of the images, add a color blended image, and close the images. The row of the active image is bold.
     [Setup]    Setup Generated Image Test
@@ -544,6 +587,45 @@ Polarization On Inactive Images
     [Teardown]    Teardown Load Image Test
 
 
+Sky Axes In Arcsec
+    [Documentation]    The unit of the sky axes can be arcsec, as in images of the Sun, which have helioprojective coordinates. The coordinates, the beam area and the
+    ...                flux density must be the same as for a header in degrees. This test fails because of an issue of CARTA: the unit is ignored, so that
+    ...                arcsec are used as degrees.
+    [Setup]    Setup Generated Image Test
+    # the center of the Sun is at the pixel 60, 50, and a pixel has 2.5 arcsec. The other image has pixels of 0.5 arcsec
+    @{images}=    Evaluate    [('solar', 'HPLN-TAN', 'HPLT-TAN', 0.0, 0.0, 2.5, 2.5), ('sky', 'RA---SIN', 'DEC--SIN', 150.0, 40.0, -0.5, 0.5)]
+    FOR    ${name}    ${x_type}    ${y_type}    ${x_center}    ${y_center}    ${width}    ${height}    IN    @{{[value for image in $images for value in image]}}
+        # FITS has the beam always in degrees
+        &{cards}=    Create Dictionary    CTYPE1='${x_type}'    CTYPE2='${y_type}'    BMAJ=${{abs($width) * 6 / 3600}}    BMIN=${{abs($width) * 4 / 3600}}    BPA=0.0
+        Create Test Image    ${name}_deg.fits    x + 1000.0 * y    &{cards}    CRVAL1=${x_center}    CRVAL2=${y_center}
+        ...    CDELT1=${{$width / 3600}}    CDELT2=${{$height / 3600}}
+        Create Test Image    ${name}_arcsec.fits    x + 1000.0 * y    &{cards}    CRVAL1=${{$x_center * 3600}}    CRVAL2=${{$y_center * 3600}}    CDELT1=${width}
+        ...    CDELT2=${height}    CUNIT1='arcsec'    CUNIT2='arcsec'
+        Load Generated Image    ${name}_deg.fits
+        IF    $name == 'solar'    Open Cursor Info
+        Hover Over Pixel    33    71
+        ${x}    ${y}=    Get Cursor Position    0
+        Values Should Match    ${{[$x, $y]}}    ${{[33, 71]}}    0.4
+        ${world}=    Get Cell    0    world
+        ${sky}=    Get Coordinates At Position    ${TEST_FOLDER}/${name}_deg.fits    ${x}    ${y}
+        IF    $name == 'solar'
+            # the text in degrees has three decimal places for 359.981
+            Sky Coordinates Should Be Close    @{world.split()}    ${sky}    2
+        ELSE
+            Sky Coordinates Should Be Close    @{world.split()}    ${sky}    0.3
+        END
+        Load Generated Image    ${name}_arcsec.fits
+        Hover Over Pixel    33    71
+        Run Keyword And Continue On Failure    Row Should Be    0    world=${world}
+        Click Element    id:StatisticsWidgetButton
+        ${area}=    Evaluate    math.pi / 4 / math.log(2) * 24    modules=math
+        @{expected}=    Get Statistics Of Pixels    a    Jy/beam    flux_factor=${{1 / $area}}    a=${TEST_FOLDER}/${name}_arcsec.fits
+        Run Keyword And Continue On Failure    Statistics Should Be    BeamAreaPixels=${{f'{$area:.12e}'}} pixel(s)    @{expected}    tolerance=1e-6
+        Click Element    data:testid:stats-0-header-close-button
+    END
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Create Test Image
     [Documentation]    The image has 120 x 100 pixels. The names in the header replace the ones of SKY_HEADER.
@@ -592,6 +674,29 @@ Get Cell
     [Arguments]    ${row}    ${column}
     ${text}=    Get Text    data:testid:simple-table-${row}-${{$COLUMNS.index($column)}}
     RETURN    ${{' '.join($text.split())}}
+
+Marker Should Be
+    [Documentation]    Check the place of the marker, as an offset from the center of the panel in screen pixels. The marker is a cross with a size of about 24 pixels.
+    [Arguments]    ${panel}    ${offset}    ${color}=255,255,0
+    ${stage}=    Set Variable    css:#image-panel-${panel} .region-stage
+    ${image}=    Set Variable    ${TEST_FOLDER}/panel.png
+    Sleep    0.3
+    Capture Element Screenshot    ${stage}    ${image}
+    IF    $offset is None
+        ${count}=    Get Number Of Pixels With Color    ${image}    ${color}    20
+        Should Be True    $count is None or $count == 0    msg=There is a marker in the panel ${panel}
+    ELSE
+        ${width}    ${height}=    Get Element Size    ${stage}
+        ${x}=    Evaluate    ${width} / 2 + ${offset}[0]
+        ${y}=    Evaluate    ${height} / 2 + ${offset}[1]
+        ${region}=    Evaluate    ','.join(str(round(value)) for value in (${x} - 20, ${y} - 20, ${x} + 20, ${y} + 20))
+        ${bounds}=    Get Bounds Of Color    ${image}    ${color}    ${region}
+        # the marker is rotated with the image
+        IF    $bounds
+            Values Should Match    ${{[($bounds[0] + $bounds[2]) / 2, ($bounds[1] + $bounds[3]) / 2]}}    ${{[${x}, ${y}]}}    2
+            Values Should Match    ${{[$bounds[2] - $bounds[0], $bounds[3] - $bounds[1]]}}    ${{[24, 24]}}    4
+        END
+    END
 
 Row Should Be
     [Documentation]    Compare the texts of cells. The arguments are the names in COLUMNS.

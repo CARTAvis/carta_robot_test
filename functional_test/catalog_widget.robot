@@ -5,6 +5,7 @@ Resource          ../resource.robot
 Library           ../utilities/FitsLibrary.py
 Library           ../utilities/PixelLibrary.py
 Library           ../utilities/CatalogLibrary.py
+Library           ../utilities/RegionLibrary.py
 
 *** Variables ***
 ${MAGIC_INDEX}    17
@@ -20,6 +21,11 @@ ${HISTOGRAM_PLOT}    data:testid:catalog-histogram-plot
 # colors of the points and the bars
 ${POINT_COLOR}    33,93,176
 ${BAR_COLOR}    33,93,176
+# the bars that are not selected, if others are
+${UNSELECTED_BAR_COLOR}    140,169,211
+
+# the components of an ASKAP image of the Galactic plane
+${SELAVY_CATALOG}    selavy-image.i.GASKAP_GP_OH_A.SB23442.cont.restored.conv.components.xml
 
 *** Test Cases ***
 Catalog Filtering And Sorting
@@ -1056,6 +1062,171 @@ Text Filter After Filter Without Matches
     Filtered Column Should Be    name    ${{$names[10:20]}}    40
     [Teardown]    Teardown Load Image Test
 
+Selected Sources Only
+    [Documentation]    The switch "Selected only" hides the other sources in the table and on the image. It works together with a filter and a sorted column, and
+    ...                it follows a new selection.
+    [Setup]    Setup Generated Image Test
+    Load Sky Image
+    ${values}=    Evaluate    [(7 * index) % 40 for index in range(40)]
+    Load Sky Catalog    plot.vot    ${GRID}    ${{['value double', 'name char']}}    ${{[(value, f'Source {value}') for value in $values]}}
+    Dock Catalog Widget
+    Enter Column Filter    value    >=10
+    Click Element    ${CATALOG_WIDGET_FILTER_BUTTON}
+    Click Column Header    value
+    Click Column Header    value
+    Filtered Column Should Be    value    ${{list(range(39, 9, -1))}}    40
+    Plot Catalog
+    Select In Dropdown    catalog-rendering-type-dropdown    Histogram
+    Select In Dropdown    catalog-rendering-column-x-dropdown    value
+    Plot Catalog
+    Wait Until Page Contains Element    ${HISTOGRAM_PLOT}
+    Select In Dropdown    catalog-plot-widget-stat-dropdown    value
+    Fill Input Field    data:testid:catalog-plot-widget-bin-input    3
+    Click Element    css:[data-testid="catalog-plot-selected-only-switch"] + *
+    # there is no selection yet
+    Catalog Info Should Be    Showing 1 to 30 of 30 filtered entries. Total 40 entries
+    # the bars have the values from 10 to 19, from 20 to 29, and from 30 to 39
+    FOR    ${bar}    ${first}    ${color}    IN    1    20    ${BAR_COLOR}    0    10    ${UNSELECTED_BAR_COLOR}
+        ${selected}=    Evaluate    [float(value) for value in range(${first} + 9, ${first} - 1, -1)]
+        Hover Over Bin    ${bar}    3    ${color}
+        Click Element At Mouse
+        Catalog Info Should Be    Showing 1 to 10 of 30 filtered entries. Total 40 entries
+        Catalog Column Should Be    value    @{selected}[:8]
+        Catalog Column Should Be    name    @{{[f'Source {value:.0f}' for value in $selected[:8]]}}
+        ${statistics}=    Get Column Statistics    ${selected}
+        Wait Until Element Contains    data:testid:catalog-plot-info    value - ${statistics}
+    END
+    Close Catalog Plot
+    ${positions}=    Evaluate    [position for position, value in zip($GRID, $values) if value in $selected]
+    Sources Should Be At    ${{[]}}    minimum_size=7
+    Sources Should Be At    ${positions}    color=${SELECTED_SOURCE_COLOR}
+    # show the others again. The selection stays
+    Plot Catalog
+    Click Element    css:[data-testid="catalog-plot-selected-only-switch"] + *
+    Catalog Info Should Be    Showing 1 to 30 of 30 filtered entries. Total 40 entries
+    Close Catalog Plot
+    Sources Should Be At    ${positions}    color=${SELECTED_SOURCE_COLOR}
+    Sources Should Be At    ${{[position for position, value in zip($GRID, $values) if value >= 20]}}    minimum_size=7
+    [Teardown]    Teardown Load Image Test
+
+Catalogs Of Source Finders
+    [Documentation]    The catalogs of Selavy, which ASKAP uses, and of SoFiA have the positions in several columns. The columns are found by their names, so the
+    ...                sources can be plotted directly. The first catalog has 3180 radio sources of an ASKAP image.
+    [Setup]    Setup Generated Image Test
+    # a field with six elongated sources in pixels of 1 arcsec
+    Load Sky Image    RADESYS='FK5'    CRVAL1=250.3058    CRVAL2=-46.1879    CDELT1=${{-1 / 3600}}    CDELT2=${{1 / 3600}}
+    Open File Browser    Import Catalog
+    Go To Folder In File Browser    ${ASKAP_FOLDER}
+    Select Files    components    ${SELAVY_CATALOG}
+    Click File Browser Button    Load catalog
+    Wait Until Element Contains    ${CATALOG_TITLE}    ${SELAVY_CATALOG}
+    Catalog Info Should Be    Showing 1 to 50 of total 3180 entries
+    Element Text Should Be    data:testid:catalog-system-dropdown    FK5
+    ${sources}=    Read VOTable    ${ASKAP_FOLDER}/${SELAVY_CATALOG}    ra_deg_cont    dec_deg_cont    maj_axis    min_axis    pos_ang
+    ${positions}=    Create List
+    ${ellipses}=    Create List
+    FOR    ${source}    IN    @{{[row for row in $sources if abs(row[0] - 250.3058) < 0.0195 and abs(row[1] + 46.1879) < 0.0105]}}
+        ${position}=    Get Position At Coordinates    ${TEST_FOLDER}/sky.fits    ${source}[0]    ${source}[1]
+        Append To List    ${positions}    ${position}
+        Append To List    ${ellipses}    ${source}[2:]
+    END
+    Length Should Be    ${positions}    6
+    Dock Catalog Widget
+    Plot Catalog
+    # the text in hours has a precision of 1.5 arcsec
+    ${column}=    Get Text    data:testid:catalog-rendering-column-x-dropdown
+    Should Match Regexp    ${column}    ^ra_(deg|hms)_cont$
+    ${zoom}=    Get Screen Positions    ${positions}
+    Sources Should Be At    ${positions}    tolerance=${{1.5 + 1.1 * $zoom[1]}}
+    Select In Dropdown    catalog-rendering-column-x-dropdown    ra_deg_cont
+    Select In Dropdown    catalog-rendering-column-y-dropdown    dec_deg_cont
+    Plot Catalog
+    Sources Should Be At    ${positions}
+    # the size and the orientation of the fitted sources. Only the columns that are displayed can be used
+    Display Columns    14    15    16
+    Open Marker Settings    size
+    Click Element    ${SETTINGS_PANEL}//a[normalize-space()="Angular size"]
+    Fill Input Field    data:testid:catalog-settings-thickness-input    4
+    Select In Long Dropdown    data:testid:catalog-settings-major-size-column-dropdown    maj_axis
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-ellipse-lined
+    Select In Long Dropdown    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="Minor"]]//button    min_axis
+    Click Element    data:testid:catalog-settings-orientation-tab-title
+    Select In Long Dropdown    data:testid:catalog-settings-orientation-column-dropdown    pos_ang
+    Close Marker Settings
+    Markers Should Be Ellipses    ${ellipses}    ${positions}    pixel=1
+    Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
+    # SoFiA 2 also has the positions in pixels and the ones of the peaks, and it does not write the coordinate system
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${WIDE_GRID}
+    @{fields}=    Create List    name char    id int    x double pix    y double pix    z double pix    x_min int pix    x_max int pix    n_pix int    f_sum double Jy/beam*Hz
+    ...    rel double    rms double Jy/beam    w20 double Hz    w50 double Hz    ell_maj double pix    ell_min double pix    ell_pa double deg    kin_pa double deg
+    ...    ra double deg    dec double deg    freq double Hz    x_peak int pix    y_peak int pix    z_peak int pix    ra_peak double deg    dec_peak double deg    freq_peak double Hz
+    ${rows}=    Evaluate    [[f'SoFiA J{i}', i, x, y, 5, x - 3, x + 3, 90, 2.5, 1, 0.1, 2e5, 1e5, 6, 4, 30, 200, ra, dec, 1.42e9, x + 2, y + 2, 5, ra + 0.001, dec + 0.001, 1.42e9] for i, ((x, y), (ra, dec)) in enumerate(zip($WIDE_GRID, $sky))]
+    Create VOTable    ${TEST_FOLDER}/sofia_cat.xml    ${fields}    ${rows}    ${EMPTY}
+    Open File Browser    Import Catalog
+    Go To Folder In File Browser    ${TEST_FOLDER}
+    Select Files    sofia_cat    sofia_cat.xml
+    Click File Browser Button    Load catalog
+    Wait Until Element Contains    ${CATALOG_TITLE}    sofia_cat.xml
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    ra
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    dec
+    Plot Catalog
+    Sources Should Be At    ${WIDE_GRID}
+    [Teardown]    Teardown Load Image Test
+
+Catalog And Regions Of PyBDSF
+    [Documentation]    PyBDSF, the source finder of many surveys with MeerKAT, writes a FITS table with the sizes in degrees, and a DS9 file with an ellipse for each
+    ...                source. Both must show the sources at the same places with the right sizes and position angles.
+    [Setup]    Setup Region Test    RADESYS='FK5'
+    # major axis, minor axis and position angle in arcsec and degrees. The DS9 file has a point for the first source
+    ${ellipses}=    Create List    ${{(48, 48, 0)}}    ${{(60, 30, 0)}}    ${{(60, 30, 90)}}    ${{(60, 24, 30)}}    ${{(54, 27, 120)}}    ${{(36, 18, 45)}}
+    ${sky}=    Get Sky Positions    ${TEST_FOLDER}/sky.fits    ${WIDE_GRID}
+    # the DS9 file has the full axes, and the angle from the x axis
+    ${lines}=    Evaluate    [f'ellipse({ra},{dec},{major}",{minor}",{angle + 90.0}) # text={{image_i{i}_s{i}_g{i}}}' for i, ((ra, dec), (major, minor, angle)) in enumerate(zip($sky, $ellipses))]
+    ${point}=    Evaluate    f'point({$sky[0][0]},{$sky[0][1]}) # point=cross width=2 text={{image_i0_s0_g0}}'
+    ${header}=    Set Variable    global color=green font="helvetica 10 normal" select=1 highlite=1 edit=1 move=1 delete=1 include=1 fixed=0 source
+    Create File    ${TEST_FOLDER}/image.pybdsf.srl.reg    ${{'\n'.join(['# Region file format: DS9 version 4.0', $header, 'fk5', $point, *$lines[1:], ''])}}
+    Import Region File    image.pybdsf.srl.reg
+    ${expected}=    Evaluate    ['Point 20 20 0'] + [f'Ellipse {x} {y} {major / 3.6:.4f} {minor / 3.6:.4f} {angle}' for (x, y), (major, minor, angle) in list(zip($WIDE_GRID, $ellipses))[1:]]
+    Regions Should Be    @{expected}
+    Region Names Should Be    @{{[f'image_i{i}_s{i}_g{i}' for i in range(6)]}}
+    # start again with the default layout, which has space for the catalog
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    Set Test Variable    ${IS_FOLDER_OPEN}    ${False}
+    Load Generated Image    sky.fits
+    # the table with the columns of PyBDSF, which has the peaks at other positions
+    @{fields}=    Create List    Source_id int    Isl_id int    RA double deg    E_RA double deg    DEC double deg    E_DEC double deg    Total_flux double Jy
+    ...    E_Total_flux double Jy    Peak_flux double Jy/beam    E_Peak_flux double Jy/beam    RA_max double deg    E_RA_max double deg    DEC_max double deg    E_DEC_max double deg
+    ...    Maj double deg    E_Maj double deg    Min double deg    E_Min double deg    PA double deg    E_PA double deg    DC_Maj double deg    DC_Min double deg    DC_PA double deg
+    ...    Isl_rms double Jy/beam    S_Code char
+    ${rows}=    Evaluate    [[i, i, ra, 1e-5, dec, 1e-5, 0.02, 1e-4, 0.01, 1e-4, ra + 0.004, 1e-5, dec + 0.004, 1e-5, major / 3600, 1e-5, minor / 3600, 1e-5, angle, 1.0, 0.0, 0.0, 0.0, 2e-5, 'S'] for i, ((ra, dec), (major, minor, angle)) in enumerate(zip($sky, $ellipses))]
+    Create FITS Table    ${TEST_FOLDER}/image.pybdsf.srl.fits    ${fields}    ${rows}
+    Load Generated Catalog    image.pybdsf.srl.fits
+    Dock Catalog Widget
+    Element Text Should Be    data:testid:catalog-rendering-column-x-dropdown    RA
+    Element Text Should Be    data:testid:catalog-rendering-column-y-dropdown    DEC
+    Plot Catalog
+    Sources Should Be At    ${WIDE_GRID}
+    # only the columns that are displayed can be used
+    Display Columns    14    16    18
+    Open Marker Settings    size
+    Click Element    ${SETTINGS_PANEL}//a[normalize-space()="Angular size"]
+    Fill Input Field    data:testid:catalog-settings-thickness-input    4
+    Click Element    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="Unit"]]//button[normalize-space()="arcsec"]
+    Click Element    //*[contains(@class, "bp6-popover-content")]//a[normalize-space()="deg" or normalize-space()="degree"]
+    Select In Long Dropdown    data:testid:catalog-settings-major-size-column-dropdown    Maj
+    Click Element    data:testid:catalog-settings-shape-dropdown
+    Click Element    data:testid:catalog-settings-shape-ellipse-lined
+    Select In Long Dropdown    ${SETTINGS_PANEL}//*[contains(@class, "bp6-form-group")][label[normalize-space()="Minor"]]//button    Min
+    Click Element    data:testid:catalog-settings-orientation-tab-title
+    Select In Long Dropdown    data:testid:catalog-settings-orientation-column-dropdown    PA
+    Close Marker Settings
+    Markers Should Be Ellipses    ${ellipses}
+    Click Element    ${CATALOG_WIDGET_CLOSE_BUTTON}
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Enter Column Filter
     [Documentation]    Type a filter for a column. It is used after a click on "Apply filter".
@@ -1116,6 +1287,42 @@ Open Marker Settings
     Click Element    data:testid:catalog-${tab}-button
     Wait Until Page Contains Element    ${SETTINGS_PANEL}
 
+Display Columns
+    [Documentation]    Turn on the switches in the table of the columns, which has only the visible rows on the page.
+    [Arguments]    @{indices}
+    FOR    ${index}    IN    @{indices}
+        ${switch}=    Set Variable    css:[data-testid="catalog-header-table-switch-${index}"]
+        Scroll Table Of Columns    0
+        Wait Until Keyword Succeeds    50x    0s    Switch Should Be In Table    ${switch}
+        Checkbox Should Not Be Selected    ${switch}
+        Click Element    ${switch} + span
+        Checkbox Should Be Selected    ${switch}
+    END
+
+Scroll Table Of Columns
+    [Arguments]    ${position}
+    Execute Javascript    const table = document.querySelector('[data-testid^="catalog-header-table-switch-"]').closest('.bp6-table-quadrant-scroll-container'); table.scrollTop = ${position};
+    Sleep    0.1
+
+Switch Should Be In Table
+    [Documentation]    Scroll down by about two rows if the switch is not there.
+    [Arguments]    ${switch}
+    ${is_visible}=    Run Keyword And Return Status    Element Should Be Visible    ${switch} + span
+    IF    not ${is_visible}    Scroll Table Of Columns    table.scrollTop + 50
+    Should Be True    ${is_visible}
+
+Select In Long Dropdown
+    [Documentation]    Filter the menu before the selection, since only its first items are visible.
+    [Arguments]    ${button}    ${item}
+    ${entry}=    Set Variable    //a[contains(@class, "bp6-menu-item") and normalize-space()="${item}"]
+    Click Element    ${button}
+    Wait Until Element Is Visible    css:.catalog-select input
+    Input Text    css:.catalog-select input    ${item}
+    Wait Until Element Is Visible    ${entry}
+    Click Element    ${entry}
+    Wait Until Page Does Not Contain Element    ${entry}
+    Element Text Should Be    ${button}    ${item}
+
 Close Marker Settings
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     Wait Until Page Does Not Contain Element    ${SETTINGS_PANEL}
@@ -1159,16 +1366,16 @@ Check Brightness Of Markers
     END
 
 Markers Should Be Ellipses
-    [Documentation]    Each ellipse has a major axis, a minor axis and a position angle.
-    [Arguments]    ${ellipses}
-    Wait Until Keyword Succeeds    6x    0.5s    Check Ellipses    ${ellipses}
+    [Documentation]    Each ellipse has a major axis, a minor axis and a position angle. The size of a pixel is in arcsec.
+    [Arguments]    ${ellipses}    ${grid}=${WIDE_GRID}    ${pixel}=3.6
+    Wait Until Keyword Succeeds    6x    0.5s    Check Ellipses    ${ellipses}    ${grid}    ${pixel}
 
 Check Ellipses
-    [Arguments]    ${ellipses}
-    ${positions}    ${zoom}=    Get Screen Positions    ${WIDE_GRID}
+    [Arguments]    ${ellipses}    ${grid}    ${pixel}
+    ${positions}    ${zoom}=    Get Screen Positions    ${grid}
     ${paths}=    Create List
     FOR    ${position}    ${ellipse}    IN ZIP    ${positions}    ${ellipses}
-        ${major}    ${minor}=    Evaluate    [axis / 2 / 3.6 * ${zoom} - 2 for axis in $ellipse[:2]]
+        ${major}    ${minor}=    Evaluate    [axis / 2 / ${pixel} * ${zoom} - 2 for axis in $ellipse[:2]]
         # the angle of the keyword is from the right, and the y axis of the screenshot points down
         ${path}=    Get Ellipse Path    @{position}    ${major}    ${minor}    ${{-90 - $ellipse[2]}}
         Append To List    ${paths}    ${path}
@@ -1211,11 +1418,11 @@ Draw In Plot
     Perform Mouse Actions    ${SCATTER_PLOT}    .move_to_element_with_offset($element, *${pixels}[0]).click_and_hold()${moves}.release()
 
 Hover Over Bin
-    [Documentation]    The bars fill the whole width of the plot area.
-    [Arguments]    ${bin}    ${number_of_bins}
+    [Documentation]    The bars fill the whole width of the plot area. The bars have another color if there is a selection.
+    [Arguments]    ${bin}    ${number_of_bins}    ${color}=${BAR_COLOR}
     Mouse Over    ${CATALOG_WIDGET_FILTER_BUTTON}
     Capture Element Screenshot    ${HISTOGRAM_PLOT}    ${TEST_FOLDER}/plot.png
-    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${BAR_COLOR}
+    ${bounds}=    Get Bounds Of Color    ${TEST_FOLDER}/plot.png    ${color}    color_tolerance=15
     Skip If    $bounds is None    The position of the bars is unknown without pixel testing.
     ${width}    ${height}=    Get Element Size    ${HISTOGRAM_PLOT}
     ${x}=    Evaluate    round($bounds[0] + (${bin} + 0.5) / ${number_of_bins} * ($bounds[2] - $bounds[0]) - ${width} / 2)

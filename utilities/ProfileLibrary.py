@@ -93,3 +93,11 @@ def get_mean_profile_of_region(path, shape, *numbers):
     pixels = image.reshape(-1, *image.shape[-2:])[:, is_inside].astype(float)
     logger.info(f"{shape}: {pixels.shape[1]} pixels")
     return [float(value) for value in np.nanmean(pixels, axis=1)]
+
+
+def get_rotation_measure(wavelength_squares, angles):
+    """Return the slope of polarization angles in degrees against the squares of the wavelength in m^2, in rad/m^2. The difference between two
+    channels must be less than 90 degrees. Blank channels are left out."""
+    squares, angles = np.asarray(wavelength_squares, dtype=float), np.asarray(angles, dtype=float)
+    is_used = np.isfinite(angles)
+    return float(np.polyfit(squares[is_used], np.unwrap(np.radians(angles[is_used]), period=np.pi), 1)[0])

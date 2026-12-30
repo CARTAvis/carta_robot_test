@@ -11,9 +11,6 @@ Suite Teardown    Remove Private Download Folder
 *** Variables ***
 # x and y of the center, amplitude, FWHM of the major and the minor axis, and the position angle
 @{GAUSSIAN}    ${{[50.3, 60.7, 2, 20, 10, 30]}}
-# a row of the dialog. Replace LABEL with the start of its label
-${FITTING_ROW}    //*[contains(@class, "fitting-dialog")]//*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "LABEL")]]
-${FITTING_REGION}    ${{$FITTING_ROW.replace('LABEL', 'Region')}}//select
 ${BACKGROUND_LOCK}    ${{$FITTING_ROW.replace('LABEL', 'Background')}}//a[contains(@class, "lock-button")]
 ${DELETE_COMPONENT}    ${{$FITTING_ROW.replace('LABEL', 'Components')}}//*[@data-icon="trash"]/..
 
@@ -856,6 +853,49 @@ Uncertainty Of Fitted Center
     END
     [Teardown]    Teardown Image Fitting Test
 
+Fit Negative Source In Stokes V
+    [Documentation]    The circular polarization of a source can be negative. The two sources have -40% and +20%, which the fluxes of the fits and the image
+    ...                of V/I must have.
+    [Setup]    Setup Image Fitting Test
+    @{total}=    Evaluate    [[40, 60, 2, 14, 8, 30], [85, 40, 1.5, 10, 10, 0]]
+    @{circular}=    Evaluate    [[40, 60, -0.8, 14, 8, 30], [85, 40, 0.3, 10, 10, 0]]
+    # the polarizations are I, Q, U and V
+    Create Gaussian Cube    ${TEST_FOLDER}/cube.fits    ${{[[x, y, f'np.choose(polarization, [{i}, 0, 0, {v}])', *shape] for (x, y, i, *shape), (_, _, v, *_) in zip($total, $circular)]}}    1    4
+    Load Generated Image    cube.fits
+    Go To Next Polarization    3
+    Open Image Fitting
+    Click Element    ${IMAGE_FITTING_AUTO_TOGGLE}
+    Fill Start Values    42    58    -0.5    12    9    20
+    Click Element    ${IMAGE_FITTING_DIALOG_COMPONENT_SPINBOX_UP}
+    Fill Start Values    83    41    0.2    9    8    10
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/cube.fits    ${circular}
+    ${results}    ${background}=    Get Fit Results    ${result}
+    ${v_fluxes}=    Evaluate    [float(component['Integrated flux'][0]) for component in $results]
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    Show Widget    animator-0
+    Click Element    ${ANIMATOR_POLARIZATION_RADIO_BUTTON}
+    Click Element    ${ANIMATOR_FIRST_BUTTON}
+    Sleep    1
+    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
+    Fill Fitting Field    Amplitude    1
+    Select Component    1
+    Fill Fitting Field    Amplitude    1
+    ${result}=    Fit Image
+    Fit Should Be    ${result}    ${TEST_FOLDER}/cube.fits    ${total}
+    ${results}    ${background}=    Get Fit Results    ${result}
+    ${i_fluxes}=    Evaluate    [float(component['Integrated flux'][0]) for component in $results]
+    Values Should Match    ${{[v / i for v, i in zip($v_fluxes, $i_fluxes)]}}    ${{[-0.4, 0.2]}}    0.005
+    Click Element    ${IMAGE_FITTING_DIALOG_CLOSE_BUTTON}
+    # V/I of the pixels that are brighter than a limit
+    Create Gaussian Image    ${TEST_FOLDER}/i.fits    ${total}
+    Create Gaussian Image    ${TEST_FOLDER}/v.fits    ${circular}
+    Load Expression    ("v.fits"/"i.fits")["i.fits">0.5]
+    Click Element    id:StatisticsWidgetButton
+    ${expected}=    Get Statistics Of Pixels    np.where(i > 0.5, v / i, np.nan)    Jy/beam    i=${TEST_FOLDER}/i.fits    v=${TEST_FOLDER}/v.fits
+    Statistics Should Have Numbers    @{expected}
+    [Teardown]    Teardown Image Fitting Test
+
 
 *** Keywords ***
 Setup Image Fitting Test
@@ -863,30 +903,6 @@ Setup Image Fitting Test
 
 Teardown Image Fitting Test
     Teardown Load Image Test
-
-Open Image Fitting
-    [Documentation]    Open the dialog to fit the whole image. Turn off the images of the model and the residual if they are not needed.
-    [Arguments]    ${images}=${False}
-    Click Element    ${IMAGE_FITTING_DIALOG_BUTTON}
-    Wait Until Element Is Visible    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    Select From List By Label    ${FITTING_REGION}    Image
-    IF    not ${images}
-        FOR    ${label}    IN    Model    Residual
-            Click Element    //*[contains(@class, "fitting-dialog")]//label[normalize-space()="${label}"]
-        END
-    END
-
-Fill Fitting Field
-    [Arguments]    ${name}    ${value}
-    Fill Input Field    //*[contains(@class, "fitting-dialog")]//input[@placeholder="${name}"]    ${value}
-    Sleep    0.2
-
-Fill Start Values
-    [Documentation]    Enter the values of the selected component.
-    [Arguments]    ${x}    ${y}    ${amplitude}    ${major}    ${minor}    ${angle}
-    FOR    ${name}    ${value}    IN    Center X    ${x}    Center Y    ${y}    Amplitude    ${amplitude}    Major axis    ${major}    Minor axis    ${minor}    Position angle    ${angle}
-        Fill Fitting Field    ${name}    ${value}
-    END
 
 Fitting Field Should Be
     [Arguments]    ${name}    ${expected}
@@ -907,37 +923,6 @@ Start Values In Pixels Should Be
     ${size}=    Get Text    ${{$FITTING_ROW.replace('LABEL', 'FWHM')}}//*[contains(@class, "info-string")]
     ${values}=    Evaluate    re.findall(r'(-?[0-9.]+) px', $center + $size)    modules=re
     Values Should Match    ${values}    ${{[$x, $y, $major, $minor]}}    0.01
-
-Select Component
-    [Documentation]    Move the slider to the component with the arrow keys.
-    [Arguments]    ${number}
-    ${slider}=    Set Variable    css:.fitting-dialog .components-slider [role="slider"]
-    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
-    Click Element    ${slider}
-    ${steps}=    Evaluate    ${number} - ${current}
-    Repeat Keyword    ${{abs(${steps})}}    Press Keys    None    ${{'ARROW_RIGHT' if ${steps} > 0 else 'ARROW_LEFT'}}
-    Sleep    0.3
-    ${current}=    Get Element Attribute    ${slider}    aria-valuenow
-    Should Be Equal As Integers    ${current}    ${number}
-
-Fit Button Should Be
-    [Arguments]    ${state}
-    Sleep    0.2
-    ${classes}=    Get Element Attribute    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}    class
-    Should Be Equal    ${{'disabled' if 'bp6-disabled' in $classes else 'enabled'}}    ${state}    msg=Fit button
-
-Fit Image
-    [Documentation]    Fit the image, and return the text of the result.
-    Fit Button Should Be    enabled
-    ${previous}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
-    Click Element    ${IMAGE_FITTING_DIALOG_FIT_BUTTON}
-    # CARTA removes the previous result when the fit starts
-    IF    $previous    Run Keyword And Ignore Error    Wait Until Element Does Not Contain    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background    timeout=0.5
-    Wait Until Element Contains    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}    Background    timeout=20
-    Wait Until Page Does Not Contain    Image fitting processing    timeout=20
-    Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=20
-    ${result}=    Get Text    ${IMAGE_FITTING_DIALOG_FITTING_RESULT_TAB}
-    RETURN    ${result}
 
 Get Fitting Log
     [Documentation]    Return the text in the tab with the full log, and go back to the result.

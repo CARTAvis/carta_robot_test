@@ -58,6 +58,10 @@ test_suites = {
     3232: "conversion_time.robot",
     3233: "cursor_info.robot",
     3234: "session.robot",
+    3235: "layout.robot",
+    3236: "preferences.robot",
+    3237: "python_scripting.robot",
+    3238: "science_workflows.robot",
     }
 
 RERUN_THRESHOLD = 20.0  # only rerun when the failed percentage is less than 20% to save time
@@ -108,24 +112,32 @@ def get_output(cmd):
     result = subprocess.run(cmd, capture_output=True, text=True)
     return result.stdout.strip() if result.returncode == 0 else ""
 
+def describe_source(folder):
+    git = ["git", "-C", folder]
+    commit = get_output(git + ["log", "-1", "--format=%h of %cd", "--date=format-local:%Y-%m-%d %H:%M"])
+    if not commit:
+        return ""
+    branch = get_output(git + ["branch", "--show-current"]) or "no branch"
+    changes = " with uncommitted changes" if get_output(git + ["status", "--porcelain", "--untracked-files=no"]) else ""
+    return ", source: %s (%s)%s"%(commit, branch, changes)
+
 def describe_build(path, built_file):
     # The build can be older than the source next to it, so show the time of both. A frontend build does not know its commit.
     if not os.path.exists(built_file):
         return "%s is missing"%built_file
-    git = ["git", "-C", os.path.dirname(os.path.abspath(path))]
     text = "%s, built %s"%(path, time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(built_file))))
-    commit = get_output(git + ["log", "-1", "--format=%h of %cd", "--date=format-local:%Y-%m-%d %H:%M"])
-    if commit:
-        branch = get_output(git + ["branch", "--show-current"]) or "no branch"
-        changes = " with uncommitted changes" if get_output(git + ["status", "--porcelain", "--untracked-files=no"]) else ""
-        text += ", source: %s (%s)%s"%(commit, branch, changes)
-    return text
+    return text + describe_source(os.path.dirname(os.path.abspath(path)))
+
+def describe_package(folder):
+    # python_scripting.robot uses the source code of the package, so there is no build
+    return folder + describe_source(folder) if os.path.exists(folder) else "%s is missing"%folder
 
 def describe_builds():
     global builds
     if builds is None:
         backend, frontend = get_robot_variable("CARTA_BACKEND_EXECUTABLE"), get_robot_variable("CARTA_FRONTEND_FOLDER")
-        builds = {"Backend": describe_build(backend, backend), "Frontend": describe_build(frontend, os.path.join(frontend, "index.html"))}
+        builds = {"Backend": describe_build(backend, backend), "Frontend": describe_build(frontend, os.path.join(frontend, "index.html")),
+                  "carta-python": describe_package(get_robot_variable("CARTA_PYTHON_FOLDER"))}
     return builds
 
 def load_durations():

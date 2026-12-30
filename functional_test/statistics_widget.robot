@@ -2,6 +2,7 @@
 Documentation     Check the features in the statistics widget.
 ...               All extra statistics are enabled in the home folder that "Setup carta_backend And Open Browser To CARTA" creates.
 Resource          ../resource.robot
+Library           ../utilities/FitsLibrary.py
 Suite Setup       Use Private Download Folder
 Suite Teardown    Remove Private Download Folder
 
@@ -1065,6 +1066,62 @@ Statistics Of Image Formats
     [Teardown]    Kill carta_backend And Close Browser
 
 
+Flux Density Of Moment 0 Images
+    [Documentation]    The flux density of an image that is integrated over the velocity is in units such as Jy.km/s. CARTA has it for Jy/beam.km/s, but this
+    ...                test fails because of an issue of CARTA: it is NaN for the other intensity units. The first image is from an ASKAP survey of the Small
+    ...                Magellanic Cloud, and the others are generated.
+    [Setup]    Setup Generated Image Test
+    # the pixels have 7 x 7 arcsec. The flux density of a temperature is the integral over the area in arcsec^2, as for images in K
+    ${name}=    Set Variable    SMC_askap_parkes_PBC_K_mom0_cutout.fits
+    Load ASKAP Image    mom0    ${name}
+    Click Element    id:StatisticsWidgetButton
+    @{expected}=    Get Statistics Of Pixels    a    K.km/s    flux_factor=${{(0.00194444444444 * 3600) ** 2}}    flux_unit=K*arcsec^2.km/s    a=${ASKAP_FOLDER}/${name}
+    Statistics Should Be    @{expected}[:-1]
+    Run Keyword And Continue On Failure    Flux Density Should Be    ${expected}[-1]
+    # the pixels have 3.6 x 3.6 arcsec
+    FOR    ${index}    ${unit}    ${factor}    ${flux_unit}    IN ENUMERATE
+    ...    Jy/beam.km/s    ${{3.6 ** 2 / (math.pi * 12 * 8 / 4 / math.log(2))}}    Jy.km/s
+    ...    K.km/s    ${{3.6 ** 2}}    K*arcsec^2.km/s
+    ...    MJy/sr.km/s    ${{math.radians(0.001) ** 2}}    MJy.km/s
+    ...    Jy/arcsec2.km/s    ${{3.6 ** 2}}    Jy.km/s
+    ...    Jy/pixel.km/s    1    Jy.km/s
+        &{cards}=    Create Dictionary    &{SKY_IMAGE_HEADER}    BUNIT='${unit}'    RESTFRQ=1E11    BMAJ=${{12 / 3600}}    BMIN=${{8 / 3600}}    BPA=0.0
+        Create FITS File    ${TEST_FOLDER}/mom0_${index}.fits    -32    1 + x + 2 * y    100    80    &{cards}
+        Load Generated Image    mom0_${index}.fits
+        @{expected}=    Get Statistics Of Pixels    a    ${unit}    flux_factor=${factor}    flux_unit=${flux_unit}    a=${TEST_FOLDER}/mom0_${index}.fits
+        Statistics Should Be    @{expected}[:-1]
+        Run Keyword And Continue On Failure    Flux Density Should Be    ${expected}[-1]
+    END
+    [Teardown]    Teardown Load Image Test
+
+
+Flux Density Of AIPS Moment 0 Image
+    [Documentation]    The image of the neutral hydrogen of the galaxy Holmberg II is from the survey THINGS of the VLA. AIPS wrote the beam to the history of the
+    ...                header, and the unit is JY/B*M/S. The flux of the galaxy is 219.7 Jy km/s. This test fails because of an issue of CARTA: the flux density is
+    ...                NaN for this unit.
+    [Setup]    Setup Generated Image Test
+    Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
+    ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "compatibilityAipsBeamSupport": true}
+    Reload Page
+    Wait Until Page Contains    No file selected.    timeout=20
+    ${name}=    Set Variable    HO_II_NA_MOM0_THINGS.FITS
+    Load Image From Folder    ${VLA_FOLDER}    MOM0    ${name}
+    Click Element    id:StatisticsWidgetButton
+    @{expected}=    Get Statistics Of Pixels    a    Jy/B*M/S    a=${VLA_FOLDER}/${name}
+    Statistics Should Be    @{expected}
+    # the beam has 3.8158E-03 x 3.4928E-03 deg, and a pixel 1.5 arcsec
+    ${area}=    Evaluate    math.pi / 4 / math.log(2) * 3.8158E-03 * 3.4928E-03 / 4.166666768E-04 ** 2    modules=math
+    Statistics Should Be    BeamAreaPixels=${{f'{$area:.12e}'}} pixel(s)    tolerance=1e-6
+    ${sum}=    Evaluate    float($expected[1].split('=')[1].split(' ')[0])
+    ${statistics}=    Get Statistics
+    ${flux}    ${unit}=    Evaluate    ($statistics['FluxDensity'] + ' ').split(' ', 1)
+    ${factor}=    Evaluate    1000 if 'km/s' in $unit.lower() else 1
+    ${is_close}=    Evaluate    math.isclose(float($flux) * ${factor}, ${sum} / ${area}, rel_tol=1e-6)    modules=math
+    Should Be True    ${is_close}    msg=The flux density is ${statistics}[FluxDensity] instead of ${{$sum / $area / 1000}} Jy.km/s
+    Should Match Regexp    ${unit.strip()}    (?i)^Jy.*m/s$
+    [Teardown]    Teardown Load Image Test
+
+
 *** Keywords ***
 Saved Extra Statistics Should Be
     [Arguments]    @{statistics}
@@ -1074,36 +1131,6 @@ Saved Extra Statistics Should Be
 
 Move Statistics Widget Off The Image
     Drag And Drop By Offset    data:testid:stats-0-header-title    630    0
-
-Get Statistics
-    [Documentation]    Return the names and the values of the table in a widget, such as {"Sum": "1.260121268267e+1 Jy/pixel"}.
-    [Arguments]    ${widget}=stats-0
-    # read the table in one step, since it can change between two steps
-    ${rows}=    Execute Javascript
-    ...    return Array.from(document.querySelectorAll('[data-testid="' + arguments[0] + '-content"] [data-testid="statistics-table"] tbody tr')).map(row => Array.from(row.cells).map(cell => cell.textContent.trim()));
-    ...    ARGUMENTS    ${widget}
-    ${statistics}=    Evaluate    dict($rows)
-    RETURN    ${statistics}
-
-Statistics Should Be
-    [Documentation]    Wait until a widget shows the given statistics. Pass each one as "name=value unit".
-    ...                The relative tolerance is the precision of the 32-bit pixel values, which CARTA also uses
-    ...                for the squares in RMS and SumSq.
-    [Arguments]    @{expected}    ${widget}=stats-0
-    Wait Until Keyword Succeeds    10s    0.2s    Statistics Should Match    ${widget}    @{expected}
-
-Statistics Should Match
-    [Arguments]    ${widget}    @{expected}
-    ${statistics}=    Get Statistics    ${widget}
-    FOR    ${item}    IN    @{expected}
-        ${name}    ${expected_text}=    Split String    ${item}    =    max_split=1
-        Dictionary Should Contain Key    ${statistics}    ${name}
-        ${value}    ${unit}=    Evaluate    ($statistics[$name] + ' ').split(' ', 1)
-        ${expected_value}    ${expected_unit}=    Evaluate    ($expected_text + ' ').split(' ', 1)
-        ${is_close}=    Evaluate    $value == $expected_value or math.isclose(float($value), float($expected_value), rel_tol=1e-7)    modules=math
-        Should Be True    ${is_close}    msg=${name} is ${statistics}[${name}] instead of ${expected_text}
-        Should Be Equal    ${unit.strip()}    ${expected_unit.strip()}    msg=Wrong unit of ${name}
-    END
 
 Statistics Rows Should Be
     [Arguments]    @{names}
@@ -1154,11 +1181,6 @@ Exported Statistics Should Match Widget
     Lists Should Be Equal    ${lines}    ${expected}
     RETURN    ${lines}
 
-Select In Statistics Widget
-    [Documentation]    Select an option by its label. The dropdown is "image", "region" or "polarization".
-    [Arguments]    ${dropdown}    ${label}    ${widget}=stats-0
-    Select From List By Label    css:[data-testid="${widget}-content"] [data-testid="${dropdown}-dropdown"]    ${label}
-
 Selection In Statistics Widget Should Be
     [Arguments]    ${dropdown}    ${label}    ${widget}=stats-0
     List Selection Should Be    css:[data-testid="${widget}-content"] [data-testid="${dropdown}-dropdown"]    ${label}
@@ -1181,3 +1203,14 @@ Open Region Dialog From Region List
     Click Element    //*[contains(text(), "Region List")]
     Double Click Element    data:testid:region-list-table-row-2
     Wait Until Page Contains Element    data:testid:region-dialog-delete-button
+
+Flux Density Should Be
+    [Documentation]    Check the value, and that the unit has the same parts as the expected one, such as "K", "arcsec" and "km/s".
+    [Arguments]    ${expected}
+    ${value}    ${unit}=    Evaluate    $expected.split('=')[1].split(' ')
+    ${statistics}=    Get Statistics
+    ${actual}    ${actual_unit}=    Evaluate    ($statistics['FluxDensity'] + ' ').split(' ', 1)
+    ${is_close}=    Evaluate    math.isclose(float($actual), float($value), rel_tol=1e-6)    modules=math
+    Should Be True    ${is_close}    msg=The flux density is ${statistics}[FluxDensity] instead of ${value} ${unit}
+    ${missing}=    Evaluate    [part for part in re.findall(r'M?Jy|K|arcsec|km/s', $unit) if part not in $actual_unit]    modules=re
+    Should Be Empty    ${missing}    msg=The unit is "${actual_unit}" instead of "${unit}"

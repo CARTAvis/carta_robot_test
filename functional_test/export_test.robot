@@ -1086,19 +1086,6 @@ Backgrounds Of Plots Should Be
         Pixel Should Have RGBA    ${file}    2    2    ${rgba}
     END
 
-Answer Queries Of Spectral Lines
-    [Documentation]    Let the browser return the lines instead of sending a query to Splatalogue. A line has the species, the quantum numbers and the
-    ...                frequency in MHz.
-    [Arguments]    ${lines}
-    ${answer}=    Evaluate    json.dumps([{'species_id': 1, 'name': name, 'resolved_QNs': numbers, 'orderedFreq': f'{frequency} (0.1)'} for name, numbers, frequency in $lines])    modules=json
-    Execute Javascript
-    ...    const answer = 'data:application/json,' + encodeURIComponent(arguments[0]);
-    ...    const open = XMLHttpRequest.prototype.open;
-    ...    XMLHttpRequest.prototype.open = function(method, url, ...others) {
-    ...        return url.includes('splatalogue') ? open.call(this, 'GET', answer, ...others) : open.call(this, method, url, ...others);
-    ...    };
-    ...    ARGUMENTS    ${answer}
-
 Enable Transparent Background
     Click Element    data:testid:preference-dialog-button
     Click Element    //*[@data-testid="preference-dialog"]//*[@role="tab" and normalize-space()="Global"]

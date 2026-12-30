@@ -31,8 +31,6 @@ ${VOTABLE}    SEPARATOR=\n
 ...    <DATA><TABLEDATA><TR><TD>150</TD><TD>40</TD><TD>a</TD><TD>1</TD></TR></TABLEDATA></DATA></TABLE></RESOURCE></VOTABLE>
 ${REFRESH_BUTTON}    css:.file-browser-dialog .file-path a:has([data-icon="repeat"])
 ${HEADER_SEARCH}    css:.header-search-input input
-${NAME_OF_FILE}    css:.file-browser-dialog input[placeholder="Enter file name"]
-${SAVE_BUTTON}    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="Save"]
 ${FILE_TYPE_BUTTON}    //*[contains(@class, "file-browser-dialog")]//button[normalize-space()="FITS" or normalize-space()="CASA"]
 ${SAVE_REGION}    css:.file-save .region-select select
 ${SAVE_UNIT}    css:.file-save [data-testid="spectral-profiler-coordinate-dropdown"]
@@ -991,11 +989,6 @@ Export Regions To
     Fill Name Of File    ${name}
     Click Element    //*[contains(@class, "file-browser-dialog")]//a[normalize-space()="Export regions"]
 
-Fill Name Of File
-    [Arguments]    ${name}
-    Clear Input Field    ${NAME_OF_FILE}
-    Input Text    ${NAME_OF_FILE}    ${name}
-
 Answer Overwrite Question
     [Arguments]    ${answer}
     Wait Until Element Contains    css:.bp6-alert .bp6-alert-contents    This file exists. Are you sure to overwrite it?
@@ -1007,14 +1000,6 @@ Select File Type
     Click Element    ${FILE_TYPE_BUTTON}
     Click Element    //*[contains(@class, "bp6-menu-item") and normalize-space()="${type}"]
     Wait Until Element Contains    ${FILE_TYPE_BUTTON}    ${type}
-
-Save Image
-    [Documentation]    Save the image with the settings in the open file browser.
-    [Arguments]    ${name}
-    Fill Name Of File    ${name}
-    Click Element    ${SAVE_BUTTON}
-    Dismiss Toast    ${name} saved.
-    Wait Until File Browser Is Closed
 
 Fill Save Setting
     [Documentation]    Replace the value. If it was deleted first, CARTA would use an empty value for a moment.
