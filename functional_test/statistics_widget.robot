@@ -1097,8 +1097,8 @@ Flux Density Of Moment 0 Images
 
 Flux Density Of AIPS Moment 0 Image
     [Documentation]    The image of the neutral hydrogen of the galaxy Holmberg II is from the survey THINGS of the VLA. AIPS wrote the beam to the history of the
-    ...                header, and the unit is JY/B*M/S. The flux of the galaxy is 219.7 Jy km/s. This test fails because of an issue of CARTA: the flux density is
-    ...                NaN for this unit.
+    ...                header, and the unit is JY/B*M/S. The flux of the galaxy is 219.7 Jy km/s. The B in the unit is the beam, so
+    ...                the flux density should be the same as for Jy/beam.
     [Setup]    Setup Generated Image Test
     Create File    ${PRIVATE_HOME}/${CONFIG}/preferences.json
     ...    {"version": 2, "telemetryConsentShown": true, "telemetryMode": "none", "compatibilityAipsBeamSupport": true}

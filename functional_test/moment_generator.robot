@@ -1080,7 +1080,7 @@ Moment Generator After Its Region Is Deleted
 
 
 Moment Images Of Cube In Optical Velocity
-    [Documentation]    The coordinates should be the optical velocities of the cube. CARTA uses the radio velocities instead.
+    [Documentation]    The coordinates should be the optical velocities of the cube, and not the radio velocities.
     [Setup]    Setup Moment Test
     Open Image With Profiler    M100_combine_CO_cube_optical_velo.fits
     Open Moment Generator
