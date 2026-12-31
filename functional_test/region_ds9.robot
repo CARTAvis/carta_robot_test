@@ -862,8 +862,8 @@ ds9 Regions On Image With Non-square Pixels
     [Teardown]    Teardown Load Image Test
 
 Comments In ds9 Region File
-    [Documentation]    This test fails because of an issue of CARTA: a region followed by a comment is not imported, since the words of the comment are
-    ...    counted as parameters of the region. CARTA shows, for example, "circle syntax error" or "DS9 box annulus region not supported".
+    [Documentation]    A region followed by a comment should be imported with the parameters in the parentheses. The words and numbers of the comment
+    ...    should not be counted as parameters of the region.
     [Setup]    Setup Region Test
     Import Regions    comments.reg
     ...    \# a comment in its own line

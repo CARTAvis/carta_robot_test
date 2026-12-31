@@ -1084,11 +1084,11 @@ Export And Import Of Annotations
         Delete All Regions
         Import Region File    ${name}
         Check Annotations    ${regions}
-        # CARTA does not write the dash length to a CASA file, and the font of a ruler to a ds9 file
+        # the font of the ruler
+        Region Fields Should Be    3    Font size=14    Font=Times    Font style=Bold
+        # CARTA does not write the dash length to a CASA file
         IF    $name.endswith('.reg')
             Region Fields Should Be    4    Dash length=6
-        ELSE
-            Region Fields Should Be    3    Font size=14    Font=Times    Font style=Bold
         END
         # start the next export with the original annotations
         Delete All Regions
@@ -1169,7 +1169,7 @@ Annotations In Workspace
     [Teardown]    Teardown Load Image Test
 
 Font Of Ruler In ds9 Region File
-    [Documentation]    This test fails because of an issue of CARTA: the font of a ruler is not written to a ds9 file, unlike the one of a compass.
+    [Documentation]    The fonts of a compass and of a ruler should be kept in a CASA file and in a ds9 file.
     [Setup]    Setup Region Test
     Import Regions    annotations.reg
     ...    image

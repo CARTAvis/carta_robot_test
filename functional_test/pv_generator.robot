@@ -818,7 +818,7 @@ Polarization In PV Header
 
 
 Unit Of PV Image Of Polarization Angle
-    [Documentation]    The unit should be degree. CARTA uses the unit of the cube instead.
+    [Documentation]    The unit should be degree, and not the unit of the cube.
     [Setup]    Setup PV Test
     Open Image With PV Generator    ${IQUV_CUBE}
     Create Line Region    3    11    19    11

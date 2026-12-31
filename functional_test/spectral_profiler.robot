@@ -1538,9 +1538,9 @@ Fitting Of Profile With Blank Channels
 
 Faraday Depth Cube
     [Documentation]    The third axis of a rotation measure synthesis cube is the Faraday depth in rad/m^2. The first cube is from the ASKAP survey POSSUM,
-    ...                with the depth after the polarization. The others are generated, without a polarization axis and with it at the end. This test fails
-    ...                because of an issue of CARTA: if the polarization axis has one plane with the value 0, as in the first cube, it is used in place of the
-    ...                depth, and the profile is empty.
+    ...                with the depth after the polarization. The others are generated, without a polarization axis and with it at the end. The
+    ...                polarization axis of the first cube has one plane with the value 0, which casacore removes from the image. It should not be used in place
+    ...                of the depth.
     [Setup]    Setup Generated Image Test
     # the brightest pixel of the cube has its peak at +144 rad/m^2
     ${name}=    Set Variable    PSM_943MHz_20asec_1625-6457_11722_p3d_v1_FDF_tot_dirty_cutout.fits
