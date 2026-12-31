@@ -331,7 +331,7 @@ Intensity Unit Conversion from Jy/arcsec2
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Cursor: (100.0023 GHz, -3.97e-4)  
     # switch to different intensity units (statistic: mean)
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}    
-    Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[3]/div/div/select/option[1]    # Jy/arcsec^2
+    Select From List By Value    ${UNIT_DROPDOWN}    Jy/arcsec2
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (100.0023 GHz, -3.97e-4)
     # close the settings dialog
     Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-close-button
@@ -341,7 +341,7 @@ Intensity Unit Conversion from Jy/arcsec2
     # enable settings dialog
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
     # switch to different intensity units (region statistic: flux density)
-    Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[3]/div/div/select/option[1]    # Jy/arcsec^2
+    Select From List By Value    ${UNIT_DROPDOWN}    Jy/arcsec2
     Wait Until Element Contains    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (100.0023 GHz, -1.57e-4)       # Jy as flux density
     # check region statistics
     Click Element    id:StatisticsWidgetButton

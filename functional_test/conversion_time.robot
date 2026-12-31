@@ -104,7 +104,7 @@ Time conversion
     # check format: reference as a custom epoch of MJD 65000
     Click Element    data:testid:animator-relative-reference
     Click Element    //*[normalize-space(text())='Custom epoch']
-    Input Text    data:testid:animator-relative-reference-mjd    65000
+    Fill Input Field    data:testid:animator-relative-reference-mjd    65000
     Element Text Should Be    ${FIRST_TIME_LABEL}    -95000.000000000 h
 
     # test workspace snapshot

@@ -84,11 +84,11 @@ Custom Parameters for Histogram Generation
     # disable auto bound
     Click Element    ${HISTOGRAM_AUTO_BOUND_TOGGLE}
     # set min and max
-    Input Text    ${HISTOGRAM_MANUAL_BOUND_MIN_INPUT}    0.02    clear=True
-    Input Text    ${HISTOGRAM_MANUAL_BOUND_MAX_INPUT}    0.15    clear=True    
+    Fill Input Field    ${HISTOGRAM_MANUAL_BOUND_MIN_INPUT}    0.02
+    Fill Input Field    ${HISTOGRAM_MANUAL_BOUND_MAX_INPUT}    0.15
     # disable auto bins
     Click Element    ${HISTOGRAM_AUTO_BINS_TOGGLE}
-    Input Text    ${HISTOGRAM_MANUAL_MAX_BINS_INPUT}    100
+    Fill Input Field    ${HISTOGRAM_MANUAL_MAX_BINS_INPUT}    100
     # adjust bins slider
     Click Element    ${HISTOGRAM_MANUAL_BINS_SLIDER}
     # close the settings dialog

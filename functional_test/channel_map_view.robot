@@ -30,8 +30,8 @@ Channel Map View - Layout
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -96,8 +96,8 @@ Channel Map View - raster coloring
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -129,8 +129,8 @@ Channel Map View - active channel switching
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -206,8 +206,8 @@ Channel Map View - spectral labels
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -246,8 +246,8 @@ Channel Map View - Beam
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    4    clear=True
-    Input Text    //*[@id="numericInput-5"]    3    clear=True    
+    Fill Input Field    //*[@id="numericInput-4"]    4
+    Fill Input Field    //*[@id="numericInput-5"]    3
     # close control widget
     Click Element    data:testid:channel-map-control-0-header-close-button
     # set beam style

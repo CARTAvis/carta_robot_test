@@ -61,7 +61,7 @@ Workspace - Image Viewer
     Click Element    data:testid:contour-dialog-button
     Input Text    css:[data-testid="contour-config-level-input-form"] input    10
     Click Element    //*[contains(text(), "Styling")]
-    Input Text    data:testid:contour-thickness-input    5
+    Fill Input Field    data:testid:contour-thickness-input    5
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
 

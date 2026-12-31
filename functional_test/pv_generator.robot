@@ -426,8 +426,8 @@ Interactive PV Preview With Customization
     Click Element    data:testid:spectral-profiler-coordinate-dropdown
     Click Element    //option[contains(text(), "Radio velocity (km/s)")]
     # define a velocity range
-    Input Text    data:testid:pv-generator-spectral-range-from-input    -5
-    Input Text    data:testid:pv-generator-spectral-range-to-input    18
+    Fill Input Field    data:testid:pv-generator-spectral-range-from-input    -5
+    Fill Input Field    data:testid:pv-generator-spectral-range-to-input    18
     # swap axes
     Click Element    //option[contains(text(), "X-axis: Spectral, Y-axis: Spatial")]
     # downsample cube

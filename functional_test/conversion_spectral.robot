@@ -473,8 +473,7 @@ Rest Frame Conversion - Local Universe CO Cube
     # use radio velocity convention
     Click Element    data:testid:spectral-profiler-velocity-convention-dropdown
     Click Element    //*[normalize-space(text())='Radio']
-    Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
-    Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
+    Fill Input Field    data:testid:spectral-profiler-radial-velocity-input    -500
     Click Element    //*[contains(text(), "Effective redshift (z)")]
     # check spectral cursor info
     Element Should Contain    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (691.46309 GHz (rest frame), 1.40e+0)
@@ -488,14 +487,12 @@ Rest Frame Conversion - Local Universe CO Cube
     # change velocity convention to optical
     Click Element    data:testid:spectral-profiler-velocity-convention-dropdown
     Click Element    //*[normalize-space(text())='Optical']
-    Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
-    Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
+    Fill Input Field    data:testid:spectral-profiler-radial-velocity-input    -500
     Element Should Contain    data:testid:spectral-profiler-effective-redshift    -0.0016678204759907602
     # change velocity convention to Relativistic
     Click Element    data:testid:spectral-profiler-velocity-convention-dropdown
     Click Element    //*[normalize-space(text())='Relativistic']
-    Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
-    Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
+    Fill Input Field    data:testid:spectral-profiler-radial-velocity-input    -500
     Element Should Contain    data:testid:spectral-profiler-effective-redshift    -0.001666431980149669
 
     # test workspace snapshot

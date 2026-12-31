@@ -62,7 +62,7 @@ Image Viewer Settings - Pan and Zoom
     Press Keys    //*[@id="numericInput-58"]    RETURN
     # enlarge tick values
     Click Element    //*[contains(text(), "Numbers")]
-    Input Text    //*[@id="numericInput-44"]    24    clear=True
+    Fill Input Field    //*[@id="numericInput-44"]    24
     # close viewer settings dialog
     Click Element    ${VIEWER_SETTINGS_DIALOG_CLOSE_BUTTON}
     Mouse Over    ${VIEWER_10_CANVAS}
@@ -132,7 +132,7 @@ Zooming PV Image Independently
     Click Element    data:testid:contour-dialog-button
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.3
     Click Element    //*[contains(text(), "Styling")]
-    Input Text    data:testid:contour-thickness-input    5
+    Fill Input Field    data:testid:contour-thickness-input    5
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}    
 
@@ -141,8 +141,8 @@ Zooming PV Image Independently
     Click Element    ${VECTOR_FIELD_RENDERING_THRESHOLD_TOGGLE}
     Press Keys    ${VECTOR_FIELD_RENDERING_THRESHOLD_INPUT}    0.3
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    5
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_LENGTH_MAX_INPUT}    50
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    5
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_LENGTH_MAX_INPUT}    50
     Press Keys    data:testid:vector-field-rotation-offset-input    ARROW_LEFT+4
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
@@ -162,8 +162,7 @@ Zooming PV Image Independently
     Press Keys    //input[@placeholder="Height"]    DELETE
     Input Text    //input[@placeholder="Height"]    25
     Click Element    //*[contains(text(), "Styling")]
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    3
+    Fill Input Field    data:testid:region-dialog-line-width-input    3
     Click Element    data:testid:region-dialog-header-close-button
 
     # changing zoom level of the pv image
@@ -230,17 +229,17 @@ Image Viewer Settings - Customization for Publication
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Ticks"]/div/div/div/div[1]/div/label
     # enable custom density
     Click Element   //*[@id="bp6-tab-panel_imageViewSettingsTabs_Ticks"]/div/div/div/div[2]/div/label
-    Input Text    //*[@id="numericInput-30"]    5
-    Input Text    //*[@id="numericInput-31"]    5
+    Fill Input Field    //*[@id="numericInput-30"]    5
+    Fill Input Field    //*[@id="numericInput-31"]    5
     # enable custom color
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Ticks"]/div/div/div/div[4]/div/label
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Ticks"]/div/div/div/div[5]/div/div/div/div/button
     Click Element    //*[@id="listbox-11"]/li[4]/a
     # set custom width
-    Input Text    //*[@id="numericInput-11"]    5
+    Fill Input Field    //*[@id="numericInput-11"]    5
     # set minor and major lengths
-    Input Text    //*[@id="numericInput-12"]    4
-    Input Text    //*[@id="numericInput-13"]    8
+    Fill Input Field    //*[@id="numericInput-12"]    4
+    Fill Input Field    //*[@id="numericInput-13"]    8
     
     ## configure grids
     Click Element    //*[normalize-space(text())='Grids']
@@ -251,7 +250,7 @@ Image Viewer Settings - Customization for Publication
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Grids"]/div/div/div/div[3]/div/div/div/div/button
     Click Element    //*[@id="listbox-12"]/li[3]/a
     # set custom width
-    Input Text    //*[@id="numericInput-14"]    5
+    Fill Input Field    //*[@id="numericInput-14"]    5
     # skip custom gap and pixel grid tests
 
     ## configure border
@@ -261,12 +260,12 @@ Image Viewer Settings - Customization for Publication
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Border"]/div/div/div/div[3]/div/div/div/div/button
     Click Element    //*[@id="listbox-13"]/li[5]/a
     # set custom width
-    Input Text    //*[@id="numericInput-15"]    5
+    Fill Input Field    //*[@id="numericInput-15"]    5
 
     ## configure numbers
     Click Element    //*[normalize-space(text())='Numbers']
     # set custom size
-    Input Text    //*[@id="numericInput-17"]    18
+    Fill Input Field    //*[@id="numericInput-17"]    18
     # set custom color
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Numbers"]/div/div/div/div[3]/div/label
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Numbers"]/div/div/div/div[4]/div/div/div/div/button
@@ -278,12 +277,12 @@ Image Viewer Settings - Customization for Publication
     # set custom precision
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Numbers"]/div/div/div/div[7]/div/label
     Scroll Element Into View    //*[normalize-space(text())='Precision']
-    Input Text    //*[@id="numericInput-32"]    4
+    Fill Input Field    //*[@id="numericInput-32"]    4
 
     ## configure labels
     Click Element    //*[normalize-space(text())='Labels']
     # set custom font size
-    Input Text    //*[@id="numericInput-18"]    18
+    Fill Input Field    //*[@id="numericInput-18"]    18
     # skip show/hide ra/dec reference toggle test
     # set custom text
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Labels"]/div/div/div/div[4]/div/label
@@ -300,11 +299,11 @@ Image Viewer Settings - Customization for Publication
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[3]/div/div
     Click Element    //*[normalize-space(text())='Top']
     # set width
-    Input Text    //*[@id="numericInput-19"]    20
+    Fill Input Field    //*[@id="numericInput-19"]    20
     # set offset
-    Input Text    //*[@id="numericInput-20"]    10
+    Fill Input Field    //*[@id="numericInput-20"]    10
     # set tick density
-    Input Text    //*[@id="numericInput-21"]    2
+    Fill Input Field    //*[@id="numericInput-21"]    2
     # set custom color
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[7]/div/label
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[8]/div/div/div/div/button
@@ -312,7 +311,7 @@ Image Viewer Settings - Customization for Publication
     # set custom label
     Scroll Element Into View    //*[normalize-space(text())='Label font']
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[9]/div/label
-    Input Text    //*[@id="numericInput-22"]    18
+    Fill Input Field    //*[@id="numericInput-22"]    18
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[12]/div/label
     Input Text    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[13]/div/div/div/div/input    Velocity
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[14]/div/label
@@ -322,10 +321,10 @@ Image Viewer Settings - Customization for Publication
     ## configure colorbar numbers
     Scroll Element Into View    //*[normalize-space(text())='Numbers custom precision']
     # set size
-    Input Text    //*[@id="numericInput-23"]    18
+    Fill Input Field    //*[@id="numericInput-23"]    18
     # set custom precision
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[19]/div/label
-    Input Text    //*[@id="numericInput-33"]    1
+    Fill Input Field    //*[@id="numericInput-33"]    1
     # set custom color
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[21]/div/label
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[22]/div/div/div/div/button
@@ -334,9 +333,9 @@ Image Viewer Settings - Customization for Publication
     ## configure colorbar ticks
     Scroll Element Into View    //*[normalize-space(text())='Ticks custom color']
     # set length
-    Input Text    //*[@id="numericInput-24"]    10
+    Fill Input Field    //*[@id="numericInput-24"]    10
     # set width
-    Input Text    //*[@id="numericInput-25"]    5
+    Fill Input Field    //*[@id="numericInput-25"]    5
     # set color
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[26]/div/label
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[27]/div/div/div/div/button
@@ -345,7 +344,7 @@ Image Viewer Settings - Customization for Publication
     ## configure colorbar border
     Scroll Element Into View    //*[normalize-space(text())='Border custom color']
     # set width
-    Input Text    //*[@id="numericInput-26"]    5
+    Fill Input Field    //*[@id="numericInput-26"]    5
     # set color
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Colorbar"]/div/div/div/div[30]/div/label
     Scroll Element Into View    //*[normalize-space(text())='Border color']
@@ -362,7 +361,7 @@ Image Viewer Settings - Customization for Publication
     Click Element    //*[@id="bp6-tab-panel_imageViewSettingsTabs_Beam"]/div/div/div/div[5]/div/div
     Click Element    //*[normalize-space(text())='Solid']
     # set width
-    Input Text    //*[@id="numericInput-27"]    3
+    Fill Input Field    //*[@id="numericInput-27"]    3
     # set position x y
     Input Text    //*[@id="numericInput-28"]    10
     Input Text    //*[@id="numericInput-29"]    10

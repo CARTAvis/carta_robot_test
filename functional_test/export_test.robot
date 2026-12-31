@@ -627,7 +627,7 @@ Image View Export With Several Panels
     Click Element    ${CONTOUR_CONFIG_DIALOG_BUTTON}
     Input Text    css:[data-testid="contour-config-level-input-form"] input    1.2
     Click Element    data:testid:contour-dailog-styling-tab-title
-    Input Text    data:testid:contour-thickness-input    3
+    Fill Input Field    data:testid:contour-thickness-input    3
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
     Wait Until Element Is Not Visible    ${PROGRESS_CLOUD}    timeout=10
@@ -803,8 +803,7 @@ Colorbar Position After Image View Export
     [Teardown]    Teardown Export Test
 
 Spectral Lines In Plot Image
-    [Documentation]    This test fails because of an issue of CARTA: the spectral lines are dashed in the file if the mean is shown. The browser gets
-    ...                the lines from the test instead of Splatalogue, so the test does not need the internet.
+    [Documentation]    The browser gets the lines from the test instead of Splatalogue, so the test does not need the internet.
     [Setup]    Setup Export Test
     Create FITS File    ${TEST_FOLDER}/cube.fits    -32    np.sin(np.arange(40) / 5).reshape(-1, 1, 1) + 0 * x    120    100    40    &{SKY_HEADER}    &{{{**$SPECTRAL_AXIS, 'CDELT3': '1E7'}}}
     Load Generated Image    cube.fits
@@ -831,7 +830,8 @@ Spectral Lines In Plot Image
     Click Element    //*[@role="tab" and normalize-space()="Styling"]
     Click Element    //*[contains(@class, "bp6-form-group")][label[starts-with(normalize-space(), "Show mean/RMS")]]//span[contains(@class, "control-indicator")]
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_DIALOG_CLOSE_BUTTON}
-    Plot Image Should Be The Same    ${plot}    *    message=The image is wrong with the mean
+    # the dashes of the line of the current channel can start one pixel off in the file. Dashed spectral lines are 40 wrong pixels.
+    Plot Image Should Be The Same    ${plot}    *    message=The image is wrong with the mean    maximum=5
     [Teardown]    Teardown Export Test
 
 
