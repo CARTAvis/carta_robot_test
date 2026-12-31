@@ -62,8 +62,7 @@ Region Canvas Rendering
     Press Keys    //input[@placeholder="Height"]    DELETE
     Input Text    //input[@placeholder="Height"]    1
     Click Element    //*[contains(text(), "Styling")]
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    3
+    Fill Input Field    data:testid:region-dialog-line-width-input    3
     Click Element    data:testid:region-dialog-header-close-button
     #Sleep    0.5
     ${key}=    Generate Random String    8
@@ -278,7 +277,7 @@ Standard Coordinate Grid And Orthogonal Offset Grid Rendering
     # make grid line thicker
     Click Element    data:testid:image-view-header-settings-button
     Click Element    //*[normalize-space(text())='Grids']
-    Input Text    id:numericInput-14    3    clear=True
+    Fill Input Field    id:numericInput-14    3
     Click Element    //*[normalize-space(text())='Grids']
     Click Element    data:testid:image-view-floating-settings-0-header-close-button
     Mouse Out    ${VIEWER_DIV}
@@ -451,7 +450,7 @@ Polar Offset Coordinate Grid Rendering
     # make grid line thicker
     Click Element    data:testid:image-view-header-settings-button
     Click Element    //*[normalize-space(text())='Grids']
-    Input Text    id:numericInput-14    3    clear=True
+    Fill Input Field    id:numericInput-14    3
     Click Element    //*[normalize-space(text())='Grids']
     Click Element    data:testid:image-view-floating-settings-0-header-close-button
     Click Element    data:testid:overlay-coordinate-button
@@ -852,7 +851,6 @@ Ruler Annotation
 
 Drawing A Region On An Annotation Does Not Move It
     [Documentation]    When a region is drawn, the drag can start on an existing annotation, which must stay where it is.
-    ...                The test fails for some types, because they still react to the mouse while a region is drawn.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     [Template]    Draw Region On Annotation
     # type and where the drag starts

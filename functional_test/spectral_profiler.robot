@@ -1477,8 +1477,8 @@ Smoothing Of Profile With Blank Channels
 
 
 Savitzky-Golay Smoothing Of Order 4
-    [Documentation]    This test fails because of an issue of CARTA: the polynomial is fitted to the frequencies in GHz without subtracting the one
-    ...                of the channel. The powers of the frequencies are then nearly the same, and the result has not enough digits.
+    [Documentation]    The polynomial should be fitted to the frequencies relative to the one of the channel. Otherwise the powers of the
+    ...                frequencies in GHz are nearly the same, and the result has not enough digits.
     [Setup]    Setup Generated Image Test
     Create Line Cube    line.fits
     Load Generated Image    line.fits

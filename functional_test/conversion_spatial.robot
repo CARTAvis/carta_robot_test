@@ -651,8 +651,8 @@ Invalid Coordinates And Sizes Of Region
 
 
 Region Position Typed In Image Rotated By 90 Degrees
-    [Documentation]    This test fails because of an issue of CARTA: a new x coordinate is ignored if only the position along the y axis
-    ...                changes, and the same for y. "Region Position Typed In World Coordinates" has the same check for other angles.
+    [Documentation]    A new x coordinate only changes the position along the y axis, and the same for y. "Region Position Typed In World
+    ...                Coordinates" has the same check for other angles.
     [Setup]    Setup Generated Image Test
     Load Rotated Image    90
     Create Point Region At Reference Pixel

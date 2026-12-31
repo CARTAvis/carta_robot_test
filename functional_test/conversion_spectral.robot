@@ -473,8 +473,7 @@ Rest Frame Conversion - Local Universe CO Cube
     # use radio velocity convention
     Click Element    data:testid:spectral-profiler-velocity-convention-dropdown
     Click Element    //*[normalize-space(text())='Radio']
-    Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
-    Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
+    Fill Input Field    data:testid:spectral-profiler-radial-velocity-input    -500
     Click Element    //*[contains(text(), "Effective redshift (z)")]
     # check spectral cursor info
     Element Should Contain    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (691.46309 GHz (rest frame), 1.40e+0)
@@ -488,14 +487,12 @@ Rest Frame Conversion - Local Universe CO Cube
     # change velocity convention to optical
     Click Element    data:testid:spectral-profiler-velocity-convention-dropdown
     Click Element    //*[normalize-space(text())='Optical']
-    Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
-    Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
+    Fill Input Field    data:testid:spectral-profiler-radial-velocity-input    -500
     Element Should Contain    data:testid:spectral-profiler-effective-redshift    -0.0016678204759907602
     # change velocity convention to Relativistic
     Click Element    data:testid:spectral-profiler-velocity-convention-dropdown
     Click Element    //*[normalize-space(text())='Relativistic']
-    Press Keys    data:testid:spectral-profiler-radial-velocity-input    DELETE
-    Input Text    data:testid:spectral-profiler-radial-velocity-input    -500
+    Fill Input Field    data:testid:spectral-profiler-radial-velocity-input    -500
     Element Should Contain    data:testid:spectral-profiler-effective-redshift    -0.001666431980149669
 
     # test workspace snapshot
@@ -608,7 +605,7 @@ Rest Frame Of All Spectral Types
 
 
 Cursor Information Without Rest Frequency
-    [Documentation]    This test fails because of an issue of CARTA: it shows a velocity of 299492.6658 km/s if there is no rest frequency.
+    [Documentation]    There should be no velocity if there is no rest frequency.
     [Setup]    Setup Generated Image Test
     Load Spectral Cube    &{FREQUENCY_AXIS}    RESTFRQ=1.02E11    SPECSYS='LSRK'
     Element Should Contain    ${VIEWER_CURSOR_INFO_BAR}    Frequency (LSRK): 100.0000 GHz
@@ -623,7 +620,7 @@ Cursor Information Without Rest Frequency
 
 
 Cursor Information Of Wavelength
-    [Documentation]    This test fails because of an issue of CARTA: a wavelength in m is shown with four decimal places, as "0.0000 m".
+    [Documentation]    The wavelength should have enough digits, also if it is in m.
     [Setup]    Setup Generated Image Test
     Load Spectral Cube    CTYPE3='WAVE'    CRVAL3=5000.0    CRPIX3=1.0    CDELT3=10.0    CUNIT3='Angstrom'    SPECSYS='LSRK'
     Cursor Wavelength Should Be    5e-7

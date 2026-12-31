@@ -103,8 +103,8 @@ Popout Image Viewer - layout
     Switch Window    MAIN
     # enable channel map view widget
     Click Element    id:ChannelMapControlButton
-    Input Text    //*[@id="numericInput-4"]    3    clear=True
-    Input Text    //*[@id="numericInput-5"]    3    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    3
+    Fill Input Field    //*[@id="numericInput-5"]    3
     Sleep    1
     Switch Window    NEW
     Click Element    data:testid:zoom-to-fit-button
@@ -155,13 +155,13 @@ Popout Image Viewer - rendering modes
     Click Element    data:testid:contour-dialog-button
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.6
     Click Element    //*[contains(text(), "Styling")]
-    Input Text    data:testid:contour-thickness-input    5
+    Fill Input Field    data:testid:contour-thickness-input    5
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
     # vector rendering mode
     Click Element    data:testid:vector-dialog-button
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    5
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    5
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
     # catalog rendering
@@ -887,8 +887,8 @@ Images And Theme Of Popout Viewer
 
 
 Drag After Popping Out Loaded Image
-    [Documentation]    CARTA ignores dragging in the popout viewer when the image is loaded before the viewer is popped out. It works if an
-    ...                image is loaded after that, as in "Pan Image In Popout Viewer" and "Edit Region In Popout Viewer".
+    [Documentation]    Dragging should work in the popout viewer when the image is loaded before the viewer is popped out. "Pan Image In
+    ...                Popout Viewer" and "Edit Region In Popout Viewer" load an image after that.
     [Setup]    Setup Popout Test
     Load Initial Image    ${IMAGE}
     Open Cursor Info

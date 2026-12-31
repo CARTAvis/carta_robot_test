@@ -104,7 +104,7 @@ Time conversion
     # check format: reference as a custom epoch of MJD 65000
     Click Element    data:testid:animator-relative-reference
     Click Element    //*[normalize-space(text())='Custom epoch']
-    Input Text    data:testid:animator-relative-reference-mjd    65000
+    Fill Input Field    data:testid:animator-relative-reference-mjd    65000
     Element Text Should Be    ${FIRST_TIME_LABEL}    -95000.000000000 h
 
     # test workspace snapshot
@@ -258,8 +258,8 @@ Observation Time In Header
 
 
 Reference Date That Does Not Exist
-    [Documentation]    This test fails because of an issue of CARTA: the month 13 becomes 1858-11-17, and February 30 becomes March 2.
-    ...                "Reference Of Relative Time" has the same check with other invalid texts.
+    [Documentation]    Dates such as February 30 should be rejected, and not changed to another date. "Reference Of Relative Time" has the
+    ...                same check with other invalid texts.
     [Setup]    Setup Generated Image Test
     Load Time Series    @{TIMES}
     Select Time Option    time-label-format    Relative

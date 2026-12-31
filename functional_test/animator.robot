@@ -720,8 +720,7 @@ Appending Image Stops Playback
 
 
 Navigation Buttons Disabled During Playback
-    [Documentation]    Fails because of a known frontend issue: the First, Prev, Next and Last buttons should be disabled
-    ...                during playback, but the frontend keeps them enabled (AnimatorComponent.tsx).
+    [Documentation]    The First, Prev, Next and Last buttons should be disabled during playback.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    M17_SWex.fits
     Click Element    //*[contains(text(), "Animator")]

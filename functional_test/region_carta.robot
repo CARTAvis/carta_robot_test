@@ -369,7 +369,7 @@ Manipulating Multiple Regions
     Clear Element Text    //*[starts-with(@id, 'w-color-editable-input-')]
     Input Text    //*[starts-with(@id, 'w-color-editable-input-')]    00FF16    Clear=True
     Click Element    //*[@id="root"]/div/div[2]/div/div[1]/div[3]/div/div[2]/div/div/div/div[1]/div/span/button     
-    Input Text    data:testid:region-dialog-line-width-input    4    
+    Fill Input Field    data:testid:region-dialog-line-width-input    4
     Input Text    //input[@placeholder="Dash length"]    4
     Click Element    data:testid:region-dialog-header-close-button
     # take a screenshot after changing the config

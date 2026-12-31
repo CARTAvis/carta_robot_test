@@ -75,7 +75,7 @@ Contour Image Rendering
     Click Element    data:testid:contour-dialog-button
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.6
     Click Element    //*[contains(text(), "Styling")]
-    Input Text    data:testid:contour-thickness-input    5
+    Fill Input Field    data:testid:contour-thickness-input    5
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
     #Sleep    0.5
@@ -138,8 +138,8 @@ Vector Field Rendering With A Stokes Continuum Cube
     Clear Input Field    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}
     Input Text    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}    6
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_LENGTH_MAX_INPUT}    40
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_LENGTH_MAX_INPUT}    40
     # apply a 90 degree offset
     Press Keys    ${VECTOR_FIELD_RENDERING_ROTATION_OFFSET_INPUT}    ARROW_LEFT+9
     Click Element    ${VECTOR_FIELD_RENDERING_CONFIGURATION_TAB}
@@ -276,7 +276,7 @@ Vector Field Rendering With A POLA Image
     Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN}
     Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN_NONE}
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
     ${key}=    Generate Random String    8
@@ -314,7 +314,7 @@ Vector Field Rendering With A Stokes Line Cube
     Clear Input Field    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}
     Input Text    ${VECTOR_FIELD_RENDERING_AVERAGING_WIDTH_INPUT}    1
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
     ${key}=    Generate Random String    8
@@ -440,7 +440,7 @@ Layer Management With Multicolor Image
     Click Element    data:testid:contour-dialog-button
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.002
     Click Element    //*[contains(text(), "Styling")]
-    Input Text    data:testid:contour-thickness-input    3
+    Fill Input Field    data:testid:contour-thickness-input    3
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
 
@@ -448,7 +448,7 @@ Layer Management With Multicolor Image
     Click Element    data:testid:contour-dialog-button
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.002
     Click Element    //*[contains(text(), "Styling")]
-    Input Text    data:testid:contour-thickness-input    3
+    Fill Input Field    data:testid:contour-thickness-input    3
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
 

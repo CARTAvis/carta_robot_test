@@ -30,8 +30,8 @@ Channel Map View - Layout
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -96,8 +96,8 @@ Channel Map View - raster coloring
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -129,8 +129,8 @@ Channel Map View - active channel switching
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -206,8 +206,8 @@ Channel Map View - spectral labels
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    5    clear=True
-    Input Text    //*[@id="numericInput-5"]    4    clear=True
+    Fill Input Field    //*[@id="numericInput-4"]    5
+    Fill Input Field    //*[@id="numericInput-5"]    4
     # configure starting channel
     Input Text    //*[@id="numericInput-3"]    20    clear=True
     # close control widget
@@ -246,8 +246,8 @@ Channel Map View - Beam
     # enable channel map view control widget
     Click Element    id:ChannelMapControlButton
     # configure channel map layout
-    Input Text    //*[@id="numericInput-4"]    4    clear=True
-    Input Text    //*[@id="numericInput-5"]    3    clear=True    
+    Fill Input Field    //*[@id="numericInput-4"]    4
+    Fill Input Field    //*[@id="numericInput-5"]    3
     # close control widget
     Click Element    data:testid:channel-map-control-0-header-close-button
     # set beam style
@@ -691,8 +691,8 @@ Turning Channel Map On And Off
 
 
 Labels Of Velocity Cubes
-    [Documentation]    This test fails because of an issue of CARTA: the option for the frequency shows the velocity if this is the spectral axis of the
-    ...                cube, and the option for the velocity shows nothing.
+    [Documentation]    The options for the frequency and the velocity should show the right quantity, also if the velocity is the spectral
+    ...                axis of the cube.
     [Setup]    Setup Channel Map Test
     Load Bright Cube    cube.fits    CTYPE3='VRAD'    CRVAL3=1000000.0    CDELT3=500000.0    CUNIT3='m/s'
     Click Element    ${CHANNEL_MAP_BUTTON}

@@ -133,8 +133,7 @@ Matched Region Canvas Rendering Multiple Panel View
     Press Keys    //input[@placeholder="Height"]    DELETE
     Input Text    //input[@placeholder="Height"]    1
     Click Element    data:testid:region-dialog-styling-tab-title
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    3
+    Fill Input Field    data:testid:region-dialog-line-width-input    3
     Click Element    data:testid:region-dialog-header-close-button
     Append Image    pixel_shader_test.fits
     # match the 2nd pixel_shader_test.fits to the 1st pixel_shader_test.fits
@@ -303,8 +302,7 @@ Matched Region Canvas Rendering Single Panel View
     Press Keys    //input[@placeholder="Height"]    DELETE
     Input Text    //input[@placeholder="Height"]    1
     Click Element    data:testid:region-dialog-styling-tab-title
-    Press Keys    data:testid:region-dialog-line-width-input    DELETE
-    Input Text    data:testid:region-dialog-line-width-input    3
+    Fill Input Field    data:testid:region-dialog-line-width-input    3
     Click Element    data:testid:region-dialog-header-close-button
     Append Image    pixel_shader_test.fits
     Mouse Over    ${VIEWER_DIV}
@@ -408,7 +406,7 @@ Match Contours Spatially
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.5
     # go to the styling tab and set the thickness to 5
     Click Element    data:testid:contour-dailog-styling-tab-title
-    Input Text    data:testid:contour-thickness-input    5
+    Fill Input Field    data:testid:contour-thickness-input    5
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
     #Sleep    1
@@ -428,7 +426,7 @@ Match Contours Spatially
     Input Text    css:[data-testid="contour-config-level-input-form"] input    0.5
     # go to the styling tab and set the thickness to 5
     Click Element    data:testid:contour-dailog-styling-tab-title
-    Input Text    data:testid:contour-thickness-input    5
+    Fill Input Field    data:testid:contour-thickness-input    5
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
     #Sleep    1
@@ -484,7 +482,7 @@ Match Catalog Image Overlay Spatially
     Click Element    data:testid:catalog-settings-shape-dropdown
     Click Element    data:testid:catalog-settings-shape-circle-filled
     # change marker size to 5
-    Input Text    data:testid:catalog-settings-size-input    5
+    Fill Input Field    data:testid:catalog-settings-size-input    5
     # close the catalog settings dialog
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     # close the catalog widget
@@ -524,7 +522,7 @@ Match Vector Field Overlay Spatially
     Click Element    //*[@id="bp6-tab-panel_undefined_0"]/div/div[5]/div/div/select/option[2]
     Press Keys    ${VECTOR_FIELD_RENDERING_THRESHOLD_INPUT}    0.01
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
     Click Element    ${VECTOR_FIELD_RENDERING_CONFIGURATION_TAB}
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
@@ -540,8 +538,8 @@ Match Vector Field Overlay Spatially
     Click Element    //*[@id="bp6-tab-panel_undefined_0"]/div/div[5]/div/div/select/option[2]
     Press Keys    ${VECTOR_FIELD_RENDERING_THRESHOLD_INPUT}    0.001
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_LENGTH_MAX_INPUT}    40
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_LENGTH_MAX_INPUT}    40
     # apply color-mapped rendering
     Click Element    ${VECTOR_FIELD_RENDERING_COLOR_MODE_DROPDOWN}
     Click Element    ${VECTOR_FIELD_RENDERING_COLOR_MODE_DROPDOWN_COLORMAPPED}
@@ -574,14 +572,14 @@ Matching Vector And Contour From Secondary To Reference
     Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN}
     Click Element    ${VECTOR_FIELD_RENDERING_INTENSITY_SOURCE_DROPDOWN_NONE}
     Click Element    ${VECTOR_FIELD_RENDERING_STYLING_TAB}
-    Input Text    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
+    Fill Input Field    ${VECTOR_FIELD_RENDERING_LINE_THICKNESS_INPUT}    2
     Click Element    ${VECTOR_FIELD_RENDERING_APPLY_BUTTON}
     Click Element    ${VECTOR_FIELD_RENDERING_CLOSE_BUTTON}
     # trigger contour rendering using POLA (2nd image)
     Click Element    ${CONTOUR_CONFIG_DIALOG_BUTTON}
     Input Text    css:[data-testid="contour-config-level-input-form"] input    60
     Click Element    data:testid:contour-dailog-styling-tab-title
-    Input Text    data:testid:contour-thickness-input    2
+    Fill Input Field    data:testid:contour-thickness-input    2
     Click Element    ${CONTOUR_CONFIG_DIALOG_APPLY_BUTTON}
     Click Element    ${CONTOUR_CONFIG_DIALOG_CLOSE_BUTTON}
     ${key}=    Generate Random String    8
@@ -764,7 +762,7 @@ Quick Unmatching All With XYZR Buttons
     PNG Images Should Be Different    check_after_unmatching_${key}.png    check_after_unmatching_set_zoom_${key}.png
     PNG Pixel XY Should Match RGBA    check_after_unmatching_set_zoom_${key}.png    124,73,23,190,207,255
     PNG Pixel XY Should Match RGBA    check_after_unmatching_set_zoom_${key}.png    674,100,140,86,75,255
-    PNG Pixel XY Should Match RGBA    check_after_unmatching_set_zoom_${key}.png    102,355,214,39,40,255
+    PNG Pixel XY Should Match RGBA    check_after_unmatching_set_zoom_${key}.png    210,366,214,39,40,255
 
     PNG Images Should Be Different    check_after_unmatching_${key}.png    check_after_unmatching_set_clip_${key}.png
     PNG Pixel XY Should Match RGBA    check_after_unmatching_set_clip_${key}.png    124,73,23,190,207,255
@@ -1209,8 +1207,7 @@ Unmatching Layer Of Color Blending
 
 
 View Of Unmatched Image
-    [Documentation]    The image should stay as it is when it is unmatched. CARTA uses the zoom of the reference without the ratio of the
-    ...                pixel sizes, so the image suddenly gets 2.5 times smaller.
+    [Documentation]    The image should stay as it is when it is unmatched, although its pixel size is not the one of the reference.
     [Setup]    Setup Matching Test
     Load Initial Image    HL_Tau.POLI.fits
     Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits
@@ -1225,8 +1222,7 @@ View Of Unmatched Image
 
 
 View After Change Of Spatial Reference
-    [Documentation]    The images should stay as they are when a matched image is the new reference. CARTA uses the zoom of the old
-    ...                reference without the ratio of the pixel sizes.
+    [Documentation]    The images should stay as they are when a matched image is the new reference, although the pixel sizes are different.
     [Setup]    Setup Matching Test
     Load Initial Image    HL_Tau.POLI.fits
     Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits

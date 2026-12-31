@@ -426,8 +426,8 @@ Interactive PV Preview With Customization
     Click Element    data:testid:spectral-profiler-coordinate-dropdown
     Click Element    //option[contains(text(), "Radio velocity (km/s)")]
     # define a velocity range
-    Input Text    data:testid:pv-generator-spectral-range-from-input    -5
-    Input Text    data:testid:pv-generator-spectral-range-to-input    18
+    Fill Input Field    data:testid:pv-generator-spectral-range-from-input    -5
+    Fill Input Field    data:testid:pv-generator-spectral-range-to-input    18
     # swap axes
     Click Element    //option[contains(text(), "X-axis: Spectral, Y-axis: Spatial")]
     # downsample cube
@@ -836,8 +836,7 @@ Unit Of PV Image Of Polarization Angle
 
 
 PV Cut Along Polyline With Short Or Outside First Segment
-    [Documentation]    The other segment crosses the image, so a PV image can be made. CARTA only checks the first segment, and
-    ...                disables the button.
+    [Documentation]    The other segment crosses the image, so a PV image can be made, and the button should be enabled.
     [Setup]    Setup PV Test
     Open Image With PV Generator    ${CO_CUBE}
     Create Polyline Region With Points    -20    10    -10    25    40    25
@@ -849,7 +848,7 @@ PV Cut Along Polyline With Short Or Outside First Segment
 
 
 Invalid Spectral Range And Another Image
-    [Documentation]    The range is reset when the image changes, so the buttons should be enabled. CARTA keeps them disabled.
+    [Documentation]    The range is reset when the image changes, so the buttons should be enabled.
     [Setup]    Setup PV Test
     Open Image With PV Generator    ${CO_CUBE}
     Create Line Region    10    25    40    25
@@ -870,7 +869,7 @@ Invalid Spectral Range And Another Image
 
 
 PV Generator With Image Without Spectral Axis
-    [Documentation]    The buttons should be disabled. CARTA enables them, and nothing happens after a click.
+    [Documentation]    The buttons should be disabled.
     [Setup]    Setup PV Test
     Open Image With PV Generator    qa_xyProfiler.fits
     Create Line Region    10    25    40    25
@@ -880,7 +879,7 @@ PV Generator With Image Without Spectral Axis
 
 
 Blank Pixels In PV Preview
-    [Documentation]    The value of the pixels outside the preview region should be NaN. CARTA shows -3.40282e+38 instead.
+    [Documentation]    The value of the pixels outside the preview region should be NaN.
     [Setup]    Setup PV Test
     Open Image With PV Generator    ${CO_CUBE}
     Create Line Region    10    25    40    25
@@ -894,8 +893,7 @@ Blank Pixels In PV Preview
 
 
 Limits Of Average Width
-    [Documentation]    The width is an integer from 1 to 20, and the field should show the width that is used. CARTA uses 2 when the
-    ...                field shows 25, and it accepts 2.5.
+    [Documentation]    The width is an integer from 1 to 20, and the field should show the width that is used.
     [Setup]    Setup PV Test
     Open Image With PV Generator    ${CO_CUBE}
     Create Line Region    10    25    40    25
@@ -909,8 +907,8 @@ Limits Of Average Width
 
 
 Size Of PV Preview Cube In Velocity
-    [Documentation]    The whole cube should have the same size in all coordinates. In velocity, the first channel has the largest
-    ...                value, and CARTA leaves out two channels.
+    [Documentation]    The whole cube should have the same size in all coordinates, also in velocity, in which the first channel has the
+    ...                largest value.
     [Setup]    Setup PV Test
     Open Image With PV Generator    Gaussian_array_wide.fits
     Create Line Region    600    192    1000    192
@@ -923,8 +921,7 @@ Size Of PV Preview Cube In Velocity
 
 
 Cancel PV Preview
-    [Documentation]    There should be no preview after a click on Cancel. CARTA ignores the click in the first PV generator. The
-    ...                cube has 7 GB, so that there is time to click.
+    [Documentation]    There should be no preview after a click on Cancel. The cube has 7 GB, so that there is time to click.
     [Setup]    Setup PV Test
     Open Image With PV Generator    S255_IR_sci.spw25.cube.I.pbcor.fits
     Create Line Region    900    960    1000    960

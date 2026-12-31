@@ -263,10 +263,8 @@ Generate A Moment Image With Custom Parameters
     Click Element    css:[data-testid="moment-generator-tab"] [data-testid="spectral-profiler-coordinate-dropdown"]
     Click Element    //*[@data-testid="moment-generator-tab"]//option[contains(text(), "Radio velocity (km/s)")]
     # set velocity range from 15 to 25
-    Press Keys    data:testid:moment-generator-spectral-range-from-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-from-input    15
-    Press Keys    data:testid:moment-generator-spectral-range-to-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-to-input    25
+    Fill Input Field    data:testid:moment-generator-spectral-range-from-input    15
+    Fill Input Field    data:testid:moment-generator-spectral-range-to-input    25
     Click Element    ${MOMENT_GENERATOR_GENERATE_BUTTON}
     Wait Until Moment Images Are Generated
 
@@ -497,10 +495,8 @@ Generate Moment Images With A Custom Rest Frequency
     Click Element    css:[data-testid="moment-generator-tab"] [data-testid="spectral-profiler-coordinate-dropdown"]
     Click Element    //*[@data-testid="moment-generator-tab"]//option[contains(text(), "Radio velocity (km/s)")]
     # set velocity range from 0 to 15
-    Press Keys    data:testid:moment-generator-spectral-range-from-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-from-input    0
-    Press Keys    data:testid:moment-generator-spectral-range-to-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-to-input    15
+    Fill Input Field    data:testid:moment-generator-spectral-range-from-input    0
+    Fill Input Field    data:testid:moment-generator-spectral-range-to-input    15
     # set mask mode to include
     Click Element    data:testid:moment-generator-mask-dropdown
     Click Element    //option[contains(text(), "Include")]
@@ -555,10 +551,8 @@ Generate Moment Images With Rest Frame Conversion
     # enable moment map generator
     Click Element    data:testid:moment-generator-button
     # define a velocity range for making a moment 0
-    Press Keys    data:testid:moment-generator-spectral-range-from-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-from-input    285504
-    Press Keys    data:testid:moment-generator-spectral-range-to-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-to-input    285528.8
+    Fill Input Field    data:testid:moment-generator-spectral-range-from-input    285504
+    Fill Input Field    data:testid:moment-generator-spectral-range-to-input    285528.8
     # trigger moment 0 generation
     Click Element    data:testid:moment-generator-generate-button
     Wait Until Moment Images Are Generated
@@ -588,10 +582,8 @@ Generate Moment Images With Rest Frame Conversion
     # switch to moments tab
     Click Element    //*[normalize-space(text())='Moments']
     # define a velocity range for making a moment 0
-    Press Keys    data:testid:moment-generator-spectral-range-from-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-from-input    -246.2
-    Press Keys    data:testid:moment-generator-spectral-range-to-input    DELETE
-    Input Text    data:testid:moment-generator-spectral-range-to-input    254.7
+    Fill Input Field    data:testid:moment-generator-spectral-range-from-input    -246.2
+    Fill Input Field    data:testid:moment-generator-spectral-range-to-input    254.7
     # keep previous moment 0
     Click Element    //*[contains(text(), "Keep previous moment image(s)")]
     Move Moment Dialog To Top
@@ -999,8 +991,8 @@ Moment Image Of Region That Was Not Active
 
 
 Keep Previous Moment Images Switch
-    [Documentation]    The switch should show whether the images are kept. CARTA shows it as off after the dialog is opened again and
-    ...                after a workspace is loaded, but the images are still kept.
+    [Documentation]    The switch should show whether the images are kept, also after the dialog is opened again and after a workspace is
+    ...                loaded.
     [Setup]    Setup Moment Test
     Open Image With Profiler    ${CO_CUBE}
     Open Moment Generator
@@ -1067,8 +1059,8 @@ Moment Image Of Region Outside Image
 
 
 Moment Generator After Its Region Is Deleted
-    [Documentation]    The generator should use the region in the dropdown. CARTA shows "Active" after the chosen region is deleted, but
-    ...                still uses the deleted one, so the button "Generate" is disabled.
+    [Documentation]    The generator should use the region in the dropdown, which is "Active" after the chosen region is deleted, so the
+    ...                button "Generate" should be enabled.
     [Setup]    Setup Moment Test
     Open Image With Profiler    ${CO_CUBE}
     Create Rectangle Region    25    25    11    21

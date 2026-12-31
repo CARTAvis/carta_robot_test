@@ -331,7 +331,7 @@ Intensity Unit Conversion from Jy/arcsec2
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Cursor: (100.0023 GHz, -3.97e-4)  
     # switch to different intensity units (statistic: mean)
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}    
-    Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[3]/div/div/select/option[1]    # Jy/arcsec^2
+    Select From List By Value    ${UNIT_DROPDOWN}    Jy/arcsec2
     Element Text Should Be    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (100.0023 GHz, -3.97e-4)
     # close the settings dialog
     Click Element    data:testid:spectral-profiler-0-floating-settings-0-header-close-button
@@ -341,7 +341,7 @@ Intensity Unit Conversion from Jy/arcsec2
     # enable settings dialog
     Click Element    ${SPECTRAL_PROFILER_SETTINGS_BUTTON}
     # switch to different intensity units (region statistic: flux density)
-    Click Element    //*[@id="bp6-tab-panel_spectralSettingTabs_0"]/div[3]/div/div/select/option[1]    # Jy/arcsec^2
+    Select From List By Value    ${UNIT_DROPDOWN}    Jy/arcsec2
     Wait Until Element Contains    ${SPECTRAL_PROFILER_CURSOR_INFO}    Data: (100.0023 GHz, -1.57e-4)       # Jy as flux density
     # check region statistics
     Click Element    id:StatisticsWidgetButton
@@ -566,8 +566,8 @@ Spellings Of Intensity Units And Spectral Axes
 
 
 Temperature Of Cube With Velocity In km/s
-    [Documentation]    This test fails because of an issue of CARTA: the frequency of a channel is calculated from the velocity as if it were in
-    ...                m/s. "Spellings Of Intensity Units And Spectral Axes" has the same check with m/s.
+    [Documentation]    The frequency of a channel is calculated from the velocity, which is in km/s here. "Spellings Of Intensity Units And
+    ...                Spectral Axes" has the same check with m/s.
     [Setup]    Setup Generated Image Test
     ${changed}=    Copy Dictionary    ${HEADER}
     Set To Dictionary    ${changed}    CTYPE3='VRAD'    CRVAL3=-20000.0    CDELT3=10000.0    CUNIT3='km/s'
@@ -580,8 +580,7 @@ Temperature Of Cube With Velocity In km/s
 
 
 Conversion From Jy/arcsec2
-    [Documentation]    This test fails because of an issue of CARTA: the backend writes the unit as "Jy/arcsec2", but the frontend expects
-    ...                "Jy/arcsec^2", so that there is no other unit.
+    [Documentation]    The backend writes the unit as "Jy/arcsec2", and not as "Jy/arcsec^2". The other units should be offered for it, too.
     [Setup]    Setup Generated Image Test
     ${name}=    Create Cube    Jy/arcsec^2    &{HEADER}    &{BEAM}
     Load Generated Image    ${name}
@@ -594,8 +593,8 @@ Conversion From Jy/arcsec2
 
 
 Selected Unit Of Intensity
-    [Documentation]    The values must be in the unit that is selected in the settings, also if the unit of the image is not in the list. This
-    ...                test fails because of an issue of CARTA for "MJy/beam" and "mJy/sr": the first unit in the list is shown.
+    [Documentation]    The values must be in the unit that is selected in the settings, also if the unit of the image is not in the list,
+    ...                such as "MJy/beam" and "mJy/sr".
     [Setup]    Setup Generated Image Test
     FOR    ${unit}    IN    mJy/beam    MJy/beam    mJy/sr
         ${name}=    Create Cube    ${unit}    &{HEADER}    &{BEAM}

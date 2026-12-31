@@ -566,7 +566,7 @@ Catalog Rendering As Image Overlay With Custom Size
     Repeat Keyword    6    Click Element    data:testid:catalog-settings-thickness-input-increment-button
     
     # size in screen pixel
-    Input Text    data:testid:catalog-settings-size-input    20
+    Fill Input Field    data:testid:catalog-settings-size-input    20
     # close the settings dialog
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     # take a screenshot of the catalog overlay with custom size
@@ -575,7 +575,8 @@ Catalog Rendering As Image Overlay With Custom Size
 
     # size in image pixel
     Click Element    data:testid:catalog-size-button
-    Input Text    data:testid:catalog-settings-size-input    50
+    Fill Input Field    data:testid:catalog-settings-size-input    50
+    Click Element    //*[normalize-space(text())='Thickness']
     Click Element   //*[@id="bp6-tab-panel_catalogSettings_3"]/div/div[1]/div/div/div/div/div
     Click Element    //*[normalize-space(text())='image px']
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
@@ -585,7 +586,7 @@ Catalog Rendering As Image Overlay With Custom Size
     Click Element    data:testid:catalog-size-button
     Click Element   //*[@id="bp6-tab-panel_catalogSettings_3"]/div/div[1]/div/div/div/div/div
     Click Element    //*[@id="listbox-32"]/li[4]
-    Input Text    data:testid:catalog-settings-size-input    90
+    Fill Input Field    data:testid:catalog-settings-size-input    90
     Click Element    //*[normalize-space(text())='Thickness']
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     Capture Element Screenshot    ${VIEWER_DIV}    check_arcsecond_${key}.png
@@ -594,7 +595,7 @@ Catalog Rendering As Image Overlay With Custom Size
     Click Element    data:testid:catalog-size-button
     Click Element   //*[@id="bp6-tab-panel_catalogSettings_3"]/div/div[1]/div/div/div/div/div
     Click Element    //*[@id="listbox-41"]/li[5]/a
-    Input Text    data:testid:catalog-settings-size-input    2
+    Fill Input Field    data:testid:catalog-settings-size-input    2
     Click Element    //*[normalize-space(text())='Thickness']
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     Capture Element Screenshot    ${VIEWER_DIV}    check_arcminute_${key}.png
@@ -603,7 +604,7 @@ Catalog Rendering As Image Overlay With Custom Size
     Click Element    data:testid:catalog-size-button
     Click Element   //*[@id="bp6-tab-panel_catalogSettings_3"]/div/div[1]/div/div/div/div/div
     Click Element    //*[@id="listbox-50"]/li[6]
-    Input Text    data:testid:catalog-settings-size-input    0.05
+    Fill Input Field    data:testid:catalog-settings-size-input    0.05
     Click Element    //*[normalize-space(text())='Thickness']
     Click Element    data:testid:catalog-overlay-component-0-floating-settings-0-header-close-button
     Capture Element Screenshot    ${VIEWER_DIV}    check_degree_${key}.png
@@ -703,8 +704,8 @@ Sorting Of Catalog Table
     [Teardown]    Teardown Load Image Test
 
 Order Of Rows After Sorting
-    [Documentation]    This test fails because of an issue of CARTA: after the third click on the name of a column, the icon shows that the
-    ...    table is not sorted, but the rows are in ascending order instead of the order of the file.
+    [Documentation]    After the third click on the name of a column, the table is not sorted, so the rows should be in the order of the
+    ...                file.
     [Setup]    Setup Generated Image Test
     Load Sky Image
     ${values}=    Evaluate    [((7 * index) % 40 - 20) / 10 for index in range(40)]
@@ -1049,7 +1050,7 @@ Filters In Scientific Notation
     [Teardown]    Teardown Load Image Test
 
 Text Filter After Filter Without Matches
-    [Documentation]    This test fails because of an issue of CARTA: the second filter is not used, and the table stays empty until the filters are reset.
+    [Documentation]    The second filter should be used although the first one leaves the table empty.
     [Setup]    Setup Generated Image Test
     Load Sky Image
     ${names}=    Evaluate    [f'Source {index:02d}' for index in range(40)]
