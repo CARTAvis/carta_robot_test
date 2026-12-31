@@ -691,8 +691,8 @@ Turning Channel Map On And Off
 
 
 Labels Of Velocity Cubes
-    [Documentation]    This test fails because of an issue of CARTA: the option for the frequency shows the velocity if this is the spectral axis of the
-    ...                cube, and the option for the velocity shows nothing.
+    [Documentation]    The options for the frequency and the velocity should show the right quantity, also if the velocity is the spectral
+    ...                axis of the cube.
     [Setup]    Setup Channel Map Test
     Load Bright Cube    cube.fits    CTYPE3='VRAD'    CRVAL3=1000000.0    CDELT3=500000.0    CUNIT3='m/s'
     Click Element    ${CHANNEL_MAP_BUTTON}

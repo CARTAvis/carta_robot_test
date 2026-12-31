@@ -605,7 +605,7 @@ Names Of Exported Files
     [Teardown]    Teardown Export Test
 
 Contour Dialog Histogram Data
-    [Documentation]    This test fails because of an issue of CARTA: the file is called "unknown-unknown", and its title is "unknown unknown".
+    [Documentation]    The name of the file and the title should have the name of the image.
     [Setup]    Setup Export Test
     Create FITS File    ${TEST_FOLDER}/image.fits    -32    (x * y + 40 * x) % 977 + 0.25    120    100    &{SKY_HEADER}
     Load Generated Image    image.fits
@@ -764,8 +764,7 @@ Plot Images With Dark Theme And Transparent Background
     [Teardown]    Teardown Export Test
 
 Zoom To 1x After Image View Export
-    [Documentation]    This test fails because of an issue of CARTA: after an export with 200% or 400%, the zoom level is still two or four times higher
-    ...                than on the screen, so the image is too small with "Zoom to 1x".
+    [Documentation]    An export with 200% or 400% should not change the zoom level, so "Zoom to 1x" should show the image as before.
     [Setup]    Setup Export Test
     Load Gaussian With Region
     Click Toolbar Button    zoom-to-1x-fit-button
@@ -784,8 +783,8 @@ Zoom To 1x After Image View Export
     [Teardown]    Teardown Export Test
 
 Colorbar Position After Image View Export
-    [Documentation]    This test fails because of an issue of CARTA: after an export with 200% or 400%, the regions are at a wrong position if the
-    ...                size of the image changes, for example with another position of the colorbar.
+    [Documentation]    An export with 200% or 400% should not change the view. The regions should be at the right position when the size of
+    ...                the image changes after that, for example with another position of the colorbar.
     [Setup]    Setup Export Test
     Load Gaussian With Region
     Select Viewer Setting    Colorbar    Position    Top

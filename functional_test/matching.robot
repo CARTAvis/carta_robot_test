@@ -1207,8 +1207,7 @@ Unmatching Layer Of Color Blending
 
 
 View Of Unmatched Image
-    [Documentation]    The image should stay as it is when it is unmatched. CARTA uses the zoom of the reference without the ratio of the
-    ...                pixel sizes, so the image suddenly gets 2.5 times smaller.
+    [Documentation]    The image should stay as it is when it is unmatched, although its pixel size is not the one of the reference.
     [Setup]    Setup Matching Test
     Load Initial Image    HL_Tau.POLI.fits
     Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits
@@ -1223,8 +1222,7 @@ View Of Unmatched Image
 
 
 View After Change Of Spatial Reference
-    [Documentation]    The images should stay as they are when a matched image is the new reference. CARTA uses the zoom of the old
-    ...                reference without the ratio of the pixel sizes.
+    [Documentation]    The images should stay as they are when a matched image is the new reference, although the pixel sizes are different.
     [Setup]    Setup Matching Test
     Load Initial Image    HL_Tau.POLI.fits
     Append Image    HL_tau_Stokes_hypercube_IQU.pbcor.fits

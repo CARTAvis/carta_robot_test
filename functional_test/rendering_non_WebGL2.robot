@@ -851,7 +851,6 @@ Ruler Annotation
 
 Drawing A Region On An Annotation Does Not Move It
     [Documentation]    When a region is drawn, the drag can start on an existing annotation, which must stay where it is.
-    ...                The test fails for some types, because they still react to the mouse while a region is drawn.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     [Template]    Draw Region On Annotation
     # type and where the drag starts

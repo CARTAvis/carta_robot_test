@@ -887,8 +887,8 @@ Images And Theme Of Popout Viewer
 
 
 Drag After Popping Out Loaded Image
-    [Documentation]    CARTA ignores dragging in the popout viewer when the image is loaded before the viewer is popped out. It works if an
-    ...                image is loaded after that, as in "Pan Image In Popout Viewer" and "Edit Region In Popout Viewer".
+    [Documentation]    Dragging should work in the popout viewer when the image is loaded before the viewer is popped out. "Pan Image In
+    ...                Popout Viewer" and "Edit Region In Popout Viewer" load an image after that.
     [Setup]    Setup Popout Test
     Load Initial Image    ${IMAGE}
     Open Cursor Info

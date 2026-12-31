@@ -786,7 +786,7 @@ Export Profile Of Fixed Image
 
 
 Values Of Point Region In Different Polarizations
-    [Documentation]    Each widget should show the value in its own profile. CARTA shows the same value in both widgets instead.
+    [Documentation]    Each widget should show the value in its own profile.
     [Setup]    Setup carta_backend And Open Browser To CARTA
     Load Initial Image    image_IQU.fits
     Create Point Region    5    3

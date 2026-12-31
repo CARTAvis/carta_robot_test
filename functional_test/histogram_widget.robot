@@ -375,8 +375,7 @@ Pixel Bounds And Bins
     [Teardown]    Teardown Load Image Test
 
 Pixel Bounds Of Faint Image
-    [Documentation]    This test fails because of an issue of CARTA: bounds that differ by less than 1e-6 are taken as the same, so the new
-    ...                bounds are ignored. With values that are 1000 times larger, the bounds are used.
+    [Documentation]    Bounds that differ by less than 1e-6 should be used, too.
     [Setup]    Setup Generated Image Test
     Create FITS File    ${TEST_FOLDER}/faint.fits    -32    1e-7 * (${IMAGE})    120    100    &{HEADER}
     Load Generated Image    faint.fits

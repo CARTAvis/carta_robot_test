@@ -991,8 +991,8 @@ Moment Image Of Region That Was Not Active
 
 
 Keep Previous Moment Images Switch
-    [Documentation]    The switch should show whether the images are kept. CARTA shows it as off after the dialog is opened again and
-    ...                after a workspace is loaded, but the images are still kept.
+    [Documentation]    The switch should show whether the images are kept, also after the dialog is opened again and after a workspace is
+    ...                loaded.
     [Setup]    Setup Moment Test
     Open Image With Profiler    ${CO_CUBE}
     Open Moment Generator
@@ -1059,8 +1059,8 @@ Moment Image Of Region Outside Image
 
 
 Moment Generator After Its Region Is Deleted
-    [Documentation]    The generator should use the region in the dropdown. CARTA shows "Active" after the chosen region is deleted, but
-    ...                still uses the deleted one, so the button "Generate" is disabled.
+    [Documentation]    The generator should use the region in the dropdown, which is "Active" after the chosen region is deleted, so the
+    ...                button "Generate" should be enabled.
     [Setup]    Setup Moment Test
     Open Image With Profiler    ${CO_CUBE}
     Create Rectangle Region    25    25    11    21

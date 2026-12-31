@@ -539,8 +539,8 @@ Visibility Of Cursor Info On Images
 
 
 Frequency Along Image Axis
-    [Documentation]    This test fails because of an issue of CARTA: it shows "undefined Hz" if the number of the pixel along the frequency axis is
-    ...                larger than the depth of the cube.
+    [Documentation]    The frequency should also be shown if the number of the pixel along the frequency axis is larger than the depth of the
+    ...                cube.
     [Setup]    Setup Generated Image Test
     Create FITS File    ${TEST_FOLDER}/deep.fits    -32    x + 1000.0 * y    60    50    64    &{SWAPPED_HEADER}
     Load Generated Image    deep.fits
@@ -553,8 +553,8 @@ Frequency Along Image Axis
 
 
 Value After Matching Without Mouse Movement
-    [Documentation]    This test fails because of an issue of CARTA: the image that is matched keeps its old value, such as "NaN*", until the mouse moves.
-    ...                If the cursor is frozen, the value is never updated.
+    [Documentation]    The value of the image that is matched should be updated at once, also if the cursor is frozen and the mouse does not
+    ...                move.
     [Setup]    Setup Generated Image Test
     Create Test Image    a.fits
     Create Test Image    b.fits    2.0 * (x + 1000 * y)
