@@ -1527,14 +1527,14 @@ Catalog Markers Should Be
     Remove Files    ${image}
 
 Select Layer Colormap
-    [Documentation]    The mouse is moved to the item before the click, because the list scrolls to the item under the mouse. If
-    ...                the list scrolls after the click, CARTA can apply the item that is then under the mouse.
+    [Documentation]    The list scrolls to an item when the item gets the focus. If that happens during the click, CARTA can apply the
+    ...                item next to it. So the item gets the focus first, and the click waits until the list stops scrolling.
     [Arguments]    ${layer}    ${colormap}
-    ${item}=    Set Variable    //*[contains(@class, "colormap-select-popover")]//*[normalize-space(text())="${colormap}"]
+    ${item}=    Set Variable    //*[contains(@class, "colormap-select-popover")]//a[normalize-space()="${colormap}"]
     Click Element    ${layer}//*[@data-testid="colormap-dropdown"]
     Wait Until Element Is Visible    ${item}
-    Mouse Over    ${item}
-    Sleep    0.5    reason=wait for scrolling
+    Set Focus To Element    ${item}
+    Wait Until Element Stops Moving    ${item}
     Click Element    ${item}
     Wait Until Page Does Not Contain Element    //*[contains(@class, "colormap-select-popover")]
 
